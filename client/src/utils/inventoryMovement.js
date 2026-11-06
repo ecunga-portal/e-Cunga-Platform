@@ -36,7 +36,7 @@ export function buildInventoryMovement({ consumptions, requisitions, stockItems,
     );
   }
 
-  // ── OUT events from consumptions ──────────────────────────────────────────
+  // ── Movements from consumptions ───────────────────────────────────────────
   for (const c of consumptions) {
     if (!isoInRange(c.createdAt, startMs, endMs)) continue;
     if (clerkId && c.clerkId !== clerkId) continue;
@@ -50,14 +50,46 @@ export function buildInventoryMovement({ consumptions, requisitions, stockItems,
 
     if (!matchesSearch(name, sku)) continue;
 
+    const rawQty = Number(c.quantity || 0);
+    const isInitial = c.purpose === 'Initial inventory registration' || String(c.id || c._id).startsWith('con_initial_');
+    const isAdjustment = String(c.purpose || '').includes('Stock adjustment') || String(c.id || c._id).startsWith('con_adjust_');
+    const isBill = c.consumptionKind === 'bill' || String(c.purpose || '').startsWith('Bill:');
+    const isUsage = c.consumptionKind === 'usage';
+
+    let type = 'OUT';
+    let subtype = isBill ? 'Billed' : isUsage ? 'Usage' : 'Consumption';
+
+    if (isInitial) {
+      type = 'IN';
+      subtype = 'Initial Stock';
+    } else if (isAdjustment) {
+      if (rawQty >= 0) {
+        type = 'IN';
+        subtype = 'Stock Adjustment (+)';
+      } else {
+        type = 'OUT';
+        subtype = 'Stock Adjustment (−)';
+      }
+    } else if (isBill) {
+      type = 'OUT';
+      subtype = 'Billed';
+    } else if (isUsage) {
+      type = 'OUT';
+      subtype = 'Usage';
+    } else if (rawQty > 0) {
+      // Any recorded addition / restock that is not explicitly billed or clinical usage is an IN movement
+      type = 'IN';
+      subtype = 'Stock Addition';
+    }
+
     events.push({
       id: `cons_${c.id || c._id}`,
-      type: 'OUT',
-      subtype: c.consumptionKind === 'bill' ? 'Bill' : c.consumptionKind === 'usage' ? 'Usage' : 'Consumption',
+      type,
+      subtype,
       productName: name,
       productSku: sku,
       category,
-      quantity: Number(c.quantity || 0),
+      quantity: Math.abs(rawQty),
       unit,
       location,
       date: c.createdAt,
@@ -149,5 +181,5 @@ export function buildInventoryMovement({ consumptions, requisitions, stockItems,
  */
 export function formatMovementQty(type, qty, unit) {
   const sign = type === 'IN' ? '+' : '−';
-  return `${sign}${qty} ${unit}`;
+  return `${sign}${Math.abs(Number(qty || 0))} ${unit}`;
 }

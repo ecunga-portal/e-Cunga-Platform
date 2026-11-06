@@ -1,4 +1,4 @@
-﻿import { ConfirmModal } from '../../components/ConfirmModal.jsx';
+import { ConfirmModal } from '../../components/ConfirmModal.jsx';
 import React, { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { jsPDF } from 'jspdf';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -34,6 +34,7 @@ import {
 import { isAwaitingSupervisorApproval, isRejectedRequisition, isSentToSupplierWorkflow } from '../../utils/requisitionWorkflow.js';
 import { describeActivityEntry } from '../../utils/activityLabels.js';
 import { LoadingButton } from '../../components/LoadingButton.jsx';
+import { resolvePortalDocumentUrl } from '../../components/InvoiceDocumentActions.jsx';
 
 function isBillConsumptionSupervisor(c) {
   if (c?.consumptionKind === 'bill') return true;
@@ -346,7 +347,7 @@ function usageTotals(consumptions) {
 function usageTotalsWithUnit(consumptions) {
   const grouped = consumptions.reduce((map, entry) => {
     const current = map.get(entry.itemName) || { quantity: 0, unit: entry.unit || 'units' };
-    current.quantity += Number(entry.quantity || 0);
+    current.quantity += Math.abs(Number(entry.quantity || 0));
     map.set(entry.itemName, current);
     return map;
   }, new Map());
@@ -390,14 +391,34 @@ function isBillConsumption(c) {
 }
 
 function isUsedConsumption(c) {
-  const qty = Number(c?.quantity || 0);
-  return isBillConsumption(c) || c?.consumptionKind === 'usage' || qty < 0;
+  // Exclude initial inventory registrations and stock adjustments
+  if (c?.purpose === 'Initial inventory registration' || String(c?.id || c?._id).startsWith('con_initial_')) {
+    return false;
+  }
+  if (String(c?.purpose || '').includes('Stock adjustment') || String(c?.id || c?._id).startsWith('con_adjust_')) {
+    return false;
+  }
+  // Count explicit bill or clinical usage
+  if (isBillConsumption(c) || c?.consumptionKind === 'usage') {
+    return true;
+  }
+  // Exclude restocks/additions
+  const p = String(c?.purpose || '').toLowerCase();
+  if (p.includes('addition') || p.includes('registration') || p.includes('restock') || p.includes('initial') || p.includes('adjustment')) {
+    return false;
+  }
+  return c?.consumptionKind === 'general' && (p.includes('usage') || p.includes('consumed') || p.includes('patient') || p.includes('bill'));
 }
 
 function consumptionKindLabel(entry) {
+  if (entry?.purpose === 'Initial inventory registration' || String(entry?.id || entry?._id).startsWith('con_initial_')) {
+    return 'Initial Stock';
+  }
+  if (String(entry?.purpose || '').includes('Stock adjustment') || String(entry?.id || entry?._id).startsWith('con_adjust_')) {
+    return 'Stock adjustment';
+  }
   if (isBillConsumption(entry)) return 'Billed';
-  const q = Number(entry.quantity || 0);
-  if (entry.consumptionKind === 'usage' || q < 0) return 'Usage';
+  if (entry?.consumptionKind === 'usage') return 'Usage';
   return 'Recorded';
 }
 
@@ -649,6 +670,7 @@ export const SupervisorDashboard = React.memo(function SupervisorDashboard() {
   const [top10Period, setTop10Period] = useState('week');
   const [top10Location, setTop10Location] = useState('all');
   const [top10Clerk, setTop10Clerk] = useState('all');
+  const [top10Kind, setTop10Kind] = useState('all');
   const usageTrendSvgRef = useRef(null);
   const usageTrendGradId = useId();
   const [hoveredPoint, setHoveredPoint] = useState(null);
@@ -712,9 +734,17 @@ export const SupervisorDashboard = React.memo(function SupervisorDashboard() {
       if (top10Clerk !== 'all' && c.clerkId !== top10Clerk) return false;
       const item = itemById[c.itemId];
       if (top10Location !== 'all' && item?.location !== top10Location) return false;
-      return true;
+
+      // Filter by kind: 'bill' (most billed), 'usage' (clinical usage only), or 'all' (all actual usage & bills)
+      if (top10Kind === 'bill') {
+        return isBillConsumption(c);
+      }
+      if (top10Kind === 'usage') {
+        return c.consumptionKind === 'usage' && !isBillConsumption(c);
+      }
+      return isUsedConsumption(c);
     });
-  }, [allConsumptionsUsage, top10Bounds, top10Clerk, top10Location, itemById]);
+  }, [allConsumptionsUsage, top10Bounds, top10Clerk, top10Location, top10Kind, itemById]);
   const top10Used = useMemo(
     () => usageTotalsWithUnit(top10FilteredConsumptions).slice(0, 10),
     [top10FilteredConsumptions]
@@ -1291,12 +1321,22 @@ export const SupervisorDashboard = React.memo(function SupervisorDashboard() {
                     })),
                   ]}
                 />
+                <InventoryFilterSelect
+                  value={top10Kind}
+                  onChange={setTop10Kind}
+                  options={[
+                    { value: 'all', label: language === 'kiny' ? 'Byose byakoreshejwe' : 'All Used & Billed' },
+                    { value: 'bill', label: language === 'kiny' ? 'Ibyishyuwe gusa' : 'Most Billed' },
+                    { value: 'usage', label: language === 'kiny' ? 'Ibyakoreshejwe gusa' : 'Clinical Usage' },
+                  ]}
+                />
                 <ClearFiltersIconButton
                   title={t('app.supervisor.usageTop10Clear')}
                   onClick={() => {
                     setTop10Period('week');
                     setTop10Location('all');
                     setTop10Clerk('all');
+                    setTop10Kind('all');
                   }}
                 />
               </div>
@@ -2769,12 +2809,14 @@ export function SupervisorApprovals() {
           {sortedRequests.length ? (
             approvalReqPager.pageSlice.map((request, index) => {
               const isSubmitting = reviewSubmittingId === request.id;
-              const supplierProformaInv =
-                request.status === 'proformaAwaitingClerk'
-                  ? (state.invoices || []).find(
-                      (i) => String(i.requisitionId) === String(request.id) && i.type === 'proforma'
-                    )
-                  : null;
+              const linkedInv = (state.invoices || []).find(
+                (i) => String(i.requisitionId || i.stockRequestId) === String(request.id)
+              );
+              const supportingDocUrl = resolvePortalDocumentUrl(
+                linkedInv?.attachmentUrl || request.attachmentUrl || request.supportingDocumentUrl
+              );
+              const finalInvoiceUrl = resolvePortalDocumentUrl(linkedInv?.finalInvoiceUrl);
+              const deliveryNoteUrl = resolvePortalDocumentUrl(linkedInv?.deliveryNoteUrl || request.deliveryNote);
               const lineCount = request.lines.reduce((sum, line) => sum + Number(line.quantity || 0), 0);
               const primaryLine = request.lines[0];
               const priorityTone =
@@ -2849,18 +2891,43 @@ export function SupervisorApprovals() {
                         <button type="button" className={ui.supervisorApprovalLink} onClick={() => setPdfPreviewReq(request)}>
                           {t('app.supervisor.approvalViewPdfLink')}
                         </button>
-                        {supplierProformaInv?.attachmentUrl ? (
+                        {supportingDocUrl ? (
                           <button
                             type="button"
                             className={ui.supervisorApprovalLink}
+                            title="Open supporting document in new tab"
                             onClick={() => {
-                              const u = String(supplierProformaInv.attachmentUrl || '').trim();
-                              if (!u) return;
-                              const href = /^https?:\/\//i.test(u) ? u : u.startsWith('/') ? u : `/${u}`;
+                              const href = /^https?:\/\//i.test(supportingDocUrl) ? supportingDocUrl : supportingDocUrl.startsWith('/') ? supportingDocUrl : `/${supportingDocUrl}`;
                               window.open(href, '_blank', 'noopener,noreferrer');
                             }}
                           >
-                            {t('app.supervisor.approvalViewSupplierProformaLink')}
+                            📄 {request.status === 'approvedExternal' ? 'View External Approval Doc' : t('app.supervisor.approvalViewSupplierProformaLink')}
+                          </button>
+                        ) : null}
+                        {finalInvoiceUrl ? (
+                          <button
+                            type="button"
+                            className={ui.supervisorApprovalLink}
+                            title="Open final invoice document in new tab"
+                            onClick={() => {
+                              const href = /^https?:\/\//i.test(finalInvoiceUrl) ? finalInvoiceUrl : finalInvoiceUrl.startsWith('/') ? finalInvoiceUrl : `/${finalInvoiceUrl}`;
+                              window.open(href, '_blank', 'noopener,noreferrer');
+                            }}
+                          >
+                            🧾 View Invoice Doc
+                          </button>
+                        ) : null}
+                        {deliveryNoteUrl ? (
+                          <button
+                            type="button"
+                            className={ui.supervisorApprovalLink}
+                            title="Open delivery note in new tab"
+                            onClick={() => {
+                              const href = /^https?:\/\//i.test(deliveryNoteUrl) ? deliveryNoteUrl : deliveryNoteUrl.startsWith('/') ? deliveryNoteUrl : `/${deliveryNoteUrl}`;
+                              window.open(href, '_blank', 'noopener,noreferrer');
+                            }}
+                          >
+                            📦 View Delivery Note
                           </button>
                         ) : null}
                         <button type="button" className={ui.supervisorApprovalLink} onClick={() => navigate('/app/supervisor/invoices')}>
@@ -3699,6 +3766,23 @@ export const SupervisorReports = React.memo(function SupervisorReports() {
     return reqsForReport.filter((r) => r.clerkId === selectedUserFilter);
   }, [reqsForReport, selectedUserFilter]);
 
+  // Approved requisition workflow statuses
+  const APPROVED_REQUISITION_STATUSES = useMemo(() => new Set([
+    'approved',
+    'approvedExternal',
+    'sentToSupplier',
+    'proformaAwaitingClerk',
+    'proformaReceived',
+    'proformaApproved',
+    'finalInvoiceReceived',
+    'paid',
+    'partiallyPaid',
+    'creditPurchase',
+    'creditAndPaid',
+    'deliveryNoteAttached',
+    'closed',
+  ]), []);
+
   // Clerk performance metrics
   const clerkPerformanceData = useMemo(() => {
     const clerkMap = new Map();
@@ -3718,13 +3802,19 @@ export const SupervisorReports = React.memo(function SupervisorReports() {
       }
       const data = clerkMap.get(req.clerkId);
       data.totalRequisitions += 1;
-      const totalCost = (req.lines || []).reduce((sum, line) => sum + Number(line.estimatedCost || 0), 0);
-      data.totalAmount += totalCost;
-      if (['approved', 'paid', 'deliveryNoteAttached', 'closed'].includes(req.status)) {
+      const reqId = String(req.id || req._id);
+      const linkedInv = (state.invoices || []).find(
+        (inv) => String(inv.requisitionId || inv.stockRequestId) === reqId
+      );
+      const invoiceAmt = Number(linkedInv?.amount || 0);
+      const linesCost = (req.lines || []).reduce((sum, line) => sum + Number(line.estimatedCost || 0), 0);
+      const effectiveAmount = invoiceAmt > 0 ? invoiceAmt : linesCost;
+      data.totalAmount += effectiveAmount;
+      if (APPROVED_REQUISITION_STATUSES.has(req.status)) {
         data.approvedRequisitions += 1;
       } else if (req.status === 'rejected') {
         data.rejectedRequisitions += 1;
-      } else {
+      } else if (req.status === 'submitted') {
         data.pendingRequisitions += 1;
       }
     });
@@ -3733,12 +3823,12 @@ export const SupervisorReports = React.memo(function SupervisorReports() {
       approvalRate: clerk.totalRequisitions > 0 ? Math.round((clerk.approvedRequisitions / clerk.totalRequisitions) * 100) : 0,
       avgAmount: clerk.totalRequisitions > 0 ? Math.round(clerk.totalAmount / clerk.totalRequisitions) : 0,
     })).sort((a, b) => b.approvalRate - a.approvalRate);
-  }, [state.requisitions, state.users]);
+  }, [state.requisitions, state.users, state.invoices, APPROVED_REQUISITION_STATUSES]);
 
   // Average approval time calculation
   const avgApprovalTime = useMemo(() => {
     const approvedReqs = state.requisitions.filter((r) =>
-      ['approved', 'paid', 'deliveryNoteAttached', 'closed'].includes(r.status) &&
+      APPROVED_REQUISITION_STATUSES.has(r.status) &&
       r.requestedAt &&
       (r.approvedAt || r.updatedAt)
     );
@@ -3749,7 +3839,7 @@ export const SupervisorReports = React.memo(function SupervisorReports() {
       return sum + (new Date(approvedTime) - new Date(requestedTime));
     }, 0);
     return Math.round(totalTime / approvedReqs.length / (1000 * 60 * 60 * 24)); // in days
-  }, [state.requisitions]);
+  }, [state.requisitions, APPROVED_REQUISITION_STATUSES]);
 
   // Supplier relationship data
   const supplierRelationshipData = useMemo(() => {
@@ -3768,9 +3858,15 @@ export const SupervisorReports = React.memo(function SupervisorReports() {
         }
         const data = supplierMap.get(req.supplierId);
         data.totalRequisitions += 1;
-        const totalCost = (req.lines || []).reduce((sum, line) => sum + Number(line.estimatedCost || 0), 0);
-        data.totalAmount += totalCost;
-        if (['approved', 'paid', 'deliveryNoteAttached', 'closed'].includes(req.status)) {
+        const reqId = String(req.id || req._id);
+        const linkedInv = (state.invoices || []).find(
+          (inv) => String(inv.requisitionId || inv.stockRequestId) === reqId
+        );
+        const invoiceAmt = Number(linkedInv?.amount || 0);
+        const linesCost = (req.lines || []).reduce((sum, line) => sum + Number(line.estimatedCost || 0), 0);
+        const effectiveAmount = invoiceAmt > 0 ? invoiceAmt : linesCost;
+        data.totalAmount += effectiveAmount;
+        if (APPROVED_REQUISITION_STATUSES.has(req.status)) {
           data.approvedRequisitions += 1;
         } else if (req.status === 'rejected') {
           data.rejectedRequisitions += 1;
@@ -3778,7 +3874,7 @@ export const SupervisorReports = React.memo(function SupervisorReports() {
       }
     });
     return [...supplierMap.values()];
-  }, [state.requisitions]);
+  }, [state.requisitions, state.invoices, APPROVED_REQUISITION_STATUSES]);
 
   const filteredSupplierData = useMemo(() => {
     const minR = Number(supplierMinReqs) || 0;
@@ -4121,9 +4217,9 @@ export const SupervisorReports = React.memo(function SupervisorReports() {
       [''],
       ['Requisitions Summary'],
       ['Total Requisitions', filteredReqsByUser.length],
-      ['Approved', reqsForReport.filter((r) => ['approved', 'paid', 'deliveryNoteAttached', 'closed'].includes(r.status)).length],
+      ['Approved', reqsForReport.filter((r) => APPROVED_REQUISITION_STATUSES.has(r.status)).length],
       ['Rejected', reqsForReport.filter((r) => r.status === 'rejected').length],
-      ['Pending', reqsForReport.filter((r) => ['submitted', 'sentToSupplier', 'proformaAwaitingClerk', 'proformaReceived', 'finalInvoiceReceived'].includes(r.status)).length],
+      ['Pending', reqsForReport.filter((r) => r.status === 'submitted').length],
       [''],
       ['Clerk Performance'],
       ['Clerk Name', 'Total Requisitions', 'Approved', 'Rejected', 'Pending', 'Approval Rate', 'Avg Amount (RWF)'],
@@ -4190,9 +4286,9 @@ export const SupervisorReports = React.memo(function SupervisorReports() {
       );
 
       // ── Requisitions ─────────────────────────────────────────────────────
-      const approved = reqsForReport.filter((r) => ['approved', 'paid', 'deliveryNoteAttached', 'closed'].includes(r.status)).length;
+      const approved = reqsForReport.filter((r) => APPROVED_REQUISITION_STATUSES.has(r.status)).length;
       const rejected = reqsForReport.filter((r) => r.status === 'rejected').length;
-      const pending  = reqsForReport.filter((r) => ['submitted', 'sentToSupplier', 'proformaAwaitingClerk', 'proformaReceived', 'finalInvoiceReceived'].includes(r.status)).length;
+      const pending  = reqsForReport.filter((r) => r.status === 'submitted').length;
       pdf.section('Requisitions Summary', { count: filteredReqsByUser.length });
       pdf.table(
         ['Status', 'Count', 'Rate'],
@@ -4282,10 +4378,19 @@ export const SupervisorReports = React.memo(function SupervisorReports() {
               <strong>{reqsForReport.length}</strong>
               <span className={ui.analyticsKpiChipLabel}>reqs</span>
             </span>
-            <span className={ui.analyticsKpiChip}>
+            <button
+              type="button"
+              className={ui.analyticsKpiChip}
+              style={{ cursor: 'pointer', background: 'transparent', border: 'none', padding: 0, font: 'inherit', textAlign: 'inherit' }}
+              onClick={() => {
+                const el = document.getElementById('supervisor-report-invoices-section');
+                if (el) el.scrollIntoView({ behavior: 'smooth' });
+              }}
+              title="Click to view processed invoices and supporting documents"
+            >
               <strong>{invoicesScoped.length}</strong>
-              <span className={ui.analyticsKpiChipLabel}>invoices</span>
-            </span>
+              <span className={ui.analyticsKpiChipLabel}>invoices (view)</span>
+            </button>
             <span className={ui.analyticsKpiChip}>
               <strong>{efficiency.toFixed(0)}%</strong>
               <span className={ui.analyticsKpiChipLabel}>efficiency</span>
@@ -4805,6 +4910,115 @@ export const SupervisorReports = React.memo(function SupervisorReports() {
               </span>
             ))}
           </div>
+
+          {invoicesScoped.length > 0 && (
+            <div id="supervisor-report-invoices-section" style={{ marginTop: '1.5rem', borderTop: '1px solid var(--ec-border)', paddingTop: '1.25rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                <h3 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 800 }}>
+                  Processed Invoices & Supporting Documents ({invoicesScoped.length})
+                </h3>
+              </div>
+              <div style={{ overflowX: 'auto', borderRadius: '0.5rem', border: '1px solid var(--ec-border)' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem' }}>
+                  <thead style={{ background: 'var(--ec-bg)' }}>
+                    <tr>
+                      {['Invoice # / Ref', 'Requisition', 'Supplier', 'Amount', 'Status', 'Supporting Documents'].map((h) => (
+                        <th key={h} style={{ padding: '0.5rem 0.75rem', textAlign: h === 'Amount' ? 'right' : 'left', borderBottom: '1px solid var(--ec-border)', fontWeight: 700, whiteSpace: 'nowrap' }}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {invoicesScoped.map((inv) => {
+                      const req = state.requisitions.find((r) => String(r.id) === String(inv.requisitionId || inv.stockRequestId));
+                      const proformaUrl = resolvePortalDocumentUrl(inv.attachmentUrl);
+                      const finalUrl = resolvePortalDocumentUrl(inv.finalInvoiceUrl);
+                      const deliveryUrl = resolvePortalDocumentUrl(inv.deliveryNoteUrl || req?.deliveryNote);
+                      const payProofUrl = resolvePortalDocumentUrl(inv.paymentProofUrl);
+
+                      return (
+                        <tr key={inv.id || inv._id} style={{ borderBottom: '1px solid var(--ec-border)' }}>
+                          <td style={{ padding: '0.5rem 0.75rem', fontWeight: 700 }}>
+                            {inv.invoiceNumber || inv.reference || String(inv.id || inv._id).slice(0, 10)}
+                          </td>
+                          <td style={{ padding: '0.5rem 0.75rem', color: 'var(--ec-muted)' }}>
+                            {req?.title || inv.requisitionId || '—'}
+                          </td>
+                          <td style={{ padding: '0.5rem 0.75rem' }}>{inv.supplierName || '—'}</td>
+                          <td style={{ padding: '0.5rem 0.75rem', textAlign: 'right', fontWeight: 700, color: 'var(--ec-primary)' }}>
+                            {formatMoney(inv.amount, 'RWF')}
+                          </td>
+                          <td style={{ padding: '0.5rem 0.75rem' }}>
+                            <span style={{
+                              display: 'inline-block',
+                              padding: '2px 8px',
+                              borderRadius: 4,
+                              fontSize: '0.72rem',
+                              fontWeight: 700,
+                              background: inv.status === 'paid' ? '#dcfce7' : '#fef3c7',
+                              color: inv.status === 'paid' ? '#166534' : '#92400e',
+                            }}>
+                              {inv.status}
+                            </span>
+                          </td>
+                          <td style={{ padding: '0.5rem 0.75rem' }}>
+                            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                              {proformaUrl && (
+                                <button
+                                  type="button"
+                                  className={ui.invoiceDocBtn}
+                                  onClick={() => window.open(proformaUrl, '_blank', 'noopener,noreferrer')}
+                                  title="View Proforma / Supporting Document"
+                                  style={{ padding: '3px 8px', fontSize: '0.75rem', cursor: 'pointer' }}
+                                >
+                                  📄 Supporting Doc
+                                </button>
+                              )}
+                              {finalUrl && (
+                                <button
+                                  type="button"
+                                  className={ui.invoiceDocBtn}
+                                  onClick={() => window.open(finalUrl, '_blank', 'noopener,noreferrer')}
+                                  title="View Final Invoice"
+                                  style={{ padding: '3px 8px', fontSize: '0.75rem', cursor: 'pointer' }}
+                                >
+                                  🧾 Final Invoice
+                                </button>
+                              )}
+                              {deliveryUrl && (
+                                <button
+                                  type="button"
+                                  className={ui.invoiceDocBtn}
+                                  onClick={() => window.open(deliveryUrl, '_blank', 'noopener,noreferrer')}
+                                  title="View Delivery Note"
+                                  style={{ padding: '3px 8px', fontSize: '0.75rem', cursor: 'pointer' }}
+                                >
+                                  📦 Delivery Note
+                                </button>
+                              )}
+                              {payProofUrl && (
+                                <button
+                                  type="button"
+                                  className={ui.invoiceDocBtn}
+                                  onClick={() => window.open(payProofUrl, '_blank', 'noopener,noreferrer')}
+                                  title="View Payment Proof"
+                                  style={{ padding: '3px 8px', fontSize: '0.75rem', cursor: 'pointer' }}
+                                >
+                                  💳 Payment Proof
+                                </button>
+                              )}
+                              {!proformaUrl && !finalUrl && !deliveryUrl && !payProofUrl && (
+                                <span style={{ color: 'var(--ec-muted)', fontSize: '0.75rem' }}>No document uploaded</span>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </section>
 
         <div className={ui.supervisorReportDonutPair}>

@@ -6,12 +6,15 @@ export const REQUISITION_PENDING_SUPERVISOR = 'submitted';
  * Excludes `submitted` (pre-approval) and `rejected`.
  */
 export const REQUISITION_AFTER_SUPERVISOR_APPROVAL = [
+  'approved',
+  'approvedExternal',
   'sentToSupplier',
   'proformaAwaitingClerk',
   'proformaReceived',
   'proformaApproved',
   'finalInvoiceReceived',
   'paid',
+  'partiallyPaid',
   'creditPurchase',
   'creditAndPaid',
   'deliveryNoteAttached',
