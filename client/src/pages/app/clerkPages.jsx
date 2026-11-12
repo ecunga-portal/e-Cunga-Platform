@@ -1,4 +1,4 @@
-﻿import { ConfirmModal } from '../../components/ConfirmModal.jsx';
+import { ConfirmModal } from '../../components/ConfirmModal.jsx';
 import { EditDraftRequisitionModal } from '../../components/EditDraftRequisitionModal.jsx';
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
@@ -17,7 +17,16 @@ import ListPageControls from '../../components/ListPageControls.jsx';
 import { usePagedList } from '../../hooks/usePagedList.js';
 import { useShellSearchQuery } from '../../hooks/useShellSearchQuery.js';
 import { getClerkRangeBounds, isoInRange } from '../../utils/reportFilters.js';
-import { buildInventoryMovement, formatMovementQty } from '../../utils/inventoryMovement.js';
+import {
+  buildInventoryMovement,
+  formatMovementQty,
+  isInitialConsumption,
+  isAdjustmentConsumption,
+  isRealUsageConsumption,
+  isBillConsumptionEntry,
+  isUsageConsumptionEntry,
+} from '../../utils/inventoryMovement.js';
+import { REQUISITION_AFTER_SUPERVISOR_APPROVAL } from '../../utils/requisitionWorkflow.js';
 import { filterMasterRecommendations } from '../../utils/filterMasterRecommendations.js';
 import { SearchIcon, TrashIcon, CheckIcon, CloseIcon, DownloadIcon } from '../../components/Icons.jsx';
 import { RequisitionPdfModal, downloadRequisitionPdf } from '../../components/RequisitionPdfModal.jsx';
@@ -242,8 +251,8 @@ function shortMonthDay(dateValue) {
 }
 
 function usageRows(consumptions) {
-  const grouped = consumptions.reduce((map, entry) => {
-    map.set(entry.itemName, (map.get(entry.itemName) || 0) + Number(entry.quantity || 0));
+  const grouped = consumptions.filter(isRealUsageConsumption).reduce((map, entry) => {
+    map.set(entry.itemName, (map.get(entry.itemName) || 0) + Math.abs(Number(entry.quantity || 0)));
     return map;
   }, new Map());
   return [...grouped.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
@@ -308,6 +317,9 @@ function chartSeriesFromConsumptions(consumptions, totalDaysInput = 30, maxSlots
     const key = startOfLocalDay(new Date(c.createdAt || c.updatedAt || Date.now()));
     const b = byKey.get(key);
     if (b) {
+      // Exclude initial stock registrations and stock adjustments from regular trend
+      if (isInitialConsumption(c) || isAdjustmentConsumption(c)) return;
+
       const qty = Number(c.quantity || 0);
       const isOutflow = isBillConsumption(c) || c.consumptionKind === 'usage' || qty < 0;
 
@@ -318,11 +330,12 @@ function chartSeriesFromConsumptions(consumptions, totalDaysInput = 30, maxSlots
         } else {
           b.usage += absQty;
         }
-      } else {
+        b.total += absQty;
+      } else if (qty > 0) {
         // This is a restock / addition (qty > 0 and not explicitly usage/bill)
         b.added += qty;
+        b.total += qty;
       }
-      b.total += Math.abs(qty);
     }
   });
 
@@ -381,6 +394,9 @@ function consumptionWeekOverWeekDelta(consumptions) {
   let recent = 0;
   let prior = 0;
   consumptions.forEach((c) => {
+    // Exclude initial stock and adjustments from week-over-week consumption tracking
+    if (isInitialConsumption(c) || isAdjustmentConsumption(c)) return;
+
     // Only count outflows (usage or billing) for the week-over-week delta
     const isOutflow = isBillConsumption(c) || c.consumptionKind === 'usage' || Number(c.quantity || 0) < 0;
     if (!isOutflow) return;
@@ -417,20 +433,32 @@ function movementFeed({ requisitions, consumptions, nearExpiryItems, alerts }) {
   });
 
   consumptions.forEach((entry) => {
+    const isInit = isInitialConsumption(entry);
+    const isAdj = isAdjustmentConsumption(entry);
     const bill = isBillConsumption(entry);
-    const restock = entry.quantity > 0;
+    const restock = Number(entry.quantity || 0) > 0;
     const { recipient: billTo } = bill ? parseBillPurpose(entry.purpose) : { recipient: '' };
+    const kind = isInit ? 'initial' : isAdj ? 'adjustment' : bill ? 'bill' : restock ? 'restock' : 'usage';
+    const title = isInit
+      ? `${entry.itemName} registered (initial stock)`
+      : isAdj
+        ? `${entry.itemName} stock adjusted`
+        : bill
+          ? `${entry.itemName} billed`
+          : restock
+            ? `${entry.itemName} added`
+            : `${entry.itemName} used`;
     events.push({
       sortTime: new Date(entry.createdAt).getTime(),
-    id: `use_${entry.id}`,
-      kind: bill ? 'bill' : restock ? 'restock' : 'usage',
-    time: formatDate(entry.createdAt),
-      title: bill ? `${entry.itemName} billed` : restock ? `${entry.itemName} added` : `${entry.itemName} used`,
+      id: `use_${entry.id}`,
+      kind,
+      time: formatDate(entry.createdAt),
+      title,
       meta: bill
         ? `${Math.abs(entry.quantity)} ${entry.unit} · ${billTo}${entry.relatedRequisitionId ? ` · Req ${entry.relatedRequisitionId}` : ''}`
-        : `${Math.abs(entry.quantity)} ${entry.unit} · ${entry.purpose}${entry.relatedRequisitionId ? ` · Req ${entry.relatedRequisitionId}` : ''}`,
-      tag: bill ? 'Billed' : restock ? 'Restock' : 'Consumed',
-    tone: restock ? 'ok' : 'neutral',
+        : `${Math.abs(entry.quantity)} ${entry.unit || ''} · ${entry.purpose || 'Usage'}${entry.relatedRequisitionId ? ` · Req ${entry.relatedRequisitionId}` : ''}`,
+      tag: isInit ? 'Initial Stock' : isAdj ? 'Adjustment' : bill ? 'Billed' : restock ? 'Restock' : 'Consumed',
+      tone: isInit || restock ? 'ok' : 'neutral',
     });
   });
 
@@ -3492,7 +3520,7 @@ export function ClerkReports() {
     return { start: first, end: Date.now() };
   }, [range, state.consumptions, items, customDateStart, customDateEnd]);
   const consumptionsMine = useMemo(
-    () => state.consumptions.filter((entry) => entry.clerkId === actor?.id && !isBillConsumption(entry)),
+    () => state.consumptions.filter((entry) => entry.clerkId === actor?.id && isRealUsageConsumption(entry) && !isBillConsumption(entry)),
     [state.consumptions, actor?.id]
   );
   const itemById = useMemo(() => Object.fromEntries(items.map((i) => [i.id, i])), [items]);
@@ -3536,7 +3564,7 @@ export function ClerkReports() {
   }, [items, analyticsCategory, analyticsSubcategory]);
 
   const usageByItem = usageRows(consumptionsScoped);
-  const totalUsage = consumptionsScoped.reduce((sum, entry) => sum + Number(entry.quantity || 0), 0);
+  const totalUsage = consumptionsScoped.reduce((sum, entry) => sum + Math.abs(Number(entry.quantity || 0)), 0);
 
   // ── Inventory movement (product search + period) ──────────────────────────
   const { events: movementEvents, summary: movementSummary, matchedItems: movementMatchedItems } = useMemo(
@@ -3707,9 +3735,9 @@ export function ClerkReports() {
 
   const requisitionStats = useMemo(() => {
     const inRange = myRequisitions.filter((r) => isoInRange(r.requestedAt, bounds.start, bounds.end));
-    const approved = inRange.filter((r) => ['approved', 'paid', 'deliveryNoteAttached', 'closed'].includes(r.status)).length;
+    const approved = inRange.filter((r) => REQUISITION_AFTER_SUPERVISOR_APPROVAL.includes(r.status)).length;
     const rejected = inRange.filter((r) => r.status === 'rejected').length;
-    const pending = inRange.filter((r) => ['submitted', 'sentToSupplier', 'proformaAwaitingClerk', 'proformaReceived', 'finalInvoiceReceived'].includes(r.status)).length;
+    const pending = inRange.filter((r) => r.status === 'submitted').length;
     return {
       total: inRange.length,
       approved,
@@ -3721,8 +3749,8 @@ export function ClerkReports() {
 
   // Personal performance metrics
   const personalPerformance = useMemo(() => {
-    const myConsumptions = state.consumptions.filter((c) => c.clerkId === actor?.id);
-    const totalConsumed = myConsumptions.reduce((sum, c) => sum + Number(c.quantity || 0), 0);
+    const myConsumptions = state.consumptions.filter((c) => c.clerkId === actor?.id && isRealUsageConsumption(c));
+    const totalConsumed = myConsumptions.reduce((sum, c) => sum + Math.abs(Number(c.quantity || 0)), 0);
     const uniqueItems = new Set(myConsumptions.map((c) => c.itemId)).size;
     const avgDailyConsumption = totalConsumed / Math.max(1, 30); // Assuming 30-day period
 
@@ -3749,7 +3777,7 @@ export function ClerkReports() {
         monthMap.set(monthKey, new Map());
       }
       const itemMap = monthMap.get(monthKey);
-      itemMap.set(c.itemId, (itemMap.get(c.itemId) || 0) + Number(c.quantity || 0));
+      itemMap.set(c.itemId, (itemMap.get(c.itemId) || 0) + Math.abs(Number(c.quantity || 0)));
     });
 
     const months = [...monthMap.keys()].sort().reverse();
@@ -3781,7 +3809,7 @@ export function ClerkReports() {
     
     const consumptionByItem = new Map();
     recentConsumptions.forEach((c) => {
-      consumptionByItem.set(c.itemId, (consumptionByItem.get(c.itemId) || 0) + Number(c.quantity || 0));
+      consumptionByItem.set(c.itemId, (consumptionByItem.get(c.itemId) || 0) + Math.abs(Number(c.quantity || 0)));
     });
 
     const predictions = items.slice(0, 10).map((item) => {

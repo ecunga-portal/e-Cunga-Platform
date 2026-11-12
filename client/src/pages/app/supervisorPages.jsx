@@ -9,7 +9,8 @@ import ListPageControls from '../../components/ListPageControls.jsx';
 import { usePagedList } from '../../hooks/usePagedList.js';
 import { useShellSearchQuery } from '../../hooks/useShellSearchQuery.js';
 import { getPeriodBounds, isoInRange } from '../../utils/reportFilters.js';
-import { buildInventoryMovement, formatMovementQty } from '../../utils/inventoryMovement.js';
+import { buildInventoryMovement, formatMovementQty, isInitialConsumption, isAdjustmentConsumption, isBillConsumptionEntry, isUsageConsumptionEntry, isRealUsageConsumption } from '../../utils/inventoryMovement.js';
+import { REQUISITION_AFTER_SUPERVISOR_APPROVAL } from '../../utils/requisitionWorkflow.js';
 import { filterMasterRecommendations } from '../../utils/filterMasterRecommendations.js';
 import { downloadAoAAsXlsx, buildExcelHeader } from '../../utils/downloadXlsx.js';
 import { createPdf } from '../../utils/buildPdf.js';
@@ -338,7 +339,10 @@ function ClerkRowIcon({ kind }) {
 
 function usageTotals(consumptions) {
   const grouped = consumptions.reduce((map, entry) => {
-    map.set(entry.itemName, (map.get(entry.itemName) || 0) + Number(entry.quantity || 0));
+    const name = String(entry.itemName || '').trim();
+    if (!name) return map;
+    // Always use absolute value — quantities may be stored as negative in legacy records
+    map.set(name, (map.get(name) || 0) + Math.abs(Number(entry.quantity || 0)));
     return map;
   }, new Map());
   return [...grouped.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
@@ -346,13 +350,16 @@ function usageTotals(consumptions) {
 
 function usageTotalsWithUnit(consumptions) {
   const grouped = consumptions.reduce((map, entry) => {
-    const current = map.get(entry.itemName) || { quantity: 0, unit: entry.unit || 'units' };
+    const name = String(entry.itemName || '').trim();
+    if (!name) return map;
+    const current = map.get(name) || { quantity: 0, unit: entry.unit || 'units' };
+    // Always absolute — direction is captured by the fact that only real-usage consumptions are passed in
     current.quantity += Math.abs(Number(entry.quantity || 0));
-    map.set(entry.itemName, current);
+    map.set(name, current);
     return map;
   }, new Map());
   return [...grouped.entries()]
-    .map(([name, meta]) => ({ name, quantity: meta.quantity, unit: meta.unit }))
+    .map(([name, meta]) => ({ name, quantity: Math.round(meta.quantity * 100) / 100, unit: meta.unit }))
     .sort((a, b) => b.quantity - a.quantity);
 }
 
@@ -385,40 +392,16 @@ function startOfLocalDaySup(d) {
 /** Chargeable billing entries use this prefix in `purpose` (legacy) or `consumptionKind === 'bill'`. */
 const BILL_PURPOSE_PREFIX = 'Bill:';
 
-function isBillConsumption(c) {
-  if (c?.consumptionKind === 'bill') return true;
-  return String(c?.purpose || '').startsWith(BILL_PURPOSE_PREFIX);
-}
+// Use shared classification helpers from inventoryMovement.js to keep logic in sync.
+function isBillConsumption(c) { return isBillConsumptionEntry(c); }
 
-function isUsedConsumption(c) {
-  // Exclude initial inventory registrations and stock adjustments
-  if (c?.purpose === 'Initial inventory registration' || String(c?.id || c?._id).startsWith('con_initial_')) {
-    return false;
-  }
-  if (String(c?.purpose || '').includes('Stock adjustment') || String(c?.id || c?._id).startsWith('con_adjust_')) {
-    return false;
-  }
-  // Count explicit bill or clinical usage
-  if (isBillConsumption(c) || c?.consumptionKind === 'usage') {
-    return true;
-  }
-  // Exclude restocks/additions
-  const p = String(c?.purpose || '').toLowerCase();
-  if (p.includes('addition') || p.includes('registration') || p.includes('restock') || p.includes('initial') || p.includes('adjustment')) {
-    return false;
-  }
-  return c?.consumptionKind === 'general' && (p.includes('usage') || p.includes('consumed') || p.includes('patient') || p.includes('bill'));
-}
+function isUsedConsumption(c) { return isRealUsageConsumption(c); }
 
 function consumptionKindLabel(entry) {
-  if (entry?.purpose === 'Initial inventory registration' || String(entry?.id || entry?._id).startsWith('con_initial_')) {
-    return 'Initial Stock';
-  }
-  if (String(entry?.purpose || '').includes('Stock adjustment') || String(entry?.id || entry?._id).startsWith('con_adjust_')) {
-    return 'Stock adjustment';
-  }
-  if (isBillConsumption(entry)) return 'Billed';
-  if (entry?.consumptionKind === 'usage') return 'Usage';
+  if (isInitialConsumption(entry)) return 'Initial Stock';
+  if (isAdjustmentConsumption(entry)) return 'Stock adjustment';
+  if (isBillConsumptionEntry(entry)) return 'Billed';
+  if (isUsageConsumptionEntry(entry)) return 'Usage';
   return 'Recorded';
 }
 
@@ -461,31 +444,37 @@ function systemTrendSeries(consumptions, dayCountInput, stockItems = []) {
     const b = byKey.get(key);
     if (b) {
       const qty = Number(c.quantity || 0);
-      const isOutflow = isBillConsumption(c) || c.consumptionKind === 'usage' || qty < 0;
+      // Initial registrations and stock adjustments are bookkeeping entries, not operational flow.
+      // Skip them so the trend chart shows only actual usage outflows and purchase/restock inflows.
+      if (isInitialConsumption(c) || isAdjustmentConsumption(c)) return;
+
+      const isOutflow = isBillConsumptionEntry(c) || c.consumptionKind === 'usage' || qty < 0;
 
       if (isOutflow) {
         const absQty = Math.abs(qty);
-        if (isBillConsumption(c)) {
+        if (isBillConsumptionEntry(c)) {
           b.billed += absQty;
         } else {
           b.usage += absQty;
         }
-      } else {
-        // This is a restock / addition (qty > 0 and not explicitly usage/bill)
+        b.total += absQty;
+      } else if (qty > 0) {
+        // Positive general consumption = restock / stock addition
         b.added += qty;
+        b.total += qty;
       }
-      b.total += Math.abs(qty);
     }
   });
 
-  // Note: We no longer include initial quantities from stockItems.forEach here 
-  // to stay consistent with the restock-only definition of "Added".
-
+  // Backward-compute the estimated stock balance from today's known total.
+  // Formula: balance(day N-1) = balance(day N) - net change on day N
+  // net change on day N = added(N) - (billed(N) + usage(N))
   const currentStockTotal = stockItems.reduce((s, i) => s + Number(i.quantity || 0), 0);
   let rollingBalance = currentStockTotal;
-  const reversed = [...buckets].reverse();
+  const reversed = [...buckets].reverse(); // newest → oldest
   reversed.forEach((b) => {
-    b.balance = rollingBalance;
+    b.balance = Math.max(0, rollingBalance); // balance cannot go below zero
+    // Going backward in time: undo today's net movement to find yesterday's balance
     rollingBalance -= (b.added - (b.billed + b.usage));
   });
 
@@ -3767,21 +3756,7 @@ export const SupervisorReports = React.memo(function SupervisorReports() {
   }, [reqsForReport, selectedUserFilter]);
 
   // Approved requisition workflow statuses
-  const APPROVED_REQUISITION_STATUSES = useMemo(() => new Set([
-    'approved',
-    'approvedExternal',
-    'sentToSupplier',
-    'proformaAwaitingClerk',
-    'proformaReceived',
-    'proformaApproved',
-    'finalInvoiceReceived',
-    'paid',
-    'partiallyPaid',
-    'creditPurchase',
-    'creditAndPaid',
-    'deliveryNoteAttached',
-    'closed',
-  ]), []);
+  const APPROVED_REQUISITION_STATUSES = useMemo(() => new Set(REQUISITION_AFTER_SUPERVISOR_APPROVAL), []);
 
   // Clerk performance metrics
   const clerkPerformanceData = useMemo(() => {

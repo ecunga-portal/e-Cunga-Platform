@@ -3618,25 +3618,7 @@ export function AccountantReports() {
               Period: {dateFrom || 'N/A'} – {dateTo || 'N/A'} · {movementDisplayEvents.length} movement events
               {movementSelectedProduct ? ` for "${movementSelectedProduct}"` : ''}
             </p>
-            {movementSummary.length > 0 && (
-              <div className={ui.movementChipRow}>
-                {(movementSelectedProduct
-                  ? movementSummary.filter((s) => s.productName === movementSelectedProduct)
-                  : movementSummary.slice(0, 8)
-                ).map((s) => (
-                  <button
-                    key={s.productName}
-                    type="button"
-                    className={`${ui.movementChip} ${movementSelectedProduct === s.productName ? ui.movementChipActive : ''}`}
-                    onClick={() => setMovementSelectedProduct(movementSelectedProduct === s.productName ? '' : s.productName)}
-                  >
-                    <span className={ui.movementChipName}>{s.productName}</span>
-                    <span className={ui.movementChipIn}>+{s.totalIn}</span>{' / '}
-                    <span className={ui.movementChipOut}>−{s.totalOut}</span>
-                  </button>
-                ))}
-              </div>
-            )}
+            {/* Product summary chips removed — use the product filter above */}
             {movementDisplayEvents.length > 0 ? (
               <div className={ui.movementTableWrap}>
                 <table className={ui.movementTable}>
