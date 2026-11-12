@@ -4600,43 +4600,7 @@ export function ClerkReports() {
               </button>
             </div>
 
-            {/* Per-product summary cards */}
-            {movementSummary.length > 0 && (
-              <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', margin: '0.85rem 0' }}>
-                {(movementSelectedProduct
-                  ? movementSummary.filter((s) => s.productName === movementSelectedProduct)
-                  : movementSummary.slice(0, 6)
-                ).map((s) => (
-                  <button
-                    key={s.productName}
-                    type="button"
-                    onClick={() => setMovementSelectedProduct(movementSelectedProduct === s.productName ? '' : s.productName)}
-                    style={{
-                      padding: '0.45rem 0.75rem',
-                      borderRadius: 'var(--ec-radius)',
-                      border: `1px solid ${movementSelectedProduct === s.productName ? 'var(--ec-primary)' : 'var(--ec-border)'}`,
-                      background: movementSelectedProduct === s.productName ? 'color-mix(in srgb, var(--ec-primary) 8%, transparent)' : 'var(--ec-bg)',
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                      fontSize: '0.78rem',
-                      lineHeight: 1.4,
-                    }}
-                  >
-                    <strong style={{ display: 'block', fontSize: '0.82rem' }}>{s.productName}</strong>
-                    <span style={{ color: '#16a34a' }}>+{s.totalIn}</span>
-                    {' / '}
-                    <span style={{ color: '#dc2626' }}>−{s.totalOut}</span>
-                    {' '}
-                    <span style={{ color: 'var(--ec-muted)', fontSize: '0.72rem' }}>{s.unit} · {s.eventCount} events</span>
-                  </button>
-                ))}
-                {!movementSelectedProduct && movementSummary.length > 6 && (
-                  <span style={{ fontSize: '0.75rem', color: 'var(--ec-muted)', alignSelf: 'center' }}>
-                    +{movementSummary.length - 6} more — search to narrow
-                  </span>
-                )}
-              </div>
-            )}
+            {/* Product summary chips removed — use the dropdown or search above to filter by product */}
 
             <p style={{ fontSize: '0.8rem', color: 'var(--ec-muted)', margin: '0.25rem 0 0.75rem' }}>
               {movementDisplayEvents.length} movement events

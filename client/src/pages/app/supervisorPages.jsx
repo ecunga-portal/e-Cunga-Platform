@@ -4503,29 +4503,7 @@ export const SupervisorReports = React.memo(function SupervisorReports() {
               <span className={ui.portalFilterMeta}>{movementDisplayEvents.length} events</span>
             </div>
 
-            {movementSummary.length > 0 && (
-              <div className={ui.movementChipRow}>
-                {(movementSelectedProduct
-                  ? movementSummary.filter((s) => s.productName === movementSelectedProduct)
-                  : movementSummary.slice(0, 8)
-                ).map((s) => (
-                  <button
-                    key={s.productName}
-                    type="button"
-                    className={`${ui.movementChip} ${movementSelectedProduct === s.productName ? ui.movementChipActive : ''}`}
-                    onClick={() => setMovementSelectedProduct(movementSelectedProduct === s.productName ? '' : s.productName)}
-                  >
-                    <span className={ui.movementChipName}>{s.productName}</span>
-                    <span className={ui.movementChipIn}>+{s.totalIn}</span>{' / '}
-                    <span className={ui.movementChipOut}>−{s.totalOut}</span>{' '}
-                    <span className={ui.movementChipUnit}>{s.unit}</span>
-                  </button>
-                ))}
-                {!movementSelectedProduct && movementSummary.length > 8 && (
-                  <span className={ui.movementMoreHint}>+{movementSummary.length - 8} more</span>
-                )}
-              </div>
-            )}
+            {/* Product summary chips removed — use the "Drill into product" dropdown filter above */}
 
             <p className={ui.movementMeta}>
               {movementDisplayEvents.length} events
@@ -4540,7 +4518,7 @@ export const SupervisorReports = React.memo(function SupervisorReports() {
                 <table className={ui.movementTable}>
                   <thead className={ui.movementTableHead}>
                     <tr>
-                      {['Date', 'Type', 'Product', 'SKU', 'Movement', 'Location', 'Clerk'].map((h) => (
+                      {['Date', 'Type', 'Product', 'SKU', 'Movement', 'Location', 'Purpose / Ref', 'Clerk'].map((h) => (
                         <th key={h}>{h}</th>
                       ))}
                     </tr>
@@ -4565,6 +4543,7 @@ export const SupervisorReports = React.memo(function SupervisorReports() {
                             {formatMovementQty(ev.type, ev.quantity, ev.unit)}
                           </td>
                           <td className={`${ui.movementTableCell} ${ui.movementCellMuted}`}>{ev.location || '—'}</td>
+                          <td className={`${ui.movementTableCell} ${ui.movementCellMuted}`} style={{ maxWidth: '160px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={ev.purpose}>{ev.purpose || ev.reference || '—'}</td>
                           <td className={`${ui.movementTableCell}`} style={{ fontWeight: 600, fontSize: '0.78rem' }}>{clerkName}</td>
                         </tr>
                       );

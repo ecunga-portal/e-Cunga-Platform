@@ -51,7 +51,9 @@ export function buildInventoryMovement({ consumptions, requisitions, stockItems,
     if (!matchesSearch(name, sku)) continue;
 
     const rawQty = Number(c.quantity || 0);
-    const isInitial = c.purpose === 'Initial inventory registration' || String(c.id || c._id).startsWith('con_initial_');
+    // Detect initial registration by ID prefix OR by purpose (covers backfill records too)
+    const isInitial = String(c.id || c._id).startsWith('con_initial_')
+      || String(c.purpose || '').toLowerCase().includes('initial inventory registration');
     const isAdjustment = String(c.purpose || '').includes('Stock adjustment') || String(c.id || c._id).startsWith('con_adjust_');
     const isBill = c.consumptionKind === 'bill' || String(c.purpose || '').startsWith('Bill:');
     const isUsage = c.consumptionKind === 'usage';
@@ -60,6 +62,7 @@ export function buildInventoryMovement({ consumptions, requisitions, stockItems,
     let subtype = isBill ? 'Billed' : isUsage ? 'Usage' : 'Consumption';
 
     if (isInitial) {
+      // Initial stock registrations are always IN movements regardless of stored sign
       type = 'IN';
       subtype = 'Initial Stock';
     } else if (isAdjustment) {
