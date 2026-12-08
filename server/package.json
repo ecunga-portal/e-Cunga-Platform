@@ -10,15 +10,15 @@
   "scripts": {
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
-    "db:reset": "node scripts/resetWorkspaceDb.js",
-    "db:seed-demo": "node scripts/seedDemoWorkspaceOnce.js",
-    "db:inspect": "node scripts/inspectDb.js",
-    "db:check-clerk-scope": "node scripts/checkClerkDepartmentDb.js",
-    "db:migrate-clerk-depts": "node scripts/migrateClerkDepartments.js",
-    "db:fix-silverback-mall-label": "node scripts/fixSilverBackMallTypo.js",
-    "db:purge-activity": "node scripts/purgeActivityLogs.js",
-    "e2e:requisition": "node scripts/e2eRequisitionFlow.js",
-    "test:scope": "node scripts/testOrgScope.js"
+    "db:reset": "node scripts/db/resetWorkspaceDb.js",
+    "db:seed-demo": "node scripts/db/seedDemoWorkspaceOnce.js",
+    "db:inspect": "node scripts/db/inspectDb.js",
+    "db:check-clerk-scope": "node scripts/diagnostics/checkClerkDepartmentDb.js",
+    "db:migrate-clerk-depts": "node scripts/migrations/migrateClerkDepartments.js",
+    "db:fix-silverback-mall-label": "node scripts/migrations/fixSilverBackMallTypo.js",
+    "db:purge-activity": "node scripts/db/purgeActivityLogs.js",
+    "e2e:requisition": "node scripts/tests/e2eRequisitionFlow.js",
+    "test:scope": "node scripts/tests/testOrgScope.js"
   },
   "dependencies": {
     "@azure/msal-node": "^5.1.2",

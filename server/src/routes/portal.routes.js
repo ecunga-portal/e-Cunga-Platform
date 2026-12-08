@@ -1,19 +1,12 @@
 import { Router } from 'express';
 import { requireAuth } from '../middleware/auth.js';
-import { buildPortalState } from '../services/portalState.js';
+import * as portalController from '../controllers/portal.controller.js';
 
+/** /api/portal — aggregated portal state for the dashboard. */
 const router = Router();
 
 router.use(requireAuth);
 
-router.get('/state', async (req, res) => {
-  try {
-    const state = await buildPortalState(req.user.companyId, req.user);
-    res.json(state);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: 'Failed to load portal state.' });
-  }
-});
+router.get('/state', portalController.getPortalState);
 
 export default router;

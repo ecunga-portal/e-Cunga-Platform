@@ -162,7 +162,7 @@ The product story on the frontend:
 | Requirement | Status | Notes |
 |-------------|--------|--------|
 | **Register your company** and **Log in** | **Yes** | Marketing site: header has **Sign In** + **Get Started** (`/login`, `/register`). Hero calls out **Register your company**, **Log in**, and **Book Demo**. Register form ends with a **Sign in** link. |
-| After register → full **company dashboard** | **Yes (admin)** | `POST /auth/register` creates the first user as **`admin`** (`server/src/lib/demoAuthStore.js`). They land on `/app/admin/dashboard`. |
+| After register → full **company dashboard** | **Yes (admin)** | `POST /auth/register` creates the first user as **`admin`** (`server/src/controllers/auth.controller.js` → `register`). They land on `/app/admin/dashboard`. |
 | Register **stock items** with **min / max** and **expiration** | **Yes (demo)** | Seed data and clerk **Inventory** flows use `minThreshold`, `maxThreshold`, `expiryDate`. Clerks can add stock via the mock portal (`addStockItem`). |
 | **Team up to 10** (clerk, supervisor, accountant, supplier) | **Yes (enforced in UI)** | `company.usersLimit` is **10** in the mock portal; **User management** blocks invites past the limit. |
 | **Unique dashboard per role** | **Yes** | Routes under `/app/:role/:segment` with role-specific nav and pages (`RoleDashboard.jsx`, `NAV_BY_ROLE` in `client/src/constants/rbac.js`). |
@@ -295,18 +295,42 @@ The API boots in one of two modes (see `GET /api/health`):
 
 **Atlas / collections:** With MongoDB connected, **`POST /api/database/sync`** creates each model’s collection (if missing) and runs **`syncIndexes()`** on all schemas. Call it as an **admin** (Bearer JWT), or send header **`X-Database-Setup-Key`** when **`DATABASE_SETUP_KEY`** is set in `.env`. **`GET /api/database/status`** lists collection names. Optional **`SYNC_DB_ON_START=true`** runs the same sync on server boot (see `server/.env.example`).
 
-**Layout today:**
+**Backend layout** (layered REST: `routes → middleware → controllers → services → models`):
 
 ```text
-server/src/
-|-- app.js              # Express app, CORS, DB gate for routes
-|-- index.js            # HTTP listener
-|-- lib/                # authToken.js, demoAuthStore.js
-|-- middleware/         # auth.js
-|-- models/             # Company, User, stock, requisitions, invoices, portal, …
-|-- routes/             # auth, database, portal, stock, requisitions, …
-`-- services/           # activity, portalState, databaseCollections, …
+server/
+|-- src/
+|   |-- index.js                 # HTTP listener (entry point)
+|   |-- app.js                   # Builds the Express app: DB connect, global middleware, routes, error handlers
+|   |-- config/                  # database.js (connect + isDatabaseReady), cors.js, cloudinary.js, oauth.js, demoEnv.js
+|   |-- routes/                  # URL → middleware → controller wiring only, one file per resource
+|   |   |-- index.js             #   every /api/* mount in one table (DB-backed routers load lazily)
+|   |   `-- <resource>.routes.js #   e.g. stock.routes.js → /api/stock
+|   |-- controllers/             # Request handlers: read req, validate, call services/models, send res
+|   |   `-- <resource>.controller.js
+|   |-- services/                # Business logic shared across controllers (scoping, notifications, auth, ids…)
+|   |   `-- email/               #   transport.js (SMTP/Brevo), layout.js (HTML shell), *.emails.js (templates)
+|   |-- middleware/              # auth.js (JWT, roles, permissions), platformAdmin.js, workspace.js,
+|   |                            #   upload.js (multer), cloudinary.js, cache.js, errorHandler.js
+|   |-- models/                  # Mongoose schemas
+|   |-- utils/                   # Pure helpers: authToken, permissions, industry, validation, request, cache…
+|   |-- jobs/                    # scheduler.js, startupTasks.js (boot-time seeding/sync), keepAlive.js
+|   `-- database/seeders/        # demoWorkspace.seeder.js, masterCatalog.seeder.js
+`-- scripts/                     # One-off CLI scripts (not loaded by the server)
+    |-- db/                      #   reset, seed, inspect, purge
+    |-- migrations/              #   data fixes / backfills
+    |-- diagnostics/             #   read-only inspection
+    |-- admin/                   #   account / credential maintenance
+    `-- tests/                   #   e2e and scenario scripts
 ```
+
+**Where to look when something breaks** — e.g. `PATCH /api/stock/:id` returns 403:
+
+1. `routes/index.js` → `/api/stock` is `routes/stock.routes.js`.
+2. `stock.routes.js` → the line for `router.patch('/:id', …)` lists its guards (`requireRoles`, `requirePermission` in `middleware/auth.js`) and the handler `stockController.updateStockItem`.
+3. `controllers/stock.controller.js` → `updateStockItem` holds the request logic; shared rules (scoping, alerts) live in `services/` (`orgScope.service.js`, `stockAlert.service.js`).
+
+Conventions: `<resource>.routes.js` / `<resource>.controller.js` share a name; handler names are verbs (`listX`, `getX`, `createX`, `updateX`, `deleteX`); services end in `.service.js`, email templates in `.emails.js`.
 
 **Suggested backend milestones (in rough order):**
 

@@ -1,7 +1,7 @@
-import { verifyAuthToken } from '../lib/authToken.js';
-import { isDatabaseReady } from '../lib/db.js';
-import { getMongoUserById } from '../lib/mongoAuth.js';
-import { resolveEffectivePermissions } from '../lib/permissions.js';
+import { verifyAuthToken } from '../utils/authToken.js';
+import { isDatabaseReady } from '../config/database.js';
+import { getMongoUserById } from '../services/auth.service.js';
+import { resolveEffectivePermissions } from '../utils/permissions.js';
 import Company from '../models/Company.js';
 import User from '../models/User.js';
 
@@ -104,4 +104,16 @@ export function requirePermission(...perms) {
       }
     })().catch(next);
   };
+}
+
+/**
+ * Allow requests carrying X-Database-Setup-Key when DATABASE_SETUP_KEY is set (bootstrap),
+ * otherwise require an authenticated admin.
+ */
+export function requireSetupOrAdmin(req, res, next) {
+  const secret = process.env.DATABASE_SETUP_KEY?.trim();
+  if (secret && req.get('x-database-setup-key') === secret) {
+    return next();
+  }
+  requireAuth(req, res, () => requireRoles('admin')(req, res, next));
 }
