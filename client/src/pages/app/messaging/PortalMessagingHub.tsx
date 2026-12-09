@@ -8,7 +8,7 @@ import { usePortalChat } from '../../../hooks/usePortalChat.ts';
 import { apiFetch } from '../../../api/client.ts';
 import { DIRECTORY, getPortalAttachments, getPortalThreads } from '../../../data/messagingMock.ts';
 import { usersShareClerkMessagingScope } from '../../../utils/orgScope.ts';
-import LiveMessagingPanel from './LiveMessagingPanel.jsx';
+import LiveMessagingPanel from './LiveMessagingPanel.tsx';
 import styles from './PortalMessagingHub.module.css';
 import { useFlash } from '../../../context/FlashContext.tsx';
 import { ConfirmModal } from '../../../components/ConfirmModal.tsx';

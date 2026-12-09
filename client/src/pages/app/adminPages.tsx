@@ -14,9 +14,9 @@ import { downloadAoAAsXlsx, buildExcelHeader } from '../../utils/downloadXlsx.ts
 import { createPdf } from '../../utils/buildPdf.ts';
 import { InventoryFilterSelect } from '../../components/InventoryFilterSelect.tsx';
 import ui from './DashboardUi.module.css';
-import PortalMessagingHub from './messaging/PortalMessagingHub.jsx';
+import PortalMessagingHub from './messaging/PortalMessagingHub.tsx';
 import { apiUploadMedia, apiFetch } from '../../api/client.ts';
-import { ClearFiltersIconButton, PageIntro, StatusBadge, formatDate, formatMoney, workflowLabel } from './roleUi.jsx';
+import { ClearFiltersIconButton, PageIntro, StatusBadge, formatDate, formatMoney, workflowLabel } from './roleUi.tsx';
 import { useFlash } from '../../context/FlashContext.tsx';
 import { describeActivityEntry } from '../../utils/activityLabels.ts';
 import { countTeamSeats, planSeatLimit } from '../../utils/teamSeats.ts';

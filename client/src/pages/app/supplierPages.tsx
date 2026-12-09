@@ -32,11 +32,11 @@ import {
   formatMoney,
   formatDateTime,
   workflowLabel,
-} from './roleUi.jsx';
+} from './roleUi.tsx';
 import { DocumentViewerModal, resolvePortalDocumentUrl } from '../../components/InvoiceDocumentActions.tsx';
 import { describeActivityEntry } from '../../utils/activityLabels.ts';
 import { cleanRemoteLogoUrl } from '../../utils/workspaceBranding.ts';
-import { PortalNotificationPrefsCard, PortalPasswordChangeForm } from './portalAccountPages.jsx';
+import { PortalNotificationPrefsCard, PortalPasswordChangeForm } from './portalAccountPages.tsx';
 import {
   HEALTHCARE_STOCK_CATEGORIES,
   healthcareSkuPrefix,

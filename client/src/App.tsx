@@ -20,7 +20,7 @@ import ForgotPasswordPage from './pages/ForgotPasswordPage.tsx';
 import ResetPasswordPage from './pages/ResetPasswordPage.tsx';
 import ActivateAccountPage from './pages/ActivateAccountPage.tsx';
 import OAuthCallbackPage from './pages/OAuthCallbackPage.tsx';
-import RoleDashboard from './pages/app/RoleDashboard.jsx';
+import RoleDashboard from './pages/app/RoleDashboard.tsx';
 import EcosystemDetailPage from './pages/EcosystemDetailPage.tsx';
 import ThemeDocumentSync from './components/ThemeDocumentSync.tsx';
 

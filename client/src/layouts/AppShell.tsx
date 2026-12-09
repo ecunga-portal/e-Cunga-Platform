@@ -18,7 +18,7 @@ import { cleanRemoteLogoUrl, workspaceAvatarUrlChain } from '../utils/workspaceB
 import { AddItemModal } from '../components/StockManagementModals.tsx';
 import {
   ClerkBillItemModal,
-} from '../pages/app/clerkPages.jsx';
+} from '../pages/app/clerkPages.tsx';
 import { getToken, resolveApiUrl } from '../api/client.ts';
 import type { MasterStockItem, StockItem } from '../types/portal.ts';
 

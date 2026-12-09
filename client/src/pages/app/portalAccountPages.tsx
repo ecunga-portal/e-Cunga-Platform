@@ -6,7 +6,7 @@ import { useI18n } from '../../i18n/I18nContext.tsx';
 import { notificationsForRole, usePortalData } from '../../context/PortalStateContext.tsx';
 import { ROLE_LABELS } from '../../constants/rbac.ts';
 import { apiUploadMedia } from '../../api/client.ts';
-import { PageIntro, formatDateTime } from './roleUi.jsx';
+import { PageIntro, formatDateTime } from './roleUi.tsx';
 import { cleanRemoteLogoUrl, resolveWorkspaceAvatarUrl } from '../../utils/workspaceBranding.ts';
 import { InventoryFilterSelect } from '../../components/InventoryFilterSelect.tsx';
 import ui from './DashboardUi.module.css';

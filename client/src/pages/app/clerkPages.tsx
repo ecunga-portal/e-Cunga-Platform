@@ -34,7 +34,7 @@ import { DocumentViewerModal, resolvePortalDocumentUrl } from '../../components/
 import { downloadAoAAsXlsx, buildExcelHeader } from '../../utils/downloadXlsx.ts';
 import { createPdf } from '../../utils/buildPdf.ts';
 import { InventoryFilterSelect } from '../../components/InventoryFilterSelect.tsx';
-import PortalMessagingHub from './messaging/PortalMessagingHub.jsx';
+import PortalMessagingHub from './messaging/PortalMessagingHub.tsx';
 import { useFlash } from '../../context/FlashContext.tsx';
 import { apiUploadMedia } from '../../api/client.ts';
 import jsPDF from 'jspdf';
@@ -51,7 +51,7 @@ import {
   formatMoney,
   stockStatus,
   workflowLabel,
-} from './roleUi.jsx';
+} from './roleUi.tsx';
 
 function useClerkActor(state, user) {
   return useMemo(

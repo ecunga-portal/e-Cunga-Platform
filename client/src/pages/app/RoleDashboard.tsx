@@ -9,7 +9,7 @@ import {
   ClerkReports,
   ClerkDocuments,
   ClerkMessages,
-} from './clerkPages.jsx';
+} from './clerkPages.tsx';
 import {
   SupervisorDashboard,
   SupervisorClerksManagement,
@@ -18,9 +18,9 @@ import {
   SupervisorInvoices,
   SupervisorReports,
   SupervisorMessages,
-} from './supervisorPages.jsx';
-import SupplierDirectoryPage from './SupplierDirectoryPage.jsx';
-import { SupervisorTeam, SupervisorCompanyRegistrations } from './supervisorWorkspacePages.jsx';
+} from './supervisorPages.tsx';
+import SupplierDirectoryPage from './SupplierDirectoryPage.tsx';
+import { SupervisorTeam, SupervisorCompanyRegistrations } from './supervisorWorkspacePages.tsx';
 import {
   AccountantDashboard,
   AccountantApprovals,
@@ -28,7 +28,7 @@ import {
   AccountantPayments,
   AccountantReports,
   AccountantMessages,
-} from './accountantPages.jsx';
+} from './accountantPages.tsx';
 import {
   SupplierDashboard,
   SupplierConnectedSupervisors,
@@ -43,7 +43,7 @@ import {
   SupplierPayments,
   SupplierMessages,
   SupplierSettings,
-} from './supplierPages.jsx';
+} from './supplierPages.tsx';
 import {
   AdminDashboard,
   AdminUsers,
@@ -54,12 +54,12 @@ import {
   AdminReports,
   AdminHelpCenter,
   AdminMessages,
-} from './adminPages.jsx';
-import { AdminContactInquiries } from './AdminContactInquiriesPage.jsx';
-import { AdminNewsletterSubscriptions } from './AdminNewsletterSubscriptionsPage.jsx';
-import { AdminNewsCampaigns } from './AdminNewsCampaignsPage.jsx';
-import { AdminTrustedPartners } from './AdminTrustedPartnersPage.jsx';
-import { PortalMyProfile, PortalAccountSettings, PortalNotificationsCenter, PortalStaffSettings } from './portalAccountPages.jsx';
+} from './adminPages.tsx';
+import { AdminContactInquiries } from './AdminContactInquiriesPage.tsx';
+import { AdminNewsletterSubscriptions } from './AdminNewsletterSubscriptionsPage.tsx';
+import { AdminNewsCampaigns } from './AdminNewsCampaignsPage.tsx';
+import { AdminTrustedPartners } from './AdminTrustedPartnersPage.tsx';
+import { PortalMyProfile, PortalAccountSettings, PortalNotificationsCenter, PortalStaffSettings } from './portalAccountPages.tsx';
 
 export default function RoleDashboard() {
   const { role, segment } = useParams();

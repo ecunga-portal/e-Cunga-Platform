@@ -11,9 +11,9 @@ import { useShellSearchQuery } from '../../hooks/useShellSearchQuery.ts';
 import { InventoryFilterSelect } from '../../components/InventoryFilterSelect.tsx';
 import ui from './DashboardUi.module.css';
 import auth from '../auth/AuthForms.module.css';
-import { AdminUserEditModal, AdminDeleteConfirmModal } from './adminPages.jsx';
+import { AdminUserEditModal, AdminDeleteConfirmModal } from './adminPages.tsx';
 import { DocumentViewerModal, InvoiceDocumentButtonGroup } from '../../components/InvoiceDocumentActions.tsx';
-import { workflowLabel } from './roleUi.jsx';
+import { workflowLabel } from './roleUi.tsx';
 import { useFlash } from '../../context/FlashContext.tsx';
 import { countTeamSeats, planSeatLimit } from '../../utils/teamSeats.ts';
 

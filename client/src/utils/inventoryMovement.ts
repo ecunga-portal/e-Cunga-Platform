@@ -2,7 +2,7 @@
  * inventoryMovement.js
  * Builds a per-product inventory movement history from client-side portal state.
  *
- * Movement classification rules (must stay in sync with supervisorPages.jsx helpers):
+ * Movement classification rules (must stay in sync with supervisorPages.tsx helpers):
  *   IN  – Initial Stock (con_initial_ prefix or purpose includes 'initial inventory registration')
  *   IN  – Stock Adjustment (+) when adjustment qty >= 0
  *   OUT – Stock Adjustment (−) when adjustment qty < 0

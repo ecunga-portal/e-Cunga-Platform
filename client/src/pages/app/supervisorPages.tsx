@@ -16,14 +16,14 @@ import { downloadAoAAsXlsx, buildExcelHeader } from '../../utils/downloadXlsx.ts
 import { createPdf } from '../../utils/buildPdf.ts';
 import { conicGradientFromSlices, REPORT_SLICE_COLORS } from '../../utils/reportCharts.ts';
 import { RequisitionPdfModal, downloadRequisitionPdf } from '../../components/RequisitionPdfModal.tsx';
-import PortalMessagingHub from './messaging/PortalMessagingHub.jsx';
+import PortalMessagingHub from './messaging/PortalMessagingHub.tsx';
 import { AddItemModal } from '../../components/StockManagementModals.tsx';
 import { useFlash } from '../../context/FlashContext.tsx';
-import { AdminUserEditModal, AdminDeleteConfirmModal } from './adminPages.jsx';
-import { SupervisorUserViewModal } from './supervisorWorkspacePages.jsx';
+import { AdminUserEditModal, AdminDeleteConfirmModal } from './adminPages.tsx';
+import { SupervisorUserViewModal } from './supervisorWorkspacePages.tsx';
 import ui from './DashboardUi.module.css';
 import { InventoryFilterSelect } from '../../components/InventoryFilterSelect.tsx';
-import { ClearFiltersIconButton, StatusBadge, formatDate, formatMoney, stockStatus, workflowLabel } from './roleUi.jsx';
+import { ClearFiltersIconButton, StatusBadge, formatDate, formatMoney, stockStatus, workflowLabel } from './roleUi.tsx';
 import { resolveWorkspaceCompanyName } from '../../utils/workspaceCompanyName.ts';
 import { countTeamSeats, planSeatLimit } from '../../utils/teamSeats.ts';
 import { categoryFilterOptionLabel } from '../../lib/formatters.ts';
