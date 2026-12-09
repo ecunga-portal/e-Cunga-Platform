@@ -1,10 +1,29 @@
-import { useCallback, useEffect, useState } from 'react';
-import { apiFetch, getToken, resolveApiUrl } from '../../api/client.ts';
+import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import { ApiError, apiFetch, getToken, resolveApiUrl } from '../../api/client.ts';
 import { useFlash } from '../../context/FlashContext.tsx';
 import { ConfirmModal } from '../../components/ConfirmModal.tsx';
 import ui from './DashboardUi.module.css';
 
-const EMPTY_FORM = {
+/** Mirrors `serializeTrustedPartner` on the server. */
+interface TrustedPartner {
+  id: string;
+  name: string;
+  websiteUrl: string;
+  logoUrl: string;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+interface PartnerForm {
+  name: string;
+  websiteUrl: string;
+  logoUrl: string;
+  /** Raw input value while editing; coerced to a number on save. */
+  sortOrder: number | string;
+  isActive: boolean;
+}
+
+const EMPTY_FORM: PartnerForm = {
   name: '',
   websiteUrl: '',
   logoUrl: '',
@@ -12,7 +31,11 @@ const EMPTY_FORM = {
   isActive: true,
 };
 
-async function uploadPartnerLogo(file) {
+function errorText(err: unknown, fallback: string): string {
+  return (err instanceof Error && err.message) || fallback;
+}
+
+async function uploadPartnerLogo(file: File): Promise<{ url?: string } | null> {
   const token = getToken();
   const fd = new FormData();
   fd.append('file', file);
@@ -24,37 +47,35 @@ async function uploadPartnerLogo(file) {
   });
 
   const text = await res.text();
-  let data = null;
+  let data: { url?: string; error?: string } | null = null;
   try {
-    data = text ? JSON.parse(text) : null;
+    data = text ? (JSON.parse(text) as { url?: string; error?: string }) : null;
   } catch {
     data = { error: text || 'Invalid response' };
   }
   if (!res.ok) {
-    const err = new Error(data?.error || res.statusText || 'Upload failed');
-    err.status = res.status;
-    throw err;
+    throw new ApiError(data?.error || res.statusText || 'Upload failed', res.status);
   }
   return data;
 }
 
 export function AdminTrustedPartners() {
   const { flash, FlashBanner } = useFlash();
-  const [partners, setPartners] = useState([]);
+  const [partners, setPartners] = useState<TrustedPartner[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [form, setForm] = useState(EMPTY_FORM);
-  const [editingId, setEditingId] = useState(null);
-  const [confirmDelete, setConfirmDelete] = useState(null);
+  const [form, setForm] = useState<PartnerForm>(EMPTY_FORM);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<TrustedPartner | null>(null);
 
   const loadPartners = useCallback(async () => {
     try {
       setLoading(true);
-      const data = await apiFetch('/admin/trusted-partners');
+      const data = await apiFetch<{ partners?: TrustedPartner[] }>('/admin/trusted-partners');
       setPartners(data.partners || []);
     } catch (err) {
-      flash(err?.message || 'Could not load trusted partners.', 'error');
+      flash(errorText(err, 'Could not load trusted partners.'), 'error');
     } finally {
       setLoading(false);
     }
@@ -69,7 +90,7 @@ export function AdminTrustedPartners() {
     setEditingId(null);
   }
 
-  function startEdit(partner) {
+  function startEdit(partner: TrustedPartner) {
     setEditingId(partner.id);
     setForm({
       name: partner.name || '',
@@ -80,23 +101,23 @@ export function AdminTrustedPartners() {
     });
   }
 
-  async function handleLogoUpload(e) {
+  async function handleLogoUpload(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
       setUploading(true);
       const data = await uploadPartnerLogo(file);
-      setForm((prev) => ({ ...prev, logoUrl: data.url || '' }));
+      setForm((prev) => ({ ...prev, logoUrl: data?.url || '' }));
       flash('Logo uploaded.', 'ok');
     } catch (err) {
-      flash(err?.message || 'Could not upload logo.', 'error');
+      flash(errorText(err, 'Could not upload logo.'), 'error');
     } finally {
       setUploading(false);
       e.target.value = '';
     }
   }
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const payload = {
       name: form.name.trim(),
@@ -133,13 +154,13 @@ export function AdminTrustedPartners() {
       resetForm();
       await loadPartners();
     } catch (err) {
-      flash(err?.message || 'Could not save partner.', 'error');
+      flash(errorText(err, 'Could not save partner.'), 'error');
     } finally {
       setSaving(false);
     }
   }
 
-  async function handleDelete(id) {
+  async function handleDelete(id: string | undefined) {
     try {
       await apiFetch(`/admin/trusted-partners/${id}`, { method: 'DELETE' });
       flash('Partner removed.', 'ok');
@@ -147,7 +168,7 @@ export function AdminTrustedPartners() {
       setConfirmDelete(null);
       await loadPartners();
     } catch (err) {
-      flash(err?.message || 'Could not delete partner.', 'error');
+      flash(errorText(err, 'Could not delete partner.'), 'error');
     }
   }
 
@@ -320,7 +341,7 @@ export function AdminTrustedPartners() {
         title="Remove partner?"
         message={confirmDelete ? `Remove "${confirmDelete.name}" from the homepage?` : ''}
         confirmText="Remove"
-        onConfirm={() => handleDelete(confirmDelete.id)}
+        onConfirm={() => handleDelete(confirmDelete?.id)}
         onClose={() => setConfirmDelete(null)}
       />
     </div>

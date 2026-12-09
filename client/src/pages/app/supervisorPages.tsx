@@ -1,6 +1,5 @@
 import { ConfirmModal } from '../../components/ConfirmModal.tsx';
-import React, { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { jsPDF } from 'jspdf';
+import React, { Fragment, useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { notificationsForRole, usePortalData } from '../../context/PortalStateContext.tsx';
@@ -17,7 +16,7 @@ import { createPdf } from '../../utils/buildPdf.ts';
 import { conicGradientFromSlices, REPORT_SLICE_COLORS } from '../../utils/reportCharts.ts';
 import { RequisitionPdfModal, downloadRequisitionPdf } from '../../components/RequisitionPdfModal.tsx';
 import PortalMessagingHub from './messaging/PortalMessagingHub.tsx';
-import { AddItemModal } from '../../components/StockManagementModals.tsx';
+import { AddItemModal, type MasterStockPrefill } from '../../components/StockManagementModals.tsx';
 import { useFlash } from '../../context/FlashContext.tsx';
 import { AdminUserEditModal, AdminDeleteConfirmModal } from './adminPages.tsx';
 import { SupervisorUserViewModal } from './supervisorWorkspacePages.tsx';
@@ -36,13 +35,93 @@ import { isAwaitingSupervisorApproval, isRejectedRequisition, isSentToSupplierWo
 import { describeActivityEntry } from '../../utils/activityLabels.ts';
 import { LoadingButton } from '../../components/LoadingButton.tsx';
 import { resolvePortalDocumentUrl } from '../../components/InvoiceDocumentActions.tsx';
+import type { PortalWorkspaceState } from '../../context/PortalStateContext.tsx';
+import type { XlsxCell } from '../../utils/downloadXlsx.ts';
+import type {
+  ActivityEntry,
+  Consumption,
+  Invoice,
+  MasterStockItem,
+  PortalUser,
+  Requisition,
+  RequisitionLine,
+  StockItem,
+  SupplierCatalogItem,
+} from '../../types/portal.ts';
 
-function isBillConsumptionSupervisor(c) {
-  if (c?.consumptionKind === 'bill') return true;
-  return String(c?.purpose || '').startsWith('Bill:');
+/** Legacy rows may still carry an `updatedAt`; the API sends `createdAt` only. */
+type TrendConsumption = Consumption & { updatedAt?: string };
+
+/** Activity rows from older data can reference stock requests by their legacy ids. */
+type ActivityRelated =
+  | { kind: 'requisition'; data: Requisition }
+  | { kind: 'invoice'; data: Invoice }
+  | { kind: 'stock'; data: StockItem };
+
+/** Older invoices link to requisitions through `stockRequestId` and may carry a Mongo `_id`. */
+type LegacyInvoice = Invoice & { stockRequestId?: string; _id?: string };
+
+/** Older requisitions may carry Mongo ids, attachment URLs and an approval timestamp. */
+type LegacyRequisition = Requisition & {
+  _id?: string;
+  attachmentUrl?: string;
+  supportingDocumentUrl?: string;
+  approvedAt?: string;
+};
+
+/** Master-catalogue templates and listed supplier products share the recommendations strip. */
+type RecommendationItem = Partial<MasterStockItem> &
+  Partial<SupplierCatalogItem> &
+  Pick<MasterStockItem, 'name' | 'category'>;
+
+/** One calendar day of the stock trend chart. */
+interface TrendBucket {
+  key: number;
+  label: string;
+  added: number;
+  billed: number;
+  usage: number;
+  total: number;
+  balance: number;
 }
 
-function monitorActivityEventTitle(action) {
+/** Plotted point of the trend chart: merged days + calendar span. */
+interface TrendSlot {
+  label: string;
+  added: number;
+  billed: number;
+  usage: number;
+  balance: number;
+  total: number;
+  startMs: number;
+  endMs: number;
+}
+
+/** Per-clerk requisition tallies for the reports page. */
+interface ClerkPerformanceTally {
+  clerkId: string;
+  clerkName: string;
+  totalRequisitions: number;
+  approvedRequisitions: number;
+  rejectedRequisitions: number;
+  pendingRequisitions: number;
+  totalAmount: number;
+}
+
+/** Per-supplier requisition tallies for the reports page. */
+interface SupplierRelationshipTally {
+  supplierId: string;
+  supplierName: string;
+  totalRequisitions: number;
+  totalAmount: number;
+  approvedRequisitions: number;
+  rejectedRequisitions: number;
+}
+
+/** Activity entry decorated for the monitor log / roster detail views. */
+type MonitorActivity = ActivityEntry & { title: string; actionLabel: string; metaLine: string };
+
+function monitorActivityEventTitle(action: string): string {
   switch (action) {
     case 'stock.request.approved':
       return 'Batch approval';
@@ -79,7 +158,7 @@ function monitorActivityEventTitle(action) {
   }
 }
 
-function monitorActivityActionLabel(action) {
+function monitorActivityActionLabel(action: string): string {
   switch (action) {
     case 'stock.request.approved':
       return 'Approved request';
@@ -110,9 +189,9 @@ function monitorActivityActionLabel(action) {
   }
 }
 
-function monitorActivityMetaLine(meta) {
+function monitorActivityMetaLine(meta: Record<string, unknown> | null | undefined): string {
   if (!meta || typeof meta !== 'object') return '';
-  const parts = [];
+  const parts: unknown[] = [];
   if (meta.name) parts.push(meta.name);
   if (meta.itemName) parts.push(meta.itemName);
   if (meta.quantity != null && meta.quantity !== '') parts.push(`×${meta.quantity}`);
@@ -122,17 +201,17 @@ function monitorActivityMetaLine(meta) {
   return parts.length ? parts.join(' · ') : '';
 }
 
-function resolveActivityRelated(entry, state) {
-  const meta = entry?.meta && typeof entry.meta === 'object' ? entry.meta : {};
-  const findReq = (rid) =>
+function resolveActivityRelated(entry: ActivityEntry, state: PortalWorkspaceState): ActivityRelated | null {
+  const meta: Record<string, unknown> = entry?.meta && typeof entry.meta === 'object' ? entry.meta : {};
+  const findReq = (rid: unknown) =>
     rid != null && rid !== ''
       ? state.requisitions?.find((x) => String(x.id) === String(rid))
       : null;
-  const findInv = (iid) =>
+  const findInv = (iid: unknown) =>
     iid != null && iid !== ''
       ? state.invoices?.find((x) => String(x.id) === String(iid))
       : null;
-  const findStock = (sid) =>
+  const findStock = (sid: unknown) =>
     sid != null && sid !== ''
       ? state.stockItems?.find((x) => String(x.id) === String(sid))
       : null;
@@ -149,26 +228,14 @@ function resolveActivityRelated(entry, state) {
   return null;
 }
 
-function activityMetaHasRefs(meta) {
+function activityMetaHasRefs(meta: Record<string, unknown> | null | undefined): boolean {
   if (!meta || typeof meta !== 'object') return false;
   return ['requisitionId', 'stockRequestId', 'invoiceId', 'itemId', 'stockId'].some(
     (k) => meta[k] != null && meta[k] !== ''
   );
 }
 
-function matchesReqReportStatus(req, repReqStatus) {
-  if (repReqStatus === 'all') return true;
-  const s = req.status;
-  if (repReqStatus === 'submitted') return s === 'submitted';
-  if (repReqStatus === 'in_progress') {
-    return ['sentToSupplier', 'proformaAwaitingClerk', 'proformaReceived', 'proformaApproved', 'finalInvoiceReceived'].includes(s);
-  }
-  if (repReqStatus === 'fulfilled') return ['paid', 'deliveryNoteAttached', 'closed'].includes(s);
-  if (repReqStatus === 'rejected') return s === 'rejected';
-  return true;
-}
-
-function matchesStockReportStatus(item, repStockStatus) {
+function matchesStockReportStatus(item: StockItem, repStockStatus: string): boolean {
   if (repStockStatus === 'all') return true;
   const label = stockStatus(item);
   if (repStockStatus === 'in_stock') return label === 'In Stock';
@@ -177,14 +244,14 @@ function matchesStockReportStatus(item, repStockStatus) {
   return true;
 }
 
-function compactApprovalSearchKey(s) {
+function compactApprovalSearchKey(s: unknown): string {
   return String(s || '')
     .toLowerCase()
     .replace(/[\s_\-]/g, '');
 }
 
-function requisitionApprovalSearchHaystack(entry) {
-  const lineBits = (entry.lines || []).flatMap((l) => [l.description, l.unit].filter(Boolean));
+function requisitionApprovalSearchHaystack(entry: Requisition): string {
+  const lineBits = (entry.lines || []).flatMap((l: RequisitionLine) => [l.description, l.unit].filter(Boolean));
   return [
     entry.id,
     entry.title,
@@ -201,7 +268,7 @@ function requisitionApprovalSearchHaystack(entry) {
     .toLowerCase();
 }
 
-function requisitionMatchesApprovalSearch(entry, tokens) {
+function requisitionMatchesApprovalSearch(entry: Requisition, tokens: readonly string[]): boolean {
   if (!tokens.length) return true;
   const hay = requisitionApprovalSearchHaystack(entry);
   const hayCompact = compactApprovalSearchKey(hay);
@@ -214,7 +281,7 @@ function requisitionMatchesApprovalSearch(entry, tokens) {
   });
 }
 
-function approvalSearchTokensFromInputs(reqSearch, shellReqSearch) {
+function approvalSearchTokensFromInputs(reqSearch: string, shellReqSearch: string): string[] {
   const combined = [reqSearch, shellReqSearch]
     .map((s) => String(s || '').trim())
     .filter(Boolean)
@@ -224,15 +291,8 @@ function approvalSearchTokensFromInputs(reqSearch, shellReqSearch) {
   return combined.split(/\s+/).filter(Boolean);
 }
 
-function useSupervisorActor(state, user) {
-  return useMemo(
-    () => state.users.find((entry) => entry.email === user?.email) || state.users.find((entry) => entry.role === 'supervisor'),
-    [state.users, user?.email]
-  );
-}
-
-function SupervisorIcon({ kind }) {
-  const common = { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': true };
+function SupervisorIcon({ kind }: { kind: string }) {
+  const common = { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': true } as const;
   if (kind === 'overview') {
     return (
       <svg {...common}>
@@ -255,17 +315,8 @@ function SupervisorIcon({ kind }) {
   );
 }
 
-function clerkCardInitials(fullName) {
-  const parts = String(fullName || '?')
-    .split(/\s+/)
-    .map((p) => p[0] || '')
-    .join('')
-    .toUpperCase();
-  return parts.slice(0, 2) || '?';
-}
-
-function ClerkRowIcon({ kind }) {
-  const c = { width: 15, height: 15, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': true };
+function ClerkRowIcon({ kind }: { kind: string }) {
+  const c = { width: 15, height: 15, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': true } as const;
   if (kind === 'sku') {
     return (
       <svg {...c}>
@@ -337,18 +388,7 @@ function ClerkRowIcon({ kind }) {
   return null;
 }
 
-function usageTotals(consumptions) {
-  const grouped = consumptions.reduce((map, entry) => {
-    const name = String(entry.itemName || '').trim();
-    if (!name) return map;
-    // Always use absolute value — quantities may be stored as negative in legacy records
-    map.set(name, (map.get(name) || 0) + Math.abs(Number(entry.quantity || 0)));
-    return map;
-  }, new Map());
-  return [...grouped.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
-}
-
-function usageTotalsWithUnit(consumptions) {
+function usageTotalsWithUnit(consumptions: readonly Consumption[]) {
   const grouped = consumptions.reduce((map, entry) => {
     const name = String(entry.itemName || '').trim();
     if (!name) return map;
@@ -357,15 +397,15 @@ function usageTotalsWithUnit(consumptions) {
     current.quantity += Math.abs(Number(entry.quantity || 0));
     map.set(name, current);
     return map;
-  }, new Map());
+  }, new Map<string, { quantity: number; unit: string }>());
   return [...grouped.entries()]
     .map(([name, meta]) => ({ name, quantity: Math.round(meta.quantity * 100) / 100, unit: meta.unit }))
     .sort((a, b) => b.quantity - a.quantity);
 }
 
-function usageByClerk(consumptions, users) {
+function usageByClerk(consumptions: readonly Consumption[], users: readonly PortalUser[]) {
   return [...consumptions]
-    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
     .map((entry) => ({
       ...entry,
       clerk: users.find((user) => user.id === entry.clerkId),
@@ -373,7 +413,7 @@ function usageByClerk(consumptions, users) {
 }
 
 /** Resolve label for a consumption row when `itemName` is missing in legacy data. */
-function consumptionItemLabel(entry, itemById) {
+function consumptionItemLabel(entry: Consumption, itemById: Record<string, StockItem | undefined>): string {
   const fromRow = String(entry.itemName || '').trim();
   if (fromRow) return fromRow;
   const stock = entry.itemId ? itemById[entry.itemId] : null;
@@ -383,21 +423,18 @@ function consumptionItemLabel(entry, itemById) {
   return id || '—';
 }
 
-function startOfLocalDaySup(d) {
+function startOfLocalDaySup(d: Date | number | string): number {
   const x = new Date(d);
   x.setHours(0, 0, 0, 0);
   return x.getTime();
 }
 
-/** Chargeable billing entries use this prefix in `purpose` (legacy) or `consumptionKind === 'bill'`. */
-const BILL_PURPOSE_PREFIX = 'Bill:';
-
 // Use shared classification helpers from inventoryMovement.js to keep logic in sync.
-function isBillConsumption(c) { return isBillConsumptionEntry(c); }
+function isBillConsumption(c: Consumption) { return isBillConsumptionEntry(c); }
 
-function isUsedConsumption(c) { return isRealUsageConsumption(c); }
+function isUsedConsumption(c: Consumption) { return isRealUsageConsumption(c); }
 
-function consumptionKindLabel(entry) {
+function consumptionKindLabel(entry: Consumption): string {
   if (isInitialConsumption(entry)) return 'Initial Stock';
   if (isAdjustmentConsumption(entry)) return 'Stock adjustment';
   if (isBillConsumptionEntry(entry)) return 'Billed';
@@ -406,12 +443,16 @@ function consumptionKindLabel(entry) {
 }
 
 /** One row per calendar day in the window, oldest → newest. Buckets by trend type. */
-function systemTrendSeries(consumptions, dayCountInput, stockItems = []) {
+function systemTrendSeries(
+  consumptions: readonly TrendConsumption[],
+  dayCountInput: number | 'all',
+  stockItems: readonly StockItem[] = []
+): TrendBucket[] {
   const now = new Date();
   let dayCount = Number(dayCountInput);
 
   if (dayCountInput === 'all') {
-    const allEvents = [...consumptions, ...stockItems];
+    const allEvents: { createdAt?: string; updatedAt?: string }[] = [...consumptions, ...stockItems];
     if (allEvents.length === 0) {
       dayCount = 30; // fallback
     } else {
@@ -423,7 +464,7 @@ function systemTrendSeries(consumptions, dayCountInput, stockItems = []) {
     }
   }
 
-  const buckets = [];
+  const buckets: TrendBucket[] = [];
   for (let i = dayCount - 1; i >= 0; i -= 1) {
     const d = new Date(now);
     d.setDate(d.getDate() - i);
@@ -435,6 +476,7 @@ function systemTrendSeries(consumptions, dayCountInput, stockItems = []) {
       billed: 0,
       usage: 0,
       total: 0, // legacy/sum
+      balance: 0, // filled in below, newest → oldest
     });
   }
   const byKey = new Map(buckets.map((b) => [b.key, b]));
@@ -484,7 +526,7 @@ function systemTrendSeries(consumptions, dayCountInput, stockItems = []) {
 const MS_PER_DAY = 86400000;
 
 /** One plotted point: totals + calendar span for time-accurate x placement. */
-function usageTrendSlotFromChunk(chunk) {
+function usageTrendSlotFromChunk(chunk: readonly TrendBucket[]): TrendSlot {
   const first = chunk[0];
   const last = chunk[chunk.length - 1];
   const label =
@@ -502,12 +544,12 @@ function usageTrendSlotFromChunk(chunk) {
 }
 
 /** Cap SVG point count by merging adjacent days. */
-function usageTrendSlots(dailyBuckets, maxSlots = 10) {
+function usageTrendSlots(dailyBuckets: readonly TrendBucket[], maxSlots = 10): TrendSlot[] {
   if (dailyBuckets.length <= maxSlots) {
     return dailyBuckets.map((b) => usageTrendSlotFromChunk([b]));
   }
   const per = Math.ceil(dailyBuckets.length / maxSlots);
-  const out = [];
+  const out: TrendSlot[] = [];
   for (let i = 0; i < dailyBuckets.length; i += per) {
     const chunk = dailyBuckets.slice(i, i + per);
     out.push(usageTrendSlotFromChunk(chunk));
@@ -516,7 +558,7 @@ function usageTrendSlots(dailyBuckets, maxSlots = 10) {
 }
 
 /** Map slot calendar midpoints to SVG x (0–100), padded like the plot area. */
-  const usageTrendXPositions = (slots, start, end) => {
+  const usageTrendXPositions = (slots: readonly unknown[]) => {
     const n = slots.length;
     if (n === 0) return [];
     const denom = n > 1 ? n - 1 : 1;
@@ -528,19 +570,8 @@ function usageTrendSlots(dailyBuckets, maxSlots = 10) {
     });
   };
 
-/** Round axis maximum up to a “nice” bound (1–2–5 × 10ⁿ) so ticks are readable. */
-function niceCeilAxisMax(n) {
-  const x = Number(n);
-  if (!Number.isFinite(x) || x <= 0) return 1;
-  const exp = Math.floor(Math.log10(x));
-  const base = 10 ** exp;
-  const f = x / base;
-  const nf = f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10;
-  return nf * base;
-}
-
 /** Integer tick step for counts / whole RWF amounts. */
-function niceTickStepCounts(axisMax, maxTicks = 5) {
+function niceTickStepCounts(axisMax: number, maxTicks = 5): number {
   if (axisMax <= 0) return 1;
   // Use fixed 500 interval for inventory dashboard as requested
   if (axisMax <= 20000) return 500;
@@ -552,10 +583,10 @@ function niceTickStepCounts(axisMax, maxTicks = 5) {
 }
 
 /** Ticks from 0 → axisMax with aligned SVG y (value 0 at yBottom). */
-function buildCountAxisTicks(axisMax, yBottom, valueSpan) {
+function buildCountAxisTicks(axisMax: number, yBottom: number, valueSpan: number) {
   const max = Math.max(1, Number(axisMax) || 1);
   const step = niceTickStepCounts(max, 5);
-  const values = [];
+  const values: number[] = [];
   for (let v = 0; v < max; v += step) values.push(v);
   if (values.length === 0 || values[values.length - 1] !== max) values.push(max);
   return values.map((value) => ({
@@ -564,23 +595,12 @@ function buildCountAxisTicks(axisMax, yBottom, valueSpan) {
   }));
 }
 
-/** ViewBox height: plot area only; x-axis dates use the same HTML row as clerk charts (`clerkChartXLabels`). */
-const SUP_REPORT_TREND_VB_H = 52;
-
-function ownerLabel(ownerId, users) {
-  if (!ownerId) return 'Unassigned';
-  const u = users.find((x) => x.id === ownerId);
-  if (!u) return 'Unassigned';
-  const tag = (u.jobTitle || u.team || '').trim();
-  return tag ? `${u.fullName} · ${tag}` : u.fullName;
-}
-
-function sanitizeFilePart(name) {
+function sanitizeFilePart(name: unknown): string {
   return String(name || 'clerk').replace(/[^\w\-]+/g, '_').slice(0, 48);
 }
 
 /** Rolling 7d, multi-month calendar windows, or a single calendar month (YYYY-MM). */
-function top10PeriodBounds(periodKey, now = new Date()) {
+function top10PeriodBounds(periodKey: string, now = new Date()): { start: number; end: number } {
   const end = now.getTime();
   if (periodKey === 'week') {
     return { start: end - 7 * 86400000, end };
@@ -600,12 +620,12 @@ function top10PeriodBounds(periodKey, now = new Date()) {
   return { start, end: Math.min(monthEnd, end) };
 }
 
-function formatYyyyMmMonthLabel(yyyyMm, localeTag) {
+function formatYyyyMmMonthLabel(yyyyMm: string, localeTag: string): string {
   const [y, mo] = yyyyMm.split('-').map(Number);
   return new Date(y, mo - 1, 15).toLocaleDateString(localeTag, { month: 'short', year: 'numeric' });
 }
 
-function buildClerkMonthlyCsvRows(clerk, state) {
+function buildClerkMonthlyCsvRows(clerk: PortalUser, state: PortalWorkspaceState): XlsxCell[][] {
   const monthKey = new Date().toISOString().slice(0, 7);
   const monthStart = new Date();
   monthStart.setUTCDate(1);
@@ -650,8 +670,7 @@ export const SupervisorDashboard = React.memo(function SupervisorDashboard() {
   const { user } = useAuth();
   const { state } = usePortalData();
   const navigate = useNavigate();
-  const { showFlash } = useFlash();
-  const [usageRangeDays, setUsageRangeDays] = useState(7);
+  const [usageRangeDays, setUsageRangeDays] = useState<number | 'all'>(7);
   const [usageCategory, setUsageCategory] = useState('all');
   const [usageLocation, setUsageLocation] = useState('all');
   const [usageClerk, setUsageClerk] = useState('all');
@@ -660,12 +679,21 @@ export const SupervisorDashboard = React.memo(function SupervisorDashboard() {
   const [top10Location, setTop10Location] = useState('all');
   const [top10Clerk, setTop10Clerk] = useState('all');
   const [top10Kind, setTop10Kind] = useState('all');
-  const usageTrendSvgRef = useRef(null);
+  const usageTrendSvgRef = useRef<SVGSVGElement>(null);
   const usageTrendGradId = useId();
-  const [hoveredPoint, setHoveredPoint] = useState(null);
+  const [hoveredPoint, setHoveredPoint] = useState<{
+    x: number;
+    y: number;
+    pctX: number;
+    label: string | undefined;
+    balance: number;
+    billed: number;
+    added: number;
+    tooltipTopPx: number | null;
+  } | null>(null);
   const requests = state.requisitions;
   const allItems = state.stockItems;
-  const allConsumptions = state.consumptions;
+  const allConsumptions: readonly TrendConsumption[] = state.consumptions;
   const allConsumptionsUsage = useMemo(
     () => allConsumptions,
     [allConsumptions]
@@ -738,22 +766,17 @@ export const SupervisorDashboard = React.memo(function SupervisorDashboard() {
     () => usageTotalsWithUnit(top10FilteredConsumptions).slice(0, 10),
     [top10FilteredConsumptions]
   );
-  const usageFilteredTotalQty = useMemo(
-    () => filteredUsageConsumptions.reduce((s, c) => s + Number(c.quantity || 0), 0),
-    [filteredUsageConsumptions]
-  );
   const dailyForTrend = useMemo(
     () => systemTrendSeries(filteredUsageConsumptions, usageRangeDays, allItems),
     [filteredUsageConsumptions, usageRangeDays, allItems]
   );
   const trendSlots = useMemo(() => usageTrendSlots(dailyForTrend, 10), [dailyForTrend]);
   
-  const { trendAdded, trendBilled, trendBalance, trendTotals } = useMemo(() => {
+  const { trendAdded, trendBilled, trendBalance } = useMemo(() => {
     return {
       trendAdded: trendSlots.map((s) => s.added),
       trendBilled: trendSlots.map((s) => s.billed + s.usage), // Combined "Recorded Usage"
       trendBalance: trendSlots.map((s) => s.balance),
-      trendTotals: trendSlots.map((s) => s.total),
     };
   }, [trendSlots]);
 
@@ -772,19 +795,19 @@ export const SupervisorDashboard = React.memo(function SupervisorDashboard() {
   const baseYTrend = SUP_USAGE_TREND_Y_BOTTOM;
   const usageTrendValueSpan = SUP_USAGE_TREND_Y_SPAN;
 
-  const getTyTrend = (series) => series.map((v) => baseYTrend - (v / usageTrendAxisMax) * usageTrendValueSpan);
+  const getTyTrend = (series: readonly number[]) => series.map((v) => baseYTrend - (v / usageTrendAxisMax) * usageTrendValueSpan);
   
   const tyTrendAdded = getTyTrend(trendAdded);
   const tyTrendBilled = getTyTrend(trendBilled);
   const tyTrendBalance = getTyTrend(trendBalance);
 
-  const getTrendLineD = (ty) => txTrend.map((x, i) => `${i === 0 ? 'M' : 'L'} ${x} ${ty[i]}`).join(' ');
+  const getTrendLineD = (ty: readonly number[]) => txTrend.map((x, i) => `${i === 0 ? 'M' : 'L'} ${x} ${ty[i]}`).join(' ');
   
   const trendLineDAdded = getTrendLineD(tyTrendAdded);
   const trendLineDBilled = getTrendLineD(tyTrendBilled);
   const trendLineDBalance = getTrendLineD(tyTrendBalance);
 
-  const getTrendAreaD = (lineD) => 
+  const getTrendAreaD = (lineD: string) => 
     nTrend > 0 ? `${lineD} L ${txTrend[nTrend - 1]} ${baseYTrend} L ${txTrend[0]} ${baseYTrend} Z` : '';
 
   const trendAreaDAdded = getTrendAreaD(trendLineDAdded);
@@ -796,13 +819,6 @@ export const SupervisorDashboard = React.memo(function SupervisorDashboard() {
     () => buildCountAxisTicks(usageTrendAxisMax, SUP_USAGE_TREND_Y_BOTTOM, SUP_USAGE_TREND_Y_SPAN),
     [usageTrendAxisMax, SUP_USAGE_TREND_Y_BOTTOM, SUP_USAGE_TREND_Y_SPAN]
   );
-  const curveData = useMemo(() => {
-    return txTrend.map((x, i) => ({
-      x,
-      y: tyTrendBalance[i],
-      pctX: x,
-    }));
-  }, [txTrend, tyTrendBalance]);
 
   const top10BarMaxQty = top10Used[0]?.quantity || 1;
   const totalStockUnits = allItems.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
@@ -980,7 +996,7 @@ export const SupervisorDashboard = React.memo(function SupervisorDashboard() {
 
           <div className={ui.supervisorUsageToolbar} role="search">
             <div className={ui.supervisorUsageRange} role="group" aria-label={t('app.supervisor.usageRangeAria')}>
-              {[7, 14, 30, 'all'].map((d) => (
+              {([7, 14, 30, 'all'] as const).map((d) => (
                 <button
                   key={d}
                   type="button"
@@ -1127,7 +1143,7 @@ export const SupervisorDashboard = React.memo(function SupervisorDashboard() {
                             <stop offset="100%" stopColor="rgba(245, 158, 11, 0)" />
                           </linearGradient>
                         </defs>
-                        {trendSlots.map((slot, i) => {
+                        {trendSlots.map((_slot, i) => {
                           const tx = txTrend[i];
                           if (tx == null) return null;
                           return (
@@ -1425,15 +1441,14 @@ export function SupervisorClerksManagement() {
   const { showFlash, FlashBanner } = useFlash();
   const navigate = useNavigate();
   const location = useLocation();
-  const actor = useSupervisorActor(state, user);
   const [showInviteForm, setShowInviteForm] = useState(false);
-  const [viewingClerk, setViewingClerk] = useState(null);
-  const [editingClerk, setEditingClerk] = useState(null);
-  const [deletingClerk, setDeletingClerk] = useState(null);
+  const [viewingClerk, setViewingClerk] = useState<PortalUser | null>(null);
+  const [editingClerk, setEditingClerk] = useState<PortalUser | null>(null);
+  const [deletingClerk, setDeletingClerk] = useState<PortalUser | null>(null);
   const [invitingClerk, setInvitingClerk] = useState(false); // Loading state
   const [updatingClerk, setUpdatingClerk] = useState(false); // Loading state for updates
-  const [deletingClerkId, setDeletingClerkId] = useState(null); // Loading state for deletes
-  const [reportBusy, setReportBusy] = useState(null);
+  const [deletingClerkId, setDeletingClerkId] = useState<string | null>(null); // Loading state for deletes
+  const [reportBusy, setReportBusy] = useState<string | null>(null);
   const [inviteForm, setInviteForm] = useState({
     email: '',
     fullName: '',
@@ -1483,11 +1498,11 @@ export function SupervisorClerksManagement() {
     return () => window.removeEventListener('ecunga-supervisor-team-open-invite', onOpenInvite);
   }, []);
 
-  async function submitClerkInvite(e) {
+  async function submitClerkInvite(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setInvitingClerk(true); // Start loading
     try {
-      const data = await inviteWorkspaceUser(inviteForm, actor?.id);
+      const data = await inviteWorkspaceUser(inviteForm);
       if (data?.inviteEmailSent && data?.inviteEmailKind === 'otp') {
         showFlash(t('app.supervisor.teamInviteSuccessOtp'), 'ok');
       } else if (data?.inviteEmailSent && data?.inviteEmailKind === 'temporary_password') {
@@ -1498,7 +1513,7 @@ export function SupervisorClerksManagement() {
       setInviteForm({ email: '', fullName: '', role: 'clerk', jobTitle: '', phone: '', location: '', department: '' });
       setShowInviteForm(false);
     } catch (err) {
-      showFlash(err?.message || t('app.supervisor.teamInviteError'), 'error');
+      showFlash((err instanceof Error && err.message) || t('app.supervisor.teamInviteError'), 'error');
     } finally {
       setInvitingClerk(false); // End loading
     }
@@ -1555,7 +1570,7 @@ export function SupervisorClerksManagement() {
     }
   }
 
-  async function downloadClerkMonthlyReport(clerk) {
+  async function downloadClerkMonthlyReport(clerk: PortalUser) {
     if (reportBusy) return;
     setReportBusy(clerk.id);
     try {
@@ -1726,13 +1741,14 @@ export function SupervisorClerksManagement() {
         user={editingClerk}
         onClose={() => setEditingClerk(null)}
         onSave={async (patch) => {
+          if (!editingClerk) return;
           setUpdatingClerk(true);
           try {
-            await updateWorkspaceUser(editingClerk.id, patch, actor?.id);
+            await updateWorkspaceUser(editingClerk.id, patch);
             setEditingClerk(null);
             showFlash(t('app.supervisor.clerksCrudUpdated'), 'ok');
           } catch (err) {
-            showFlash(err?.message || 'Unable to update user.', 'error');
+            showFlash((err instanceof Error && err.message) || 'Unable to update user.', 'error');
           } finally {
             setUpdatingClerk(false);
           }
@@ -1746,18 +1762,19 @@ export function SupervisorClerksManagement() {
         user={deletingClerk}
         onClose={() => setDeletingClerk(null)}
         onConfirm={async () => {
-          if (deletingClerk?.id === user?.id) {
+          if (!deletingClerk) return;
+          if (deletingClerk.id === user?.id) {
             showFlash(t('app.supervisor.teamCannotDeleteSelf'), 'error');
             throw new Error('Cannot delete self');
           }
-          setDeletingClerkId(deletingClerk?.id);
+          setDeletingClerkId(deletingClerk.id);
           try {
-            await deleteWorkspaceUser(deletingClerk.id, actor?.id);
+            await deleteWorkspaceUser(deletingClerk.id);
             const name = deletingClerk.fullName || deletingClerk.email || 'Member';
             showFlash(t('app.supervisor.clerksCrudDeleted', { name }), 'ok');
             setDeletingClerk(null);
           } catch (err) {
-            showFlash(err?.message || 'Unable to delete user.', 'error');
+            showFlash((err instanceof Error && err.message) || 'Unable to delete user.', 'error');
             throw err;
           } finally {
             setDeletingClerkId(null);
@@ -1909,12 +1926,12 @@ export const SupervisorVisibility = React.memo(function SupervisorVisibility() {
   const [status, setStatus] = useState('all');
   const [warehouse, setWarehouse] = useState('all');
   const [invSearch, setInvSearch] = useState('');
-  const [selectedDetailItem, setSelectedDetailItem] = useState(null);
+  const [selectedDetailItem, setSelectedDetailItem] = useState<StockItem | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
-  const [editingItem, setEditingItem] = useState(null);
+  const [editingItem, setEditingItem] = useState<StockItem | null>(null);
   /** Master-catalog row from "Recommended for …" — opens add modal with fields pre-filled (not edit-by-id). */
-  const [addModalMasterPrefill, setAddModalMasterPrefill] = useState(null);
-  const [deletingItem, setDeletingItem] = useState(null);
+  const [addModalMasterPrefill, setAddModalMasterPrefill] = useState<MasterStockPrefill | null>(null);
+  const [deletingItem, setDeletingItem] = useState<StockItem | null>(null);
   const shellInvSearch = useShellSearchQuery();
   const activeTab = searchParams.get('tab') || 'inventory';
 
@@ -1978,7 +1995,7 @@ export const SupervisorVisibility = React.memo(function SupervisorVisibility() {
     .filter((item) => Number(item.quantity || 0) <= Number(item.minThreshold || 0))
     .sort((a, b) => Number(a.quantity || 0) - Number(b.quantity || 0));
   const predictiveItem = lowStockRows[0] || scopeRows[0];
-  const recentActivity = [...state.activity].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 4);
+  const recentActivity = [...state.activity].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 4);
   const pendingEdits = useMemo(() => (state.stockEditRequests || []).filter(r => r.status === 'pending'), [state.stockEditRequests]);
 
 
@@ -1992,7 +2009,7 @@ export const SupervisorVisibility = React.memo(function SupervisorVisibility() {
   useEffect(() => {
     setRecVisibleCount(RECOMMENDATIONS_PAGE);
   }, [recommendationIdsKey, recSearch]);
-  const recRawList = useMemo(() => {
+  const recRawList = useMemo((): RecommendationItem[] => {
     const master = state.masterStock || [];
     const suppliers = (state.supplierCatalog || []).filter(c => c.listed);
     return [...master, ...suppliers];
@@ -2040,11 +2057,12 @@ export const SupervisorVisibility = React.memo(function SupervisorVisibility() {
         message={`Permanently delete ${deletingItem?.name}?`}
         confirmText="Delete"
         onConfirm={async () => {
+          if (!deletingItem) return;
           try {
             await deleteStockItem(deletingItem.id);
             if (selectedDetailItem?.id === deletingItem.id) setSelectedDetailItem(null);
           } catch (e) {
-            showFlash(e?.message || 'Unable to delete item.', 'error');
+            showFlash((e instanceof Error && e.message) || 'Unable to delete item.', 'error');
             throw e;
           }
         }}
@@ -2460,8 +2478,9 @@ export const SupervisorVisibility = React.memo(function SupervisorVisibility() {
                             <td style={{ padding: '0.5rem 0', fontWeight: '600', color: 'var(--ec-text, #1e293b)' }}>
                               {field === 'quantity' ? 'Quantity' : field === 'minThreshold' ? 'Min Threshold' : 'Max Threshold'}
                             </td>
-                            <td style={{ padding: '0.5rem 0', color: 'var(--ec-muted, #64748b)' }}>{req.previousValues[field]}</td>
-                            <td style={{ padding: '0.5rem 0', color: 'var(--ec-primary, #692751)', fontWeight: 'bold' }}>{req.changedFields[field]}</td>
+                            {/* Edit-request values are the numbers the clerk entered (API data). */}
+                            <td style={{ padding: '0.5rem 0', color: 'var(--ec-muted, #64748b)' }}>{req.previousValues[field] as ReactNode}</td>
+                            <td style={{ padding: '0.5rem 0', color: 'var(--ec-primary, #692751)', fontWeight: 'bold' }}>{req.changedFields[field] as ReactNode}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -2483,12 +2502,12 @@ export const SupervisorVisibility = React.memo(function SupervisorVisibility() {
                         style={{ padding: '0.5rem 1rem', fontSize: '0.85rem', borderRadius: '6px', fontWeight: '600' }}
                         onClick={async () => {
                           const noteInput = document.getElementById(`reviewer-note-${req.id}`);
-                          const note = noteInput ? noteInput.value : '';
+                          const note = noteInput instanceof HTMLInputElement ? noteInput.value : '';
                           try {
                             await rejectStockEditRequest(req.id, note);
                             showFlash('Stock edit request rejected.', 'warn');
                           } catch (e) {
-                            showFlash(e.message || 'Error rejecting request', 'error');
+                            showFlash((e instanceof Error && e.message) || 'Error rejecting request', 'error');
                           }
                         }}
                       >
@@ -2500,12 +2519,12 @@ export const SupervisorVisibility = React.memo(function SupervisorVisibility() {
                         style={{ padding: '0.5rem 1rem', fontSize: '0.85rem', borderRadius: '6px', fontWeight: '600' }}
                         onClick={async () => {
                           const noteInput = document.getElementById(`reviewer-note-${req.id}`);
-                          const note = noteInput ? noteInput.value : '';
+                          const note = noteInput instanceof HTMLInputElement ? noteInput.value : '';
                           try {
                             await approveStockEditRequest(req.id, note);
                             showFlash('Stock edit request approved.', 'ok');
                           } catch (e) {
-                            showFlash(e.message || 'Error approving request', 'error');
+                            showFlash((e instanceof Error && e.message) || 'Error approving request', 'error');
                           }
                         }}
                       >
@@ -2524,9 +2543,13 @@ export const SupervisorVisibility = React.memo(function SupervisorVisibility() {
   );
 });
 
-function StockItemDetailModal({ isOpen, item, onClose }) {
-  const { t } = useI18n();
-  const { state } = usePortalData();
+interface StockItemDetailModalProps {
+  isOpen: boolean;
+  item: StockItem | null;
+  onClose: () => void;
+}
+
+function StockItemDetailModal({ isOpen, item, onClose }: StockItemDetailModalProps) {
   if (!isOpen || !item) return null;
 
   const levelPct = Math.max(5, Math.min(100, (Number(item.quantity || 0) / Math.max(1, Number(item.maxThreshold || 100))) * 100));
@@ -2614,18 +2637,17 @@ export function SupervisorApprovals() {
   const { t } = useI18n();
   const { showFlash } = useFlash();
   const { state, reviewRequisition } = usePortalData();
-  const { user } = useAuth();
-  const actor = useSupervisorActor(state, user);
   const navigate = useNavigate();
-  const [note, setNote] = useState({});
-  const [selectedSupplierId, setSelectedSupplierId] = useState({});
-  const [reviewError, setReviewError] = useState(null);
-  const [reviewSubmittingId, setReviewSubmittingId] = useState(null);
-  const [supplierErrorId, setSupplierErrorId] = useState(null);
+  const [note, setNote] = useState<Record<string, string>>({});
+  const [selectedSupplierId, setSelectedSupplierId] = useState<Record<string, string>>({});
+  const [reviewError, setReviewError] = useState<string | null>(null);
+  const [reviewSubmittingId, setReviewSubmittingId] = useState<string | null>(null);
+  const [supplierErrorId, setSupplierErrorId] = useState<string | null>(null);
   const [filter, setFilter] = useState('pending');
   const [locFilter, setLocFilter] = useState('all');
   const [reqSearch, setReqSearch] = useState('');
-  const [pdfPreviewReq, setPdfPreviewReq] = useState(null);
+  const [pdfPreviewReq, setPdfPreviewReq] = useState<LegacyRequisition | null>(null);
+  const approvalInvoices: readonly LegacyInvoice[] = state.invoices || [];
   const shellReqSearch = useShellSearchQuery();
   const approvalLocations = useMemo(
     () => [...new Set(state.requisitions.map((r) => r.location).filter(Boolean))].sort(),
@@ -2635,7 +2657,7 @@ export function SupervisorApprovals() {
     () => approvalSearchTokensFromInputs(reqSearch, shellReqSearch),
     [reqSearch, shellReqSearch]
   );
-  const requests = useMemo(() => {
+  const requests = useMemo((): LegacyRequisition[] => {
     const base =
       filter === 'pending'
         ? state.requisitions.filter((entry) => isAwaitingSupervisorApproval(entry.status))
@@ -2650,7 +2672,7 @@ export function SupervisorApprovals() {
     });
   }, [state.requisitions, filter, locFilter, searchTokens]);
   const sortedRequests = useMemo(
-    () => [...requests].sort((a, b) => new Date(b.requestedAt || 0) - new Date(a.requestedAt || 0)),
+    () => [...requests].sort((a, b) => new Date(b.requestedAt || 0).getTime() - new Date(a.requestedAt || 0).getTime()),
     [requests]
   );
   const approvalReqPager = usePagedList(sortedRequests, { resetKey: `${filter}|${locFilter}|${reqSearch}|${shellReqSearch}` });
@@ -2659,7 +2681,7 @@ export function SupervisorApprovals() {
   const rejectedCount = state.requisitions.filter((entry) => isRejectedRequisition(entry.status)).length;
   const approvalHistory = [...state.activity]
     .filter((entry) => ['stock.request.approved', 'stock.request.created', 'workflow.closed'].includes(entry.action))
-    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
     .slice(0, 3);
   const healthPct = Math.max(
     80,
@@ -2679,7 +2701,7 @@ export function SupervisorApprovals() {
       .sort((a, b) => a.companyName.localeCompare(b.companyName, undefined, { sensitivity: 'base' }));
   }, [state.users]);
 
-  async function review(id, decision) {
+  async function review(id: string, decision: 'approved' | 'rejected') {
     setReviewError(null);
     setSupplierErrorId(null);
     setReviewSubmittingId(id);
@@ -2698,7 +2720,7 @@ export function SupervisorApprovals() {
         showFlash(t('app.supervisor.approvalToastRejected'), 'warn');
       }
     } catch (e) {
-      const msg = e.message || t('app.supervisor.approvalToastError');
+      const msg = (e instanceof Error && e.message) || t('app.supervisor.approvalToastError');
       setReviewError(msg);
       showFlash(msg, 'error');
     } finally {
@@ -2798,7 +2820,7 @@ export function SupervisorApprovals() {
           {sortedRequests.length ? (
             approvalReqPager.pageSlice.map((request, index) => {
               const isSubmitting = reviewSubmittingId === request.id;
-              const linkedInv = (state.invoices || []).find(
+              const linkedInv = approvalInvoices.find(
                 (i) => String(i.requisitionId || i.stockRequestId) === String(request.id)
               );
               const supportingDocUrl = resolvePortalDocumentUrl(
@@ -3083,8 +3105,8 @@ export function SupervisorInvoices() {
   const navigate = useNavigate();
   const [shift, setShift] = useState('Morning');
   const [sortBy, setSortBy] = useState('Accuracy'); // Accuracy = sort by closed %
-  const [rosterDetailUser, setRosterDetailUser] = useState(null);
-  const [logDetailEntry, setLogDetailEntry] = useState(null);
+  const [rosterDetailUser, setRosterDetailUser] = useState<PortalUser | null>(null);
+  const [logDetailEntry, setLogDetailEntry] = useState<MonitorActivity | null>(null);
   const dayStart = useMemo(() => {
     const d = new Date();
     d.setHours(0, 0, 0, 0);
@@ -3170,7 +3192,7 @@ export function SupervisorInvoices() {
     const uid = rosterDetailUser.id;
     const activities = [...(state.activity || [])]
       .filter((a) => a.actorId === uid)
-      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
       .map((entry) => ({
         ...entry,
         title: monitorActivityEventTitle(entry.action),
@@ -3184,12 +3206,12 @@ export function SupervisorInvoices() {
           .filter((r) => r.clerkId === uid)
           .sort(
             (a, b) =>
-              new Date(b.updatedAt || b.requestedAt || 0) - new Date(a.updatedAt || a.requestedAt || 0)
+              new Date(b.updatedAt || b.requestedAt || 0).getTime() - new Date(a.updatedAt || a.requestedAt || 0).getTime()
           )
           .slice(0, 25),
         consumptions: [...(state.consumptions || [])]
           .filter((c) => c.clerkId === uid)
-          .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+          .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
           .slice(0, 25),
       };
     }
@@ -3199,7 +3221,7 @@ export function SupervisorInvoices() {
         invoices: [...(state.invoices || [])]
           .sort(
             (a, b) =>
-              new Date(b.updatedAt || b.createdAt || 0) - new Date(a.updatedAt || a.createdAt || 0)
+              new Date(b.updatedAt || b.createdAt || 0).getTime() - new Date(a.updatedAt || a.createdAt || 0).getTime()
           )
           .slice(0, 25),
       };
@@ -3210,14 +3232,14 @@ export function SupervisorInvoices() {
         .filter((r) => r.supplierId === uid)
         .sort(
           (a, b) =>
-            new Date(b.updatedAt || b.requestedAt || 0) - new Date(a.updatedAt || a.requestedAt || 0)
+            new Date(b.updatedAt || b.requestedAt || 0).getTime() - new Date(a.updatedAt || a.requestedAt || 0).getTime()
         )
         .slice(0, 25),
       invoices: [...(state.invoices || [])]
         .filter((i) => i.supplierId === uid)
         .sort(
           (a, b) =>
-            new Date(b.updatedAt || b.createdAt || 0) - new Date(a.updatedAt || a.createdAt || 0)
+            new Date(b.updatedAt || b.createdAt || 0).getTime() - new Date(a.updatedAt || a.createdAt || 0).getTime()
         )
         .slice(0, 25),
     };
@@ -3235,7 +3257,7 @@ export function SupervisorInvoices() {
 
   const liveLogs = useMemo(() => {
     const memberIds = new Set(operationalUsers.map((u) => u.id));
-    const sorted = [...(state.activity || [])].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    const sorted = [...(state.activity || [])].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     const preferred = sorted.filter((a) => memberIds.has(a.actorId));
     const rest = sorted.filter((a) => !memberIds.has(a.actorId));
     return [...preferred, ...rest].slice(0, 10).map((entry) => ({
@@ -3251,7 +3273,7 @@ export function SupervisorInvoices() {
     return resolveActivityRelated(logDetailEntry, state);
   }, [logDetailEntry, state]);
 
-  function navigateRelatedWorkspace(person) {
+  function navigateRelatedWorkspace(person: PortalUser) {
     if (person.role === 'clerk') navigate('/app/supervisor/visibility');
     else if (person.role === 'accountant') navigate('/app/supervisor/invoices');
     else navigate('/app/supervisor/suppliers');
@@ -3706,8 +3728,15 @@ export const SupervisorReports = React.memo(function SupervisorReports() {
   const [movementClerkFilter, setMovementClerkFilter] = useState('all');
   const navigate = useNavigate();
   const trendGradId = useId().replace(/:/g, '');
-  const reportTrendSvgRef = useRef(null);
-  const [hoveredTrend, setHoveredTrend] = useState(null);
+  const reportTrendSvgRef = useRef<SVGSVGElement>(null);
+  const [hoveredTrend, setHoveredTrend] = useState<{
+    idx: number;
+    x: number;
+    y: number;
+    pctX: number;
+    label: string;
+    value: number;
+  } | null>(null);
   // Custom date filtering
   const [customDateFrom, setCustomDateFrom] = useState('');
   const [customDateTo, setCustomDateTo] = useState('');
@@ -3722,7 +3751,8 @@ export const SupervisorReports = React.memo(function SupervisorReports() {
       }
     }
     // getPeriodBounds returns null for 'custom' — fall back to 30d while user picks dates
-    return getPeriodBounds(period) ?? getPeriodBounds('30d');
+    // '30d' always yields bounds (getPeriodBounds only returns null for 'custom').
+    return getPeriodBounds(period) ?? getPeriodBounds('30d')!;
   }, [period, useCustomDate, customDateFrom, customDateTo]);
 
   const { start, end } = periodBoundsResult;
@@ -3760,12 +3790,13 @@ export const SupervisorReports = React.memo(function SupervisorReports() {
 
   // Clerk performance metrics
   const clerkPerformanceData = useMemo(() => {
-    const clerkMap = new Map();
-    state.requisitions.forEach((req) => {
+    const clerkMap = new Map<string, ClerkPerformanceTally>();
+    state.requisitions.forEach((req: LegacyRequisition) => {
       if (!req.clerkId) return;
-      if (!clerkMap.has(req.clerkId)) {
+      let data = clerkMap.get(req.clerkId);
+      if (!data) {
         const clerk = state.users.find((u) => u.id === req.clerkId);
-        clerkMap.set(req.clerkId, {
+        data = {
           clerkId: req.clerkId,
           clerkName: clerk?.fullName || clerk?.email || 'Unknown',
           totalRequisitions: 0,
@@ -3773,13 +3804,13 @@ export const SupervisorReports = React.memo(function SupervisorReports() {
           rejectedRequisitions: 0,
           pendingRequisitions: 0,
           totalAmount: 0,
-        });
+        };
+        clerkMap.set(req.clerkId, data);
       }
-      const data = clerkMap.get(req.clerkId);
       data.totalRequisitions += 1;
       const reqId = String(req.id || req._id);
       const linkedInv = (state.invoices || []).find(
-        (inv) => String(inv.requisitionId || inv.stockRequestId) === reqId
+        (inv: LegacyInvoice) => String(inv.requisitionId || inv.stockRequestId) === reqId
       );
       const invoiceAmt = Number(linkedInv?.amount || 0);
       const linesCost = (req.lines || []).reduce((sum, line) => sum + Number(line.estimatedCost || 0), 0);
@@ -3802,40 +3833,41 @@ export const SupervisorReports = React.memo(function SupervisorReports() {
 
   // Average approval time calculation
   const avgApprovalTime = useMemo(() => {
-    const approvedReqs = state.requisitions.filter((r) =>
+    const approvedReqs = state.requisitions.filter((r: LegacyRequisition) =>
       APPROVED_REQUISITION_STATUSES.has(r.status) &&
       r.requestedAt &&
       (r.approvedAt || r.updatedAt)
     );
     if (approvedReqs.length === 0) return 0;
-    const totalTime = approvedReqs.reduce((sum, r) => {
+    const totalTime = approvedReqs.reduce((sum, r: LegacyRequisition) => {
       const approvedTime = r.approvedAt || r.updatedAt;
       const requestedTime = r.requestedAt;
-      return sum + (new Date(approvedTime) - new Date(requestedTime));
+      return sum + (new Date(approvedTime).getTime() - new Date(requestedTime).getTime());
     }, 0);
     return Math.round(totalTime / approvedReqs.length / (1000 * 60 * 60 * 24)); // in days
   }, [state.requisitions, APPROVED_REQUISITION_STATUSES]);
 
   // Supplier relationship data
   const supplierRelationshipData = useMemo(() => {
-    const supplierMap = new Map();
-    state.requisitions.forEach((req) => {
+    const supplierMap = new Map<string, SupplierRelationshipTally>();
+    state.requisitions.forEach((req: LegacyRequisition) => {
       if (req.supplierId) {
-        if (!supplierMap.has(req.supplierId)) {
-          supplierMap.set(req.supplierId, {
+        let data = supplierMap.get(req.supplierId);
+        if (!data) {
+          data = {
             supplierId: req.supplierId,
             supplierName: req.supplierName || 'Unknown',
             totalRequisitions: 0,
             totalAmount: 0,
             approvedRequisitions: 0,
             rejectedRequisitions: 0,
-          });
+          };
+          supplierMap.set(req.supplierId, data);
         }
-        const data = supplierMap.get(req.supplierId);
         data.totalRequisitions += 1;
         const reqId = String(req.id || req._id);
         const linkedInv = (state.invoices || []).find(
-          (inv) => String(inv.requisitionId || inv.stockRequestId) === reqId
+          (inv: LegacyInvoice) => String(inv.requisitionId || inv.stockRequestId) === reqId
         );
         const invoiceAmt = Number(linkedInv?.amount || 0);
         const linesCost = (req.lines || []).reduce((sum, line) => sum + Number(line.estimatedCost || 0), 0);
@@ -4093,7 +4125,7 @@ export const SupervisorReports = React.memo(function SupervisorReports() {
   const monthlyFlux =
     trendValues[0] === 0 && trendValues[trendValues.length - 1] === 0
       ? 0
-      : ((trendValues.at(-1) - trendValues[0]) / Math.max(1, trendValues[0])) * 100;
+      : ((trendValues[trendValues.length - 1] - trendValues[0]) / Math.max(1, trendValues[0])) * 100;
   const efficiency =
     reqsForReport.length === 0
       ? 100
@@ -4301,7 +4333,7 @@ export const SupervisorReports = React.memo(function SupervisorReports() {
     nextMonday.setHours(8, 0, 0, 0);
     const end = new Date(nextMonday);
     end.setHours(end.getHours() + 1);
-    const formatIcs = (value) =>
+    const formatIcs = (value: Date) =>
       value
         .toISOString()
         .replace(/[-:]/g, '')
@@ -4882,7 +4914,7 @@ export const SupervisorReports = React.memo(function SupervisorReports() {
                     </tr>
                   </thead>
                   <tbody>
-                    {invoicesScoped.map((inv) => {
+                    {invoicesScoped.map((inv: LegacyInvoice) => {
                       const req = state.requisitions.find((r) => String(r.id) === String(inv.requisitionId || inv.stockRequestId));
                       const proformaUrl = resolvePortalDocumentUrl(inv.attachmentUrl);
                       const finalUrl = resolvePortalDocumentUrl(inv.finalInvoiceUrl);
@@ -5109,7 +5141,7 @@ export function SupervisorMessages() {
   return <PortalMessagingHub role="supervisor" />;
 }
 
-export function SupervisorPlaceholder({ title, body }) {
+export function SupervisorPlaceholder({ title, body }: { title: ReactNode; body: ReactNode }) {
   return (
     <div className={ui.panel}>
       <h2 className={ui.panelTitle}>{title}</h2>

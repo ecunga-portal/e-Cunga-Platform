@@ -1,19 +1,35 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import EmojiPicker, { EmojiStyle, Theme } from 'emoji-picker-react';
 import ListPageControls from '../../../components/ListPageControls.tsx';
 import { usePagedList } from '../../../hooks/usePagedList.ts';
+import type { ChatMedia, ChatMessage, usePortalChat } from '../../../hooks/usePortalChat.ts';
 import { apiFetch, apiUploadMedia } from '../../../api/client.ts';
 import { CameraIcon, VideoIcon, FileIcon } from '../../../components/Icons.tsx';
 import styles from './PortalMessagingHub.module.css';
 
 const EDIT_MS = 15 * 60 * 1000;
 
-function roleLabel(role) {
+/** The state and actions returned by `usePortalChat`. */
+export type PortalChat = ReturnType<typeof usePortalChat>;
+
+export interface LiveMessagingPanelProps {
+  chat: PortalChat;
+  currentUserId: string | undefined;
+  chatQuery: string;
+  setChatQuery: (query: string) => void;
+  onAfterSend?: () => unknown;
+}
+
+function errorText(err: unknown, fallback: string): string {
+  return (err instanceof Error && err.message) || fallback;
+}
+
+function roleLabel(role: string | null | undefined): string {
   if (!role) return '';
   return role.charAt(0).toUpperCase() + role.slice(1);
 }
 
-function formatMsgTime(iso) {
+function formatMsgTime(iso: string | null | undefined): string {
   if (!iso) return '';
   try {
     const d = new Date(iso);
@@ -23,7 +39,7 @@ function formatMsgTime(iso) {
   }
 }
 
-function canEditMessage(m, currentUserId) {
+function canEditMessage(m: ChatMessage | null | undefined, currentUserId: string | undefined): boolean {
   if (!m || m.senderId !== currentUserId) return false;
   const t = new Date(m.createdAt).getTime();
   return Date.now() - t <= EDIT_MS;
@@ -35,7 +51,7 @@ export default function LiveMessagingPanel({
   chatQuery,
   setChatQuery,
   onAfterSend,
-}) {
+}: LiveMessagingPanelProps) {
   const {
     threads,
     threadsLoading,
@@ -51,18 +67,18 @@ export default function LiveMessagingPanel({
   const [composer, setComposer] = useState('');
   const [sendBusy, setSendBusy] = useState(false);
   const [sendError, setSendError] = useState('');
-  const [pendingMedia, setPendingMedia] = useState([]);
-  const [replyingTo, setReplyingTo] = useState(null);
-  const [editingMessage, setEditingMessage] = useState(null);
+  const [pendingMedia, setPendingMedia] = useState<ChatMedia[]>([]);
+  const [replyingTo, setReplyingTo] = useState<{ id: string; label: string } | null>(null);
+  const [editingMessage, setEditingMessage] = useState<{ id: string } | null>(null);
   const [cloudinaryReady, setCloudinaryReady] = useState(false);
-  const [reactionPickerForId, setReactionPickerForId] = useState(null);
-  const fileRef = useRef(null);
-  const bottomRef = useRef(null);
-  const reactionPickerWrapRef = useRef(null);
+  const [reactionPickerForId, setReactionPickerForId] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
+  const reactionPickerWrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let cancelled = false;
-    apiFetch('/health')
+    apiFetch<{ cloudinary?: string } | null>('/health')
       .then((h) => {
         if (!cancelled) setCloudinaryReady(h?.cloudinary === 'ready');
       })
@@ -89,11 +105,11 @@ export default function LiveMessagingPanel({
 
   useEffect(() => {
     if (!reactionPickerForId) return;
-    const onPointerDown = (e) => {
-      if (reactionPickerWrapRef.current?.contains(e.target)) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (e.target instanceof Node && reactionPickerWrapRef.current?.contains(e.target)) return;
       setReactionPickerForId(null);
     };
-    const onKeyDown = (e) => {
+    const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setReactionPickerForId(null);
     };
     document.addEventListener('mousedown', onPointerDown);
@@ -115,12 +131,12 @@ export default function LiveMessagingPanel({
   );
   const threadPager = usePagedList(filteredThreads, { resetKey: `${chatQuery}|threads` });
 
-  const removePending = useCallback((idx) => {
+  const removePending = useCallback((idx: number) => {
     setPendingMedia((p) => p.filter((_, i) => i !== idx));
   }, []);
 
   const onPickFile = useCallback(
-    async (e) => {
+    async (e: ChangeEvent<HTMLInputElement>) => {
       const f = e.target.files?.[0];
       e.target.value = '';
       if (!f) return;
@@ -143,7 +159,7 @@ export default function LiveMessagingPanel({
         ]);
         setSendError('');
       } catch (err) {
-        setSendError(err?.message || 'Upload failed.');
+        setSendError(errorText(err, 'Upload failed.'));
       }
     },
     [cloudinaryReady]
@@ -161,7 +177,7 @@ export default function LiveMessagingPanel({
         setComposer('');
         await onAfterSend?.();
       } catch (e) {
-        setSendError(e?.message || 'Could not save edit.');
+        setSendError(errorText(e, 'Could not save edit.'));
       } finally {
         setSendBusy(false);
       }
@@ -182,13 +198,13 @@ export default function LiveMessagingPanel({
       setReplyingTo(null);
       await onAfterSend?.();
     } catch (e) {
-      setSendError(e?.message || 'Send failed.');
+      setSendError(errorText(e, 'Send failed.'));
     } finally {
       setSendBusy(false);
     }
   }
 
-  function startReply(m) {
+  function startReply(m: ChatMessage) {
     setEditingMessage(null);
     setReplyingTo({
       id: m.id,
@@ -196,7 +212,7 @@ export default function LiveMessagingPanel({
     });
   }
 
-  function startEdit(m) {
+  function startEdit(m: ChatMessage) {
     setReplyingTo(null);
     setEditingMessage({ id: m.id });
     setComposer(m.body || '');

@@ -1,12 +1,16 @@
 ﻿import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { jsPDF } from 'jspdf';
+import type { ReactNode } from 'react';
 import { createPdf } from '../../utils/buildPdf.ts';
-import { Link, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, NavLink, useNavigate, useSearchParams, type NavigateFunction } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.tsx';
-import { messagesForRole, notificationsForRole, usePortalData } from '../../context/PortalStateContext.tsx';
-import { useI18n } from '../../i18n/I18nContext.tsx';
+import {
+  messagesForRole,
+  notificationsForRole,
+  usePortalData,
+  type PortalWorkspaceState,
+} from '../../context/PortalStateContext.tsx';
+import { useI18n, type Translate } from '../../i18n/I18nContext.tsx';
 import { getPeriodBounds, isoInRange } from '../../utils/reportFilters.ts';
-import { buildInventoryMovement, formatMovementQty } from '../../utils/inventoryMovement.ts';
 import { conicGradientFromSlices, REPORT_SLICE_COLORS } from '../../utils/reportCharts.ts';
 import {
   PORTAL_LINE_VB_H,
@@ -14,17 +18,17 @@ import {
   PORTAL_LINE_Y_TOP,
   PORTAL_LINE_Y_BOTTOM,
   buildPortalLineCurve,
+  type CurvePoint,
 } from '../../utils/portalLineChart.ts';
 import { downloadAoAAsXlsx, buildExcelHeader } from '../../utils/downloadXlsx.ts';
 import { CheckIcon } from '../../components/Icons.tsx';
 import { IconCompanyEnquiry, IconTalkAccountant, IconTalkRequest } from '../../components/SupplierMessagingQuickIcons.tsx';
-import { useFlash } from '../../context/FlashContext.tsx';
-import { apiUploadMedia } from '../../api/client.ts';
+import { useFlash, type FlashContextValue } from '../../context/FlashContext.tsx';
+import { ApiError, apiUploadMedia } from '../../api/client.ts';
 import ui from './DashboardUi.module.css';
 import { InventoryFilterSelect } from '../../components/InventoryFilterSelect.tsx';
 import {
   ActivityFeed,
-  ClearFiltersIconButton,
   MoneyFigure,
   PageIntro,
   StatusBadge,
@@ -50,9 +54,117 @@ import { categoryFilterOptionLabel } from '../../lib/formatters.ts';
 import { validatePdfUpload } from '../../utils/uploadValidation.ts';
 import { LoadingButton } from '../../components/LoadingButton.tsx';
 import { UploadProgressBar } from '../../components/UploadProgressBar.tsx';
+import type {
+  Invoice,
+  MasterStockItem,
+  Requisition,
+  RequisitionLine,
+  SupplierCatalogItem,
+} from '../../types/portal.ts';
+import type { SessionUser } from '../../types/user.ts';
 
-async function uploadSupplierPdf(file, { showFlash, onProgress }) {
+/** `error` from an API error body, if any. */
+function apiErrorField(err: unknown): string | undefined {
+  return err instanceof ApiError ? err.body?.error : undefined;
+}
+
+/** API error text, else the thrown Error's message. */
+function errorText(err: unknown): string | undefined {
+  return apiErrorField(err) || (err instanceof Error ? err.message : undefined);
+}
+
+type IdLike = string | null | undefined;
+
+/**
+ * Some dashboard tallies compare against statuses/fields outside the current Invoice shape
+ * ('partial', 'pending', `paidAmount`). Typed loosely so the existing checks compile unchanged.
+ */
+interface LooseInvoiceRow {
+  status: string;
+  amount?: unknown;
+  paidAmount?: unknown;
+}
+
+/** Supplier inbox rows: open requisitions, or proformas/invoices on the approved & rejected tabs. */
+type InboxRow = Requisition | Invoice;
+
+function isRequisitionRow(row: InboxRow): row is Requisition {
+  return 'clerkId' in row && row.clerkId != null;
+}
+
+/** Fields the inbox reads from either row kind (search, titles, lines, buyer). */
+interface InboxRowView {
+  id?: string;
+  _id?: string;
+  reference?: string;
+  title?: string;
+  name?: string;
+  clerkName?: string;
+  buyerCompanyName?: string;
+  lines?: readonly RequisitionLine[];
+}
+
+interface ProformaDraftLine extends RequisitionLine {
+  suppliedQuantity?: number | '';
+}
+
+interface ProformaDraft {
+  reference: string;
+  amount: string;
+  attachmentUrl: string;
+  notes: string;
+  lines?: ProformaDraftLine[];
+}
+
+interface UploadProgressState {
+  key: string;
+  percent: number;
+}
+
+/** Catalog row as the product editor reads it; these extra fields are sent on save but not mapped back by the API. */
+type CatalogListing = SupplierCatalogItem &
+  Partial<{ batchNumber: string; expiryDate: string; department: string; imageUrl: string }>;
+
+/** Report rows: some older records carry extra / legacy fields the reports still read. */
+type ReportRequest = Omit<Requisition, 'status'> & { status: string } & Partial<{
+    createdAt: string;
+    submittedAt: string;
+    date: string;
+    requestId: string;
+    buyerName: string;
+    amount: number;
+    total: number;
+  }>;
+
+type ReportInvoice = Omit<Invoice, 'status'> & { status: string } & Partial<{
+    issuedAt: string;
+    requisitionTitle: string;
+    title: string;
+    lines: { description?: string }[];
+  }>;
+
+/** Document opened in `DocumentViewerModal`. */
+interface DocPreview {
+  title: string;
+  url: string;
+}
+
+/** Period window for the dashboard filters; only the 'custom' period yields no bounds. */
+function periodWindow(period: string) {
+  return getPeriodBounds(period) ?? { start: 0, end: 0 };
+}
+
+interface SupplierPdfUploadOptions {
+  showFlash: FlashContextValue['showFlash'];
+  onProgress?: (percent: number) => void;
+}
+
+async function uploadSupplierPdf(
+  file: File | null | undefined,
+  { showFlash, onProgress }: SupplierPdfUploadOptions
+): Promise<string | null> {
   if (!validatePdfUpload(file, showFlash)) return null;
+  if (!file) return null; // validatePdfUpload already rejected a missing file
   const resp = await apiUploadMedia(file, { onProgress });
   if (!resp?.secure_url) {
     throw new Error('Upload failed — no URL returned');
@@ -61,7 +173,7 @@ async function uploadSupplierPdf(file, { showFlash, onProgress }) {
 }
 
 /** Readable request ref (align with accountant / clerk tables). */
-function displayRequestRef(id) {
+function displayRequestRef(id: IdLike) {
   if (!id) return '';
   const s = String(id);
   if (s.startsWith('Req-')) return s.replace(/^Req/, 'REQ');
@@ -69,12 +181,12 @@ function displayRequestRef(id) {
 }
 
 /** Default supplier proforma reference: PRO- + same display ref as the requisition (e.g. PRO-REQ-Manu-May2026-0001). */
-function defaultProformaReference(requisitionId) {
+function defaultProformaReference(requisitionId: IdLike) {
   const disp = displayRequestRef(requisitionId);
   return disp ? `PRO-${disp}` : 'PRO-';
 }
 
-function useSupplierActor(state, user) {
+function useSupplierActor(state: PortalWorkspaceState, user: SessionUser | null) {
   return useMemo(
     () => state.users.find((entry) => entry.email === user?.email) || state.users.find((entry) => entry.role === 'supplier'),
     [state.users, user?.email]
@@ -84,7 +196,13 @@ function useSupplierActor(state, user) {
 const SUPPLIER_MASTER_REC_PAGE = 9;
 
 /** Products page only — same healthcare master catalog as facilities; CTA opens supplier product editor. */
-function SupplierHealthcareCatalogRecommendations({ state, navigate, t }) {
+interface SupplierCatalogRecommendationsProps {
+  state: PortalWorkspaceState;
+  navigate: NavigateFunction;
+  t: Translate;
+}
+
+function SupplierHealthcareCatalogRecommendations({ state, navigate, t }: SupplierCatalogRecommendationsProps) {
   const recommendationIdsKey = useMemo(
     () => (state.masterStock || []).map((m) => m._id).join(','),
     [state.masterStock]
@@ -178,7 +296,7 @@ function SupplierHealthcareCatalogRecommendations({ state, navigate, t }) {
   );
 }
 
-function SupplierGlyph({ kind }) {
+function SupplierGlyph({ kind }: { kind: string }) {
   const c = { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': true };
   if (kind === 'inbox') {
     return (
@@ -263,7 +381,7 @@ function SupplierGlyph({ kind }) {
 }
 
 /** Supervisor stores supplier user id on requisition.supplierId; legacy rows may use supplier company id. */
-function rowAssignedToSupplier(rowSupplierId, actorId, actorCompanyId) {
+function rowAssignedToSupplier(rowSupplierId: IdLike, actorId: IdLike, actorCompanyId: IdLike) {
   const sid = rowSupplierId != null ? String(rowSupplierId).trim() : '';
   if (!sid) return false;
   const aid = actorId != null ? String(actorId).trim() : '';
@@ -271,7 +389,12 @@ function rowAssignedToSupplier(rowSupplierId, actorId, actorCompanyId) {
   return (aid && sid === aid) || (aco && sid === aco);
 }
 
-function supplierRequisitions(state, actorId, strictAssignee = false, actorCompanyId = '') {
+function supplierRequisitions(
+  state: PortalWorkspaceState,
+  actorId: IdLike,
+  strictAssignee = false,
+  actorCompanyId: IdLike = ''
+): Requisition[] {
   return state.requisitions.filter((entry) => {
     if (strictAssignee) {
       if (!rowAssignedToSupplier(entry.supplierId, actorId, actorCompanyId)) return false;
@@ -293,7 +416,12 @@ function supplierRequisitions(state, actorId, strictAssignee = false, actorCompa
   });
 }
 
-function supplierIncomingRequests(state, actorId, strictAssignee = false, actorCompanyId = '') {
+function supplierIncomingRequests(
+  state: PortalWorkspaceState,
+  actorId: IdLike,
+  strictAssignee = false,
+  actorCompanyId: IdLike = ''
+): Requisition[] {
   return state.requisitions.filter((entry) => {
     if (strictAssignee) {
       if (!rowAssignedToSupplier(entry.supplierId, actorId, actorCompanyId)) return false;
@@ -304,15 +432,16 @@ function supplierIncomingRequests(state, actorId, strictAssignee = false, actorC
   });
 }
 
-function initialsFromName(name) {
-  if (!name) return '?';
-  const parts = String(name).trim().split(/\s+/);
-  const a = parts[0]?.[0] || '';
-  const b = parts[1]?.[0] || parts[0]?.[1] || '';
-  return `${a}${b}`.toUpperCase() || '?';
+/** Requisition-like row; legacy rows may carry `reference` / `name` instead of lines. */
+interface SkuSource {
+  id?: string;
+  reference?: string;
+  title?: string;
+  name?: string;
+  lines?: readonly { description?: string }[];
 }
 
-function skuForRequisition(entry) {
+function skuForRequisition(entry: SkuSource) {
   if (entry.reference && !entry.lines) return entry.reference;
   const suffix = String(entry.id || '')
     .replace(/\D/g, '')
@@ -325,7 +454,7 @@ function skuForRequisition(entry) {
   return `${lineKey}-${suffix}-X`;
 }
 
-function totalQty(lines) {
+function totalQty(lines: readonly { quantity?: unknown; quantityRequested?: unknown }[] | null | undefined) {
   if (!lines?.length) return 0;
   return lines.reduce((acc, line) => {
     const raw = line.quantity ?? line.quantityRequested;
@@ -334,8 +463,8 @@ function totalQty(lines) {
   }, 0);
 }
 
-function requestDisplayBadge(entry, t) {
-  const label = (key, fallback) => (typeof t === 'function' ? t(`app.supplier.${key}`) : fallback);
+function requestDisplayBadge(entry: Pick<Requisition, 'priority' | 'status'>, t: Translate | undefined) {
+  const label = (key: string, fallback: string) => (typeof t === 'function' ? t(`app.supplier.${key}`) : fallback);
   const urgent =
     entry.priority === 'critical' && ['sentToSupplier', 'proformaAwaitingClerk', 'proformaReceived'].includes(entry.status);
   if (urgent) return { key: 'urgent', label: label('reqBadgeUrgent', 'Urgent'), tone: 'urgent' };
@@ -362,11 +491,16 @@ function requestDisplayBadge(entry, t) {
   return { key: 'pending', label: label('reqBadgePending', 'Pending'), tone: 'pending' };
 }
 
-function requestProductTitle(entry) {
+function requestProductTitle(entry: Omit<SkuSource, 'id' | 'name'>) {
   return entry.lines?.[0]?.description || entry.title || entry.reference || 'Requested item';
 }
 
-function supplierInvoices(state, actorId, strictAssignee = false, actorCompanyId = '') {
+function supplierInvoices(
+  state: PortalWorkspaceState,
+  actorId: IdLike,
+  strictAssignee = false,
+  actorCompanyId: IdLike = ''
+): Invoice[] {
   return state.invoices.filter((entry) => {
     if (strictAssignee) {
       return rowAssignedToSupplier(entry.supplierId, actorId, actorCompanyId);
@@ -375,13 +509,18 @@ function supplierInvoices(state, actorId, strictAssignee = false, actorCompanyId
   });
 }
 
-function supplierCatalogList(state, actorId, strictAssignee = false, actorCompanyId = '') {
+function supplierCatalogList(
+  state: PortalWorkspaceState,
+  actorId: IdLike,
+  strictAssignee = false,
+  actorCompanyId: IdLike = ''
+): SupplierCatalogItem[] {
   const rows = state.supplierCatalog ?? [];
   if (!strictAssignee || !actorId) return rows;
   return rows.filter((c) => rowAssignedToSupplier(c.supplierId, actorId, actorCompanyId));
 }
 
-function safeDocUrl(url) {
+function safeDocUrl(url: unknown) {
   if (!url || typeof url !== 'string') return '';
   const t = url.trim();
   if (!t) return '';
@@ -389,27 +528,16 @@ function safeDocUrl(url) {
   return t.startsWith('/') ? t : `/${t}`;
 }
 
-function requisitionById(state, id) {
+function requisitionById(state: PortalWorkspaceState, id: IdLike) {
   return state.requisitions.find((r) => r.id === id);
 }
 
-function linesSummary(lines) {
+function linesSummary(lines: readonly RequisitionLine[] | null | undefined) {
   if (!lines?.length) return '—';
   return lines.map((l) => `${l.quantity} ${l.unit} ${l.description}`).join(' · ');
 }
 
-function hubLabelForLocation(loc) {
-  if (!loc) return 'Regional distribution hub';
-  return `${String(loc).trim()} Distribution Hub`;
-}
-
-function invoiceSupplyBadge(inv) {
-  if (inv.status === 'closed') return { key: 'delivered', label: 'Delivered', tone: 'ok' };
-  if (inv.status === 'rejected') return { key: 'cancelled', label: 'Cancelled', tone: 'bad' };
-  return { key: 'pending', label: 'Pending', tone: 'info' };
-}
-
-function catalogListingStatus(listing) {
+function catalogListingStatus(listing: Partial<Pick<SupplierCatalogItem, 'listed' | 'quantity' | 'minThreshold'>>) {
   if (listing.listed === false) return { key: 'paused', label: 'PAUSED', tone: 'info' };
   const q = Number(listing.quantity || 0);
   const min = Number(listing.minThreshold ?? 0);
@@ -419,33 +547,15 @@ function catalogListingStatus(listing) {
 }
 
 
+type LedgerMethodKind = 'momo' | 'card' | 'bank';
 
-function deliveryServiceTier(seed) {
-  let h = 0;
-  const s = String(seed || '');
-  for (let i = 0; i < s.length; i += 1) h = (h + s.charCodeAt(i)) % 2;
-  return h === 0 ? 'Batch delivery' : 'Express delivery';
-}
-
-function lineQtyTotal(lines) {
-  if (!lines?.length) return 0;
-  return lines.reduce((acc, line) => acc + Number(line.quantity || 0), 0);
-}
-
-function deliveryThumbClass(seed) {
-  let h = 0;
-  const s = String(seed || '');
-  for (let i = 0; i < s.length; i += 1) h = (h + s.charCodeAt(i)) % 4;
-  return ['supplierDeliveryThumbA', 'supplierDeliveryThumbB', 'supplierDeliveryThumbC', 'supplierDeliveryThumbD'][h];
-}
-
-const PAY_LEDGER_METHODS = [
+const PAY_LEDGER_METHODS: { kind: LedgerMethodKind; label: string }[] = [
   { kind: 'momo', label: 'Mobile Money' },
   { kind: 'card', label: 'Card' },
   { kind: 'bank', label: 'Bank transfer' },
 ];
 
-const CHANNEL_TO_KIND = {
+const CHANNEL_TO_KIND: Partial<Record<string, LedgerMethodKind>> = {
   mobile_money: 'momo',
   bank_transfer: 'bank',
   card: 'card',
@@ -456,7 +566,7 @@ const CHANNEL_TO_KIND = {
 };
 
 /** Use real paymentChannel from DB; fall back to hash only when absent */
-function paymentLedgerMethod(inv) {
+function paymentLedgerMethod(inv: Partial<Invoice> & { _id?: string }) {
   const channel = typeof inv === 'object' ? (inv.paymentChannel || '') : '';
   if (channel) {
     const kind = CHANNEL_TO_KIND[channel] || 'bank';
@@ -470,7 +580,7 @@ function paymentLedgerMethod(inv) {
   return PAY_LEDGER_METHODS[h];
 }
 
-function paymentLedgerStatus(inv) {
+function paymentLedgerStatus(inv: { status?: string }) {
   if (inv.status === 'rejected') return { key: 'failed', label: 'Failed' };
   if (inv.status === 'partiallyPaid') return { key: 'partial', label: 'Partially Paid' };
   if (inv.status === 'creditPurchase') return { key: 'credit', label: 'Credit Purchase' };
@@ -480,20 +590,11 @@ function paymentLedgerStatus(inv) {
   return { key: 'pending', label: 'Pending' };
 }
 
-function paymentLedgerRowDate(inv) {
+function paymentLedgerRowDate(inv: Partial<Pick<Invoice, 'paidAt' | 'updatedAt' | 'createdAt'>>) {
   return inv.paidAt || inv.updatedAt || inv.createdAt;
 }
 
-function downloadBlob(filename, blob) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
-function PaymentLedgerMethodIcon({ kind }) {
+function PaymentLedgerMethodIcon({ kind }: { kind: string }) {
   const common = { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': true };
   if (kind === 'momo') {
     return (
@@ -520,35 +621,7 @@ function PaymentLedgerMethodIcon({ kind }) {
   );
 }
 
-function categoryForLine(line, stockItems) {
-  const d = (line.description || '').toLowerCase().trim();
-  if (!d) return 'General';
-  const hit = stockItems.find(
-    (s) =>
-      s.name &&
-      (s.name.toLowerCase() === d ||
-        d.includes(s.name.toLowerCase()) ||
-        (d.split(/\s+/)[0] && s.name.toLowerCase().includes(d.split(/\s+/)[0])))
-  );
-  return hit?.category || 'Supplies';
-}
-
-function matchesSupplierStatusFilter(req, statusFilter) {
-  if (statusFilter === 'all') return true;
-  const s = req.status;
-  if (statusFilter === 'action') return s === 'sentToSupplier';
-  if (statusFilter === 'finance') return ['proformaAwaitingClerk', 'proformaReceived', 'proformaApproved', 'finalInvoiceReceived'].includes(s);
-  if (statusFilter === 'dispatch') return ['paid', 'deliveryNoteAttached'].includes(s);
-  if (statusFilter === 'closed') return s === 'closed';
-  return true;
-}
-
-function matchesSupplierCategory(req, catFilter, stockItems) {
-  if (catFilter === 'all') return true;
-  return (req.lines || []).some((line) => categoryForLine(line, stockItems) === catFilter);
-}
-
-function invoiceMatchesSupplierRevenueBasis(inv, basis) {
+function invoiceMatchesSupplierRevenueBasis(inv: { status?: unknown } | null | undefined, basis: string) {
   const s = String(inv?.status || '');
   if (basis === 'settled') return ['paid', 'deliveryNoteAttached', 'closed'].includes(s);
   if (basis === 'pipeline') {
@@ -564,6 +637,21 @@ const PIPELINE = [
   { step: 4, title: 'Fulfil & close', body: 'After payment, upload delivery note then the official final invoice.' },
 ];
 
+interface PeriodBar {
+  id?: string;
+  label: string;
+  amount: number;
+}
+
+interface SupplierDashPeriodLineChartProps {
+  bars: readonly PeriodBar[];
+  gradPrefix: string;
+  strokeVar: string;
+  tooltipFormat: (value: number) => ReactNode;
+  footnoteFormat: (axisMax: number) => ReactNode;
+  legendText: ReactNode;
+}
+
 function SupplierDashPeriodLineChart({
   bars,
   gradPrefix,
@@ -571,10 +659,10 @@ function SupplierDashPeriodLineChart({
   tooltipFormat,
   footnoteFormat,
   legendText,
-}) {
+}: SupplierDashPeriodLineChartProps) {
   const gradId = `${gradPrefix}-${useId().replace(/:/g, '')}`;
-  const svgRef = useRef(null);
-  const [hovered, setHovered] = useState(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [hovered, setHovered] = useState<(CurvePoint & { tooltipTopPx: number | null }) | null>(null);
   const { curveData, linePath, areaPath, axisMax, yTicks } = useMemo(
     () => buildPortalLineCurve(bars, (b) => b.amount),
     [bars]
@@ -701,7 +789,6 @@ function SupplierDashPeriodLineChart({
 
 export function SupplierDashboard() {
   const { t } = useI18n();
-  const navigate = useNavigate();
   const { state, supplierUsesApi } = usePortalData();
   const { user } = useAuth();
   const actor = useSupplierActor(state, user);
@@ -709,7 +796,7 @@ export function SupplierDashboard() {
   const [period, setPeriod] = useState('30d');
   const [revenueBasis, setRevenueBasis] = useState('settled');
 
-  const { start, end } = useMemo(() => getPeriodBounds(period === 'quarter' ? 'quarter' : '30d'), [period]);
+  const { start, end } = useMemo(() => periodWindow(period === 'quarter' ? 'quarter' : '30d'), [period]);
   const allReqs = supplierRequisitions(state, actor?.id, strict, actor?.companyId);
   const invoices = supplierInvoices(state, actor?.id, strict, actor?.companyId);
 
@@ -745,11 +832,11 @@ export function SupplierDashboard() {
   const paidInvoices = scopedInvoices.filter((i) => i.status === 'paid' || i.status === 'deliveryNoteAttached' || i.status === 'closed');
   const paidTotalAmount = paidInvoices.reduce((sum, i) => sum + Number(i.amount || 0), 0);
 
-  const partialInvoices = scopedInvoices.filter((i) => i.status === 'partial');
+  const partialInvoices = scopedInvoices.filter((i: LooseInvoiceRow) => i.status === 'partial');
   const partialTotalAmount = partialInvoices.reduce((sum, i) => sum + Number(i.amount || 0), 0);
-  const partialRemainingAmount = partialInvoices.reduce((sum, i) => sum + (Number(i.amount || 0) - Number(i.paidAmount || 0)), 0);
+  const partialRemainingAmount = partialInvoices.reduce((sum, i: LooseInvoiceRow) => sum + (Number(i.amount || 0) - Number(i.paidAmount || 0)), 0);
 
-  const unpaidInvoices = scopedInvoices.filter((i) => i.status === 'proformaApproved' || i.status === 'pending');
+  const unpaidInvoices = scopedInvoices.filter((i: LooseInvoiceRow) => i.status === 'proformaApproved' || i.status === 'pending');
   const unpaidTotalAmount = unpaidInvoices.reduce((sum, i) => sum + Number(i.amount || 0), 0);
 
   const revenueBars = useMemo(() => {
@@ -795,17 +882,11 @@ export function SupplierDashboard() {
     return locs.map((label, i) => ({ label, pct: Math.round((counts[i] / total) * 100), value: counts[i] })).sort((a, b) => b.value - a.value).slice(0, 4);
   }, [scopedReqs]);
 
-  const curatorLine = useMemo(() => {
-    const hot = scopedReqs.find((r) => r.priority === 'critical' || r.priority === 'high');
-    const line = hot?.lines?.[0] || scopedReqs[0]?.lines?.[0];
-    return line?.description || '';
-  }, [scopedReqs]);
-
   const supplierLogs = useMemo(
     () =>
       state.activity
         .filter((entry) => entry.actorId === actor?.id || entry.actorName === actor?.fullName)
-        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
         .slice(0, 5),
     [state.activity, actor?.id, actor?.fullName]
   );
@@ -1364,25 +1445,24 @@ export function SupplierInbox() {
   const { t } = useI18n();
   const { state, supplierUsesApi, submitSupplierProforma } = usePortalData();
   const { user } = useAuth();
-  const navigate = useNavigate();
   const actor = useSupplierActor(state, user);
   const strict = supplierUsesApi;
   const company = state.company;
   const { showFlash } = useFlash();
-  const [uploadingId, setUploadingId] = useState(null);
-  const [uploadProgress, setUploadProgress] = useState(null);
+  const [uploadingId, setUploadingId] = useState<string | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<UploadProgressState | null>(null);
 
   const incoming = useMemo(() => {
     const list = supplierIncomingRequests(state, actor?.id, strict, actor?.companyId);
-    return [...list].sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0));
+    return [...list].sort((a, b) => new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime());
   }, [state.requisitions, actor?.id, strict]);
 
   const [tab, setTab] = useState('all');
   const [filterOpen, setFilterOpen] = useState(false);
   const [searchQ, setSearchQ] = useState('');
-  const [expandedId, setExpandedId] = useState(null);
-  const [drafts, setDrafts] = useState({});
-  const [pdfReq, setPdfReq] = useState(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [drafts, setDrafts] = useState<Record<string, ProformaDraft>>({});
+  const [pdfReq, setPdfReq] = useState<Requisition | null>(null);
 
   const openCount = incoming.filter((e) =>
     ['sentToSupplier', 'proformaAwaitingClerk', 'proformaReceived', 'proformaApproved', 'finalInvoiceReceived'].includes(e.status)
@@ -1410,7 +1490,7 @@ export function SupplierInbox() {
     });
 
     const is = supplierInvoices(state, actor?.id, supplierUsesApi, actor?.companyId);
-    let finalSource = iFiltered;
+    let finalSource: InboxRow[] = iFiltered;
 
     if (tab === 'approved' || tab === 'rejected') {
       // Invoices/Proformas have status mapping
@@ -1419,7 +1499,7 @@ export function SupplierInbox() {
     }
 
     if (!q) return finalSource;
-    return finalSource.filter((item) => {
+    return finalSource.filter((item: InboxRowView) => {
       const idStr = String(item.id || item._id || '').toLowerCase();
       const txt = (item.reference || item.title || item.name || '').toLowerCase();
       const clerk = (item.clerkName || '').toLowerCase();
@@ -1427,9 +1507,7 @@ export function SupplierInbox() {
     });
   }, [incoming, tab, searchQ, state, actor?.id, supplierUsesApi]);
 
-  const curatorProduct = incoming.find((e) => e.priority === 'critical')?.lines?.[0]?.description || 'priority SKUs';
-
-  function updateDraft(id, patch) {
+  function updateDraft(id: string, patch: Partial<ProformaDraft>) {
     setDrafts((current) => ({
       ...current,
       [id]: {
@@ -1442,7 +1520,7 @@ export function SupplierInbox() {
     }));
   }
 
-  async function handleFileUpload(id, file) {
+  async function handleFileUpload(id: string, file: File | undefined) {
     const progressKey = `proforma-${id}`;
     setUploadingId(id);
     setUploadProgress({ key: progressKey, percent: 0 });
@@ -1455,14 +1533,14 @@ export function SupplierInbox() {
       updateDraft(id, { attachmentUrl: url });
       showFlash('Proforma uploaded successfully!', 'ok');
     } catch (e) {
-      showFlash(`Upload failed: ${e.message || 'Please try again'}`, 'error');
+      showFlash(`Upload failed: ${(e instanceof Error && e.message) || 'Please try again'}`, 'error');
     } finally {
       setUploadingId(null);
       setUploadProgress(null);
     }
   }
 
-  async function onProformaSubmit(reqId) {
+  async function onProformaSubmit(reqId: string) {
     const draft = drafts[reqId];
     if (!draft || !draft.amount) {
       showFlash(t('app.supplier.toastProformaAmountRequired'), 'warn');
@@ -1486,15 +1564,9 @@ export function SupplierInbox() {
       });
       setExpandedId(null);
     } catch (e) {
-      showFlash(e.message || t('app.supplier.toastProformaSubmitError'), 'error');
+      showFlash((e instanceof Error && e.message) || t('app.supplier.toastProformaSubmitError'), 'error');
       throw e;
     }
-  }
-
-  function thumbClass(seed) {
-    let h = 0;
-    for (const ch of String(seed || '')) h = (h + ch.charCodeAt(0)) % 4;
-    return ['supplierReqThumbA', 'supplierReqThumbB', 'supplierReqThumbC', 'supplierReqThumbD'][h];
   }
 
   return (
@@ -1580,15 +1652,15 @@ export function SupplierInbox() {
                     </tr>
                   ) : (
                     filtered.map((entry) => {
-                      const isRequisitionRow = entry.clerkId != null;
+                      const isReqRow = isRequisitionRow(entry);
                       const linkedReq =
-                        isRequisitionRow
+                        isReqRow
                           ? entry
                           : entry.requisitionId
                             ? state.requisitions.find((r) => r.id === entry.requisitionId)
                             : null;
-                      const rowForLines = linkedReq || entry;
-                      const badge = isRequisitionRow
+                      const rowForLines: InboxRowView = linkedReq || entry;
+                      const badge = isReqRow
                         ? requestDisplayBadge(entry, t)
                         : {
                             key: entry.status,
@@ -1597,8 +1669,8 @@ export function SupplierInbox() {
                           };
                       const qty = totalQty(rowForLines.lines);
                       const expanded = expandedId === entry.id;
-                      const canQuote = isRequisitionRow && entry.status === 'sentToSupplier';
-                      const requestIdForDisplay = isRequisitionRow ? entry.id : entry.requisitionId || entry.id;
+                      const canQuote = isReqRow && entry.status === 'sentToSupplier';
+                      const requestIdForDisplay = isReqRow ? entry.id : entry.requisitionId || entry.id;
                       const pdfTarget = linkedReq;
                       const buyerOrgName =
                         String(
@@ -1675,7 +1747,7 @@ export function SupplierInbox() {
                                             amount: d?.amount || '',
                                             attachmentUrl: d?.attachmentUrl || '',
                                             notes: d?.notes || '',
-                                            lines: d?.lines || (entry.lines || []).map(l => ({ ...l, suppliedQuantity: l.suppliedQuantity ?? l.quantity })),
+                                            lines: d?.lines || (entry.lines || []).map((l: ProformaDraftLine) => ({ ...l, suppliedQuantity: l.suppliedQuantity ?? l.quantity })),
                                           },
                                         };
                                       });
@@ -1761,7 +1833,7 @@ export function SupplierInbox() {
                                           className={ui.supplierReqExpandInput}
                                           type="file"
                                           accept=".pdf"
-                                          onChange={(e) => handleFileUpload(entry.id, e.target.files[0])}
+                                          onChange={(e) => handleFileUpload(entry.id, e.target.files?.[0])}
                                           disabled={uploadingId === entry.id}
                                         />
                                         {drafts[entry.id]?.attachmentUrl && (
@@ -1822,7 +1894,7 @@ export function SupplierInbox() {
                                 amount: d?.amount || '',
                                 attachmentUrl: d?.attachmentUrl || '',
                                 notes: d?.notes || '',
-                                lines: d?.lines || (entry.lines || []).map(l => ({ ...l, suppliedQuantity: l.suppliedQuantity ?? l.quantity })),
+                                lines: d?.lines || (entry.lines || []).map((l: ProformaDraftLine) => ({ ...l, suppliedQuantity: l.suppliedQuantity ?? l.quantity })),
                               },
                             };
                           });
@@ -1869,7 +1941,7 @@ export function SupplierApprovedProforma() {
   const actor = useSupplierActor(state, user);
   const strict = supplierUsesApi;
   const rows = supplierInvoices(state, actor?.id, strict, actor?.companyId).filter((i) => i.status === 'proformaApproved');
-  const [docPreview, setDocPreview] = useState(null);
+  const [docPreview, setDocPreview] = useState<DocPreview | null>(null);
 
   return (
     <div className={ui.supplierBoard}>
@@ -1952,7 +2024,7 @@ export function SupplierRejectedProforma() {
   const actor = useSupplierActor(state, user);
   const strict = supplierUsesApi;
   const rows = supplierInvoices(state, actor?.id, strict, actor?.companyId).filter((i) => i.status === 'rejected');
-  const [docPreview, setDocPreview] = useState(null);
+  const [docPreview, setDocPreview] = useState<DocPreview | null>(null);
 
   return (
     <div className={ui.supplierBoard}>
@@ -2015,13 +2087,13 @@ export function SupplierDocuments() {
   const invoices = supplierInvoices(state, actor?.id, strict, actor?.companyId).filter((entry) =>
     ['paid', 'creditPurchase'].includes(entry.status)
   );
-  const [docs, setDocs] = useState({});
-  const [docError, setDocError] = useState(null);
-  const [uploadingDocId, setUploadingDocId] = useState(null);
-  const [uploadProgress, setUploadProgress] = useState(null);
-  const [supplierDocPreview, setSupplierDocPreview] = useState(null);
+  const [docs, setDocs] = useState<Record<string, { finalInvoiceUrl: string }>>({});
+  const [docError, setDocError] = useState<string | null>(null);
+  const [uploadingDocId, setUploadingDocId] = useState<string | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<UploadProgressState | null>(null);
+  const [supplierDocPreview, setSupplierDocPreview] = useState<DocPreview | null>(null);
 
-  async function handleDocUpload(id, field, file) {
+  async function handleDocUpload(id: string, field: 'finalInvoiceUrl', file: File) {
     const progressKey = `${id}-${field}`;
     setUploadingDocId(progressKey);
     setUploadProgress({ key: progressKey, percent: 0 });
@@ -2034,14 +2106,14 @@ export function SupplierDocuments() {
       updateDocs(id, { [field]: url });
       showFlash('Document uploaded successfully.', 'ok');
     } catch (e) {
-      showFlash(`Upload failed: ${e.message || 'Please try again'}`, 'error');
+      showFlash(`Upload failed: ${(e instanceof Error && e.message) || 'Please try again'}`, 'error');
     } finally {
       setUploadingDocId(null);
       setUploadProgress(null);
     }
   }
 
-  function updateDocs(id, patch) {
+  function updateDocs(id: string, patch: { finalInvoiceUrl?: string }) {
     setDocs((current) => ({
       ...current,
       [id]: {
@@ -2051,7 +2123,7 @@ export function SupplierDocuments() {
     }));
   }
 
-  async function saveFinalInvoice(invoice) {
+  async function saveFinalInvoice(invoice: Invoice) {
     const url = docs[invoice.id]?.finalInvoiceUrl || invoice.finalInvoiceUrl;
     if (!String(url || '').trim()) {
       setDocError('Enter the official final invoice file name or URL.');
@@ -2059,10 +2131,10 @@ export function SupplierDocuments() {
     }
     setDocError(null);
     try {
-      await attachFinalInvoice(invoice.id, url, actor?.id);
+      await attachFinalInvoice(invoice.id, url);
       showFlash('Final invoice attached successfully. The clerk will now attach the delivery note.', 'ok');
     } catch (e) {
-      const msg = e.message || 'Could not attach final invoice.';
+      const msg = (e instanceof Error && e.message) || 'Could not attach final invoice.';
       setDocError(msg);
       showFlash(msg, 'error');
       throw e;
@@ -2222,7 +2294,6 @@ export function SupplierDocuments() {
 }
 
 export function SupplierDelivery() {
-  const { t } = useI18n();
   const navigate = useNavigate();
 
   return (
@@ -2245,9 +2316,10 @@ export function SupplierDelivery() {
 }
 
 export function SupplierPayments() {
-  const { t } = useI18n();
   const { state, supplierUsesApi } = usePortalData();
   const { user } = useAuth();
+  // The row menu's "Confirm Payment" action calls showFlash.
+  const { showFlash } = useFlash();
   const navigate = useNavigate();
   const actor = useSupplierActor(state, user);
   const strict = supplierUsesApi;
@@ -2262,8 +2334,8 @@ export function SupplierPayments() {
   const [appliedDateFrom, setAppliedDateFrom] = useState('');
   const [appliedDateTo, setAppliedDateTo] = useState('');
   const [page, setPage] = useState(1);
-  const [menuOpenId, setMenuOpenId] = useState(null);
-  const [supplierDocPreview, setSupplierDocPreview] = useState(null);
+  const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
+  const [supplierDocPreview, setSupplierDocPreview] = useState<DocPreview | null>(null);
   const pageSize = 6;
 
   const iMine = supplierInvoices(state, actor?.id, strict, actor?.companyId);
@@ -2275,12 +2347,6 @@ export function SupplierPayments() {
       return r?.status !== 'proformaAwaitingClerk';
     })
     .reduce((sum, inv) => sum + Number(inv.amount || 0), 0);
-
-  const paySuccessRate = useMemo(() => {
-    if (iMine.length === 0) return 12;
-    const paid = iMine.filter((i) => i.status === 'paid' || i.status === 'closed').length;
-    return Math.min(22, Math.max(5, Math.round((paid / iMine.length) * 15) + 3));
-  }, [iMine]);
 
   const sorted = useMemo(
     () =>
@@ -2574,7 +2640,7 @@ export function SupplierPayments() {
                           const deadline = inv.paymentDeadline || inv.dueDate;
                           if (!deadline) return <span className={ui.supplierPayBalanceMuted}>—</span>;
                           const due = new Date(deadline);
-                          const daysLeft = Math.ceil((due - Date.now()) / 86400000);
+                          const daysLeft = Math.ceil((due.getTime() - Date.now()) / 86400000);
                           const isOverdue = daysLeft < 0;
                           const isSoon = daysLeft >= 0 && daysLeft <= 7;
                           return (
@@ -2770,52 +2836,9 @@ const PRODUCT_EDIT_CATEGORY_PRESETS = [
   'OPD',
 ];
 
-
-
-function snapshotFromListing(row) {
-  return {
-    name: row.name,
-    sku: row.sku || '',
-    category: row.category || 'General',
-    price: String(row.price ?? ''),
-    description: row.description || '',
-    listed: row.listed !== false,
-    stock: Number(row.quantity || 0),
-    minThreshold: String(row.minThreshold ?? ''),
-    maxThreshold: String(row.maxThreshold ?? ''),
-    unit: row.unit || 'units',
-    location: row.storageLocation || '',
-    imageUrl: row.imageUrl || '',
-    batchNumber: row.batchNumber || '',
-    expiryDate: row.expiryDate || '',
-    department: row.department || '',
-  };
-}
-
-function emptyProductSnapshot() {
-  return {
-    name: '',
-    sku: '',
-    category: 'General',
-    price: '0',
-    description: '',
-    listed: true,
-    stock: 0,
-    minThreshold: '0',
-    maxThreshold: '100',
-    unit: 'units',
-    location: '',
-    imageUrl: '',
-    batchNumber: '',
-    expiryDate: '',
-    department: '',
-  };
-}
-
 export function SupplierProductEdit() {
   const { t } = useI18n();
   const navigate = useNavigate();
-  const routeLocation = useLocation();
   const { state, upsertSupplierCatalogItem, refreshPortalState } = usePortalData();
   const [searchParams] = useSearchParams();
   const editId = searchParams.get('id');
@@ -2823,7 +2846,6 @@ export function SupplierProductEdit() {
   const actor = useSupplierActor(state, user);
   const strict = true;
   const currency = state.company?.currency || 'RWF';
-  const appliedMasterIdRef = useRef(null);
 
   const [name, setName] = useState('');
   const [sku, setSku] = useState('');
@@ -2841,11 +2863,10 @@ export function SupplierProductEdit() {
   const [department, setDepartment] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [uploadingImage, setUploadingImage] = useState(false);
-  const [savedSnapshot, setSavedSnapshot] = useState(() => emptyProductSnapshot());
   const [skuManuallyEdited, setSkuManuallyEdited] = useState(false);
   const [suppressNameSuggest, setSuppressNameSuggest] = useState(false);
   const [saveBusy, setSaveBusy] = useState(false);
-  const [saveError, setSaveError] = useState(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const isNew = !editId;
   const title = isNew ? 'Add product' : 'Product details';
@@ -2863,7 +2884,7 @@ export function SupplierProductEdit() {
       .slice(0, 5);
   }, [name, state.masterStock, suppressNameSuggest]);
 
-  const applyMasterCatalogRow = useCallback((m) => {
+  const applyMasterCatalogRow = useCallback((m: MasterStockItem) => {
     setName(m.name);
     const hc = isHealthcareCompany(state.company);
     const catVal = hc ? mapMasterStockToHealthcareCategory(m) : (m.category || 'General');
@@ -2881,7 +2902,7 @@ export function SupplierProductEdit() {
   useEffect(() => {
     if (!editId) return;
     const cat = supplierCatalogList(state, actor?.id, strict, actor?.companyId);
-    const row = cat.find((i) => String(i.id) === String(editId));
+    const row: CatalogListing | undefined = cat.find((i) => String(i.id) === String(editId));
     if (row) {
       setName(row.name || '');
       setSku(row.sku || '');
@@ -2898,23 +2919,6 @@ export function SupplierProductEdit() {
       setExpiryDate(row.expiryDate || '');
       setDepartment(row.department || '');
       setImageUrl(row.imageUrl || '');
-      setSavedSnapshot({
-        name: row.name || '',
-        sku: row.sku || '',
-        category: row.category || 'General',
-        price: String(row.price ?? '0'),
-        description: row.description || '',
-        listed: row.listed !== false,
-        stock: Number(row.quantity || 0),
-        minThreshold: String(row.minThreshold ?? '0'),
-        maxThreshold: String(row.maxThreshold ?? '100'),
-        unit: row.unit || 'units',
-        location: row.storageLocation || '',
-        batchNumber: row.batchNumber || '',
-        expiryDate: row.expiryDate || '',
-        department: row.department || '',
-        imageUrl: row.imageUrl || '',
-      });
     }
   }, [editId, state.supplierCatalog, actor?.id]);
 
@@ -2934,14 +2938,14 @@ export function SupplierProductEdit() {
     setSku(`${prefix}-${String(max + 1).padStart(3, '0')}`);
   }, [name, category, isNew, skuManuallyEdited, state.company, state.supplierCatalog]);
 
-  const adjustStock = (delta) => setStock((s) => Math.max(0, s + delta));
+  const adjustStock = (delta: number) => setStock((s) => Math.max(0, s + delta));
 
-  const handleImageUpload = async (file) => {
+  const handleImageUpload = async (file: File | undefined) => {
     if (!file) return;
     setUploadingImage(true);
     try {
-      const url = await apiUploadMedia(file);
-      setImageUrl(url);
+      const uploaded = await apiUploadMedia(file);
+      setImageUrl(String(uploaded?.secure_url || uploaded?.url || '').trim());
     } catch (err) {
       console.error('Image upload failed', err);
     } finally {
@@ -2960,7 +2964,7 @@ export function SupplierProductEdit() {
     setSaveError(null);
     try {
       await upsertSupplierCatalogItem({
-        id: editId,
+        id: editId ?? undefined,
         name,
         sku,
         category,
@@ -2976,19 +2980,18 @@ export function SupplierProductEdit() {
         expiryDate,
         department,
         imageUrl,
-        ownerId: actor?.id,
         companyId: actor?.companyId,
       });
       await refreshPortalState();
       navigate('/app/supplier/products');
     } catch (err) {
-      setSaveError(err.message || 'Failed to save product');
+      setSaveError((err instanceof Error && err.message) || 'Failed to save product');
     } finally {
       setSaveBusy(false);
     }
   };
 
-  const [missing, setMissing] = useState(false);
+  const [missing] = useState(false);
 
   if (editId && !name && !saveBusy && !missing) {
     return null;
@@ -3043,7 +3046,7 @@ export function SupplierProductEdit() {
                     marginTop: '2px',
                   }}
                 >
-                  {filteredMasterMatches.map((m) => (
+                  {filteredMasterMatches.map((m: MasterStockItem & { id?: string }) => (
                     <button
                       key={m._id || m.id}
                       type="button"
@@ -3257,7 +3260,7 @@ export function SupplierProductEdit() {
                       <input
                         type="file"
                         accept="image/*"
-                        onChange={(e) => handleImageUpload(e.target.files[0])}
+                        onChange={(e) => handleImageUpload(e.target.files?.[0])}
                         disabled={uploadingImage}
                         style={{ display: 'none' }}
                       />
@@ -3366,7 +3369,7 @@ export function SupplierSettings() {
     setProfilePhotoBroken(false);
   }, [logoUrl]);
 
-  async function handleProfilePhotoUpload(file) {
+  async function handleProfilePhotoUpload(file: File | undefined) {
     if (!file) return;
     setUploadingPhoto(true);
     try {
@@ -3378,7 +3381,7 @@ export function SupplierSettings() {
       await refreshPortalState();
       flash(t('accountPages.profileSaved'), 'ok');
     } catch (e) {
-      flash(e?.body?.error || e?.message || t('accountPages.profilePhotoError'), 'error');
+      flash(errorText(e) || t('accountPages.profilePhotoError'), 'error');
     } finally {
       setUploadingPhoto(false);
     }
@@ -3391,7 +3394,7 @@ export function SupplierSettings() {
       await refreshPortalState();
       flash(t('accountPages.profileSaved'), 'ok');
     } catch (e) {
-      flash(e?.body?.error || e?.message || t('accountPages.profileSaveError'), 'error');
+      flash(errorText(e) || t('accountPages.profileSaveError'), 'error');
     } finally {
       setSavingProfile(false);
     }
@@ -3558,7 +3561,6 @@ export function SupplierSettings() {
 }
 
 export function SupplierReports() {
-  const { t } = useI18n();
   const { state, supplierUsesApi } = usePortalData();
   const { user } = useAuth();
   const actor = useSupplierActor(state, user);
@@ -3570,11 +3572,11 @@ export function SupplierReports() {
   const [invoiceStatusFilter, setInvoiceStatusFilter] = useState('all');
 
   const requests = useMemo(
-    () => supplierIncomingRequests(state, actor?.id, strict, actor?.companyId),
+    (): ReportRequest[] => supplierIncomingRequests(state, actor?.id, strict, actor?.companyId),
     [state.requisitions, actor?.id, strict, actor?.companyId]
   );
   const invoices = useMemo(
-    () => supplierInvoices(state, actor?.id, strict, actor?.companyId),
+    (): ReportInvoice[] => supplierInvoices(state, actor?.id, strict, actor?.companyId),
     [state.invoices, actor?.id, strict, actor?.companyId]
   );
 
@@ -3663,7 +3665,7 @@ export function SupplierReports() {
   }, [filteredInvoices]);
 
   const requestChartBars = useMemo(() => {
-    const bounds = periodBounds || getPeriodBounds('30d');
+    const bounds = periodBounds || periodWindow('30d');
     const start = bounds.start;
     const end = bounds.end;
     const days = Math.max(1, Math.min(90, Math.ceil((end - start) / 86400000)));
@@ -3674,7 +3676,7 @@ export function SupplierReports() {
     });
     filteredRequests.forEach((req) => {
       const iso = req?.createdAt || req?.submittedAt || req?.updatedAt || req?.date;
-      const t = new Date(iso).getTime();
+      const t = new Date(iso ?? NaN).getTime(); // missing date → Invalid Date, as before
       if (!Number.isFinite(t)) return;
       const idx = Math.floor((t - start) / 86400000);
       if (idx >= 0 && idx < buckets.length) buckets[idx].amount += 1;
@@ -3976,8 +3978,8 @@ export function SupplierReports() {
                   const deadline = inv.paymentDeadline || inv.dueDate || '';
                   const hasDue = Boolean(deadline);
                   const dueMs = hasDue ? new Date(deadline).getTime() : null;
-                  const isOverdue = hasDue && dueMs < Date.now();
-                  const isSoon = hasDue && !isOverdue && Math.ceil((dueMs - Date.now()) / 86400000) <= 7;
+                  const isOverdue = dueMs != null && dueMs < Date.now();
+                  const isSoon = dueMs != null && !isOverdue && Math.ceil((dueMs - Date.now()) / 86400000) <= 7;
                   const isPaid = ['paid', 'closed', 'creditAndPaid'].includes(inv.status);
                   return (
                     <tr key={inv.id} style={{ borderBottom: '1px solid var(--ec-border)', background: isOverdue ? 'rgba(220,38,38,0.04)' : isSoon ? 'rgba(234,179,8,0.04)' : '' }}>
@@ -4009,21 +4011,21 @@ export function SupplierReports() {
   );
 }
 
-export function SupplierHistory({ showEdit }) {
+export function SupplierHistory({ showEdit }: { showEdit?: boolean }) {
   const { t } = useI18n();
   const { state, supplierUsesApi } = usePortalData();
   const { user } = useAuth();
   const navigate = useNavigate();
   const actor = useSupplierActor(state, user);
   const strict = supplierUsesApi;
-  const searchRef = useRef(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const [refreshTick, setRefreshTick] = useState(0);
   const [histQ, setHistQ] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [filterOpen, setFilterOpen] = useState(false);
   const [page, setPage] = useState(1);
-  const [histDocPreview, setHistDocPreview] = useState(null);
+  const [histDocPreview, setHistDocPreview] = useState<DocPreview | null>(null);
   const pageSize = 6;
 
   const catalog = supplierCatalogList(state, actor?.id, strict, actor?.companyId);
@@ -4031,7 +4033,9 @@ export function SupplierHistory({ showEdit }) {
 
   const fulfilledMaterials = useMemo(() => {
     const reqs = supplierRequisitions(state, actor?.id, strict, actor?.companyId).filter((r) => r.status === 'closed');
-    return [...reqs].sort((a, b) => new Date(b.updatedAt || b.requestedAt) - new Date(a.updatedAt || a.requestedAt));
+    return [...reqs].sort(
+      (a, b) => new Date(b.updatedAt || b.requestedAt).getTime() - new Date(a.updatedAt || a.requestedAt).getTime()
+    );
   }, [state.requisitions, actor?.id, strict]);
 
   const myInvoices = useMemo(() => supplierInvoices(state, actor?.id, strict, actor?.companyId), [state.invoices, actor?.id, actor?.companyId, strict]);
@@ -4079,20 +4083,6 @@ export function SupplierHistory({ showEdit }) {
     if (revenueEstimate === 0) return 0;
     return Math.min(25, Math.max(3, Math.round(revenueEstimate % 17) + 2));
   }, [revenueEstimate]);
-
-  const trendingProduct = useMemo(() => {
-    if (state.masterStock?.length) {
-      const item = state.masterStock.find((m) => m.category === 'Equipment' || m.category === 'Lab' || m.category === 'Pharmaceutical') || state.masterStock[0];
-      return item?.name || 'Surgical Gloves';
-    }
-    if (catalog.length) return catalog[0].name;
-    return 'Surgical Gloves';
-  }, [state.masterStock, catalog]);
-
-  const trendingDemandIncrease = useMemo(() => {
-    if (catalog.length === 0) return 22;
-    return Math.min(45, Math.max(15, ((catalog.length * 6) % 30) + 12));
-  }, [catalog.length]);
 
   const filtered = useMemo(() => {
     const qq = histQ.trim().toLowerCase();
@@ -4310,11 +4300,6 @@ export function SupplierHistory({ showEdit }) {
                   0,
                   Math.min(100, Math.round((Number(listing.quantity || 0) / Math.max(1, Number(listing.maxThreshold || 100))) * 100))
                 );
-                const initials = listing.name
-                  .split(/\s+/)
-                  .slice(0, 2)
-                  .map((part) => part[0]?.toUpperCase() || '')
-                  .join('');
                 return (
                   <div key={listing.id} className={ui.supplierLedgerRow}>
                     <div className={ui.inventoryItemCell}>
@@ -4652,7 +4637,7 @@ export function SupplierMessages() {
                         await markNotificationRead(entry.id);
                         showFlash(t('app.supplier.toastNotifMarkedRead'), 'ok');
                       } catch (e) {
-                        showFlash(e.message || t('app.supplier.toastNotifMarkReadError'), 'error');
+                        showFlash((e instanceof Error && e.message) || t('app.supplier.toastNotifMarkReadError'), 'error');
                       }
                     }}>
                       Mark as read

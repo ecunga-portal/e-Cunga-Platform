@@ -1,11 +1,54 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { apiFetch } from '../../api/client.ts';
+import { ApiError, apiFetch } from '../../api/client.ts';
 import { usePortalData } from '../../context/PortalStateContext.tsx';
 import { useI18n } from '../../i18n/I18nContext.tsx';
 import { SearchIcon } from '../../components/Icons.tsx';
 import { InventoryFilterSelect } from '../../components/InventoryFilterSelect.tsx';
 import ui from './DashboardUi.module.css';
+
+/** A product row in a supplier's catalog (raw SupplierCatalogItem document). */
+interface DirectoryCatalogItem {
+  id?: string;
+  _id?: string;
+  name: string;
+  description?: string;
+  unit?: string;
+  price?: number;
+}
+
+/** Mirrors the marketplace supplier rows of `/api/supplier-directory` (list and detail). */
+interface MarketplaceSupplier {
+  id: string;
+  companyName: string;
+  name?: string;
+  industry: string;
+  location: string;
+  contactPerson: string;
+  contactEmail: string;
+  contactPhone: string;
+  catalogSize?: number;
+  linked: boolean;
+  lowestPrice?: number;
+  catalog?: DirectoryCatalogItem[];
+}
+
+interface SupplierDirectoryResponse {
+  suppliers?: MarketplaceSupplier[];
+  buyerIndustry?: string;
+  buyerIndustryLocked?: boolean;
+}
+
+interface ConnectFlow {
+  supplier: { id: string; companyName: string };
+  status: 'confirm' | 'loading' | 'success' | 'error';
+  errorMessage?: string;
+}
+
+/** API error text first, then the thrown message, then the fallback. */
+function errorText(err: unknown, fallback: string): string {
+  return (err instanceof ApiError && err.body?.error) || (err instanceof Error && err.message) || fallback;
+}
 
 function IconUserPlus() {
   return (
@@ -31,7 +74,13 @@ function IconCheck() {
   );
 }
 
-function MarketplaceConnectButton({ supplier, onConnect, canConnect = true }) {
+interface MarketplaceConnectButtonProps {
+  supplier: MarketplaceSupplier;
+  onConnect: (supplier: MarketplaceSupplier) => void;
+  canConnect?: boolean;
+}
+
+function MarketplaceConnectButton({ supplier, onConnect, canConnect = true }: MarketplaceConnectButtonProps) {
   const { t } = useI18n();
   if (supplier.linked) {
     return (
@@ -61,7 +110,14 @@ function MarketplaceConnectButton({ supplier, onConnect, canConnect = true }) {
   );
 }
 
-function SupplierCard({ supplier, onConnectSupplier, onOpenCatalog, canConnect }) {
+interface SupplierCardProps {
+  supplier: MarketplaceSupplier;
+  onConnectSupplier: (supplier: MarketplaceSupplier) => void;
+  onOpenCatalog: (supplierId: string) => void;
+  canConnect: boolean;
+}
+
+function SupplierCard({ supplier, onConnectSupplier, onOpenCatalog, canConnect }: SupplierCardProps) {
   return (
     <article className={ui.supplierFeaturedCard}>
       <div className={ui.supplierFeaturedHead}>
@@ -69,7 +125,7 @@ function SupplierCard({ supplier, onConnectSupplier, onOpenCatalog, canConnect }
           <h3 className={ui.supplierFeaturedName}>{supplier.companyName}</h3>
           <p className={ui.supplierFeaturedMeta}>
             {supplier.industry}
-            {Number.isFinite(supplier.lowestPrice) && supplier.lowestPrice !== Number.POSITIVE_INFINITY
+            {typeof supplier.lowestPrice === 'number' && Number.isFinite(supplier.lowestPrice) && supplier.lowestPrice !== Number.POSITIVE_INFINITY
               ? ` · From ${supplier.lowestPrice.toLocaleString()} RWF (visible catalog)`
               : null}
           </p>
@@ -132,7 +188,7 @@ export default function SupplierDirectoryPage() {
   const { role } = useParams();
   const { portalUsesLive, refreshPortalState, state } = usePortalData();
   const canConnect = role === 'supervisor' || role === 'admin';
-  const [suppliers, setSuppliers] = useState([]);
+  const [suppliers, setSuppliers] = useState<MarketplaceSupplier[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedIndustry, setSelectedIndustry] = useState('All');
@@ -140,9 +196,9 @@ export default function SupplierDirectoryPage() {
   const [buyerIndustry, setBuyerIndustry] = useState('');
   const [buyerIndustryLocked, setBuyerIndustryLocked] = useState(false);
   const [loadError, setLoadError] = useState('');
-  const [selectedSupplier, setSelectedSupplier] = useState(null);
+  const [selectedSupplier, setSelectedSupplier] = useState<MarketplaceSupplier | null>(null);
   const [showDetails, setShowDetails] = useState(false);
-  const [connectFlow, setConnectFlow] = useState(null);
+  const [connectFlow, setConnectFlow] = useState<ConnectFlow | null>(null);
   const [debouncedSearch, setDebouncedSearch] = useState('');
 
   const industries = useMemo(() => {
@@ -168,7 +224,7 @@ export default function SupplierDirectoryPage() {
 
   const rankedSuppliers = useMemo(() => {
     // Optimize: only calculate lowest price for sorting, use cached values if available
-    function lowestCatalogPrice(supplier) {
+    function lowestCatalogPrice(supplier: MarketplaceSupplier): number {
       // If API already provided lowestPrice, use it
       if (supplier.lowestPrice !== undefined) return supplier.lowestPrice;
       const prices = (supplier.catalog || [])
@@ -191,7 +247,7 @@ export default function SupplierDirectoryPage() {
     return rankedSuppliers.filter((s) => s.id !== bestSupplier.id);
   }, [rankedSuppliers, bestSupplier]);
 
-  const openConnectFlow = useCallback((supplier) => {
+  const openConnectFlow = useCallback((supplier: MarketplaceSupplier) => {
     if (supplier.linked) return;
     setConnectFlow({
       supplier: { id: supplier.id, companyName: supplier.companyName || supplier.name || 'Supplier' },
@@ -218,14 +274,14 @@ export default function SupplierDirectoryPage() {
       }
       if (selectedLocation && selectedLocation !== 'All') params.append('location', selectedLocation);
 
-      const response = await apiFetch(`/supplier-directory${params.toString() ? `?${params.toString()}` : ''}`);
+      const response = await apiFetch<SupplierDirectoryResponse>(`/supplier-directory${params.toString() ? `?${params.toString()}` : ''}`);
       setSuppliers(response.suppliers || []);
       setBuyerIndustry(response.buyerIndustry || '');
       setBuyerIndustryLocked(Boolean(response.buyerIndustryLocked));
     } catch (error) {
       console.error('Failed to load suppliers:', error);
       setSuppliers([]);
-      setLoadError(error?.body?.error || error?.message || t('app.supervisor.marketplaceLoadError'));
+      setLoadError(errorText(error, t('app.supervisor.marketplaceLoadError')));
     } finally {
       setLoading(false);
     }
@@ -240,7 +296,7 @@ export default function SupplierDirectoryPage() {
   }, [searchTerm]);
 
   const confirmConnect = useCallback(() => {
-    setConnectFlow((f) => {
+    setConnectFlow((f): ConnectFlow | null => {
       if (!f?.supplier || f.status !== 'confirm') return f;
       const { supplier } = f;
       (async () => {
@@ -256,8 +312,7 @@ export default function SupplierDirectoryPage() {
           );
         } catch (error) {
           console.error('Failed to connect with supplier:', error);
-          const message =
-            error?.body?.error || error?.message || 'Failed to connect with supplier. Please try again.';
+          const message = errorText(error, 'Failed to connect with supplier. Please try again.');
           setConnectFlow((cur) =>
             cur?.supplier?.id === supplier.id ? { supplier, status: 'error', errorMessage: message } : cur
           );
@@ -271,9 +326,9 @@ export default function SupplierDirectoryPage() {
     loadSuppliers();
   }, [loadSuppliers]);
 
-  async function loadSupplierDetails(supplierId) {
+  async function loadSupplierDetails(supplierId: string) {
     try {
-      const response = await apiFetch(`/supplier-directory/${supplierId}`);
+      const response = await apiFetch<{ supplier: MarketplaceSupplier }>(`/supplier-directory/${supplierId}`);
       setSelectedSupplier(response.supplier);
       setShowDetails(true);
     } catch (error) {
@@ -352,7 +407,7 @@ export default function SupplierDirectoryPage() {
                     <h3 className={ui.supplierFeaturedName}>{bestSupplier.companyName}</h3>
                     <p className={ui.supplierFeaturedMeta}>
                       {bestSupplier.industry}
-                      {Number.isFinite(bestSupplier.lowestPrice) && bestSupplier.lowestPrice !== Number.POSITIVE_INFINITY
+                      {typeof bestSupplier.lowestPrice === 'number' && Number.isFinite(bestSupplier.lowestPrice) && bestSupplier.lowestPrice !== Number.POSITIVE_INFINITY
                         ? ` · From ${bestSupplier.lowestPrice.toLocaleString()} RWF (visible catalog)`
                         : null}
                     </p>

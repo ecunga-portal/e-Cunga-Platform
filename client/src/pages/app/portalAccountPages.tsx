@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useMatch, useParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { useFlash } from '../../context/FlashContext.tsx';
-import { useI18n } from '../../i18n/I18nContext.tsx';
-import { notificationsForRole, usePortalData } from '../../context/PortalStateContext.tsx';
+import { useI18n, type Translate } from '../../i18n/I18nContext.tsx';
+import { notificationsForRole, usePortalData, type PortalWorkspaceState } from '../../context/PortalStateContext.tsx';
 import { ROLE_LABELS } from '../../constants/rbac.ts';
-import { apiUploadMedia } from '../../api/client.ts';
+import { ApiError, apiUploadMedia } from '../../api/client.ts';
+import type { SessionUser } from '../../types/user.ts';
 import { PageIntro, formatDateTime } from './roleUi.tsx';
 import { cleanRemoteLogoUrl, resolveWorkspaceAvatarUrl } from '../../utils/workspaceBranding.ts';
 import { InventoryFilterSelect } from '../../components/InventoryFilterSelect.tsx';
@@ -23,7 +24,17 @@ const TIMEZONE_OPTIONS = [
   { value: 'UTC', label: 'UTC' },
 ];
 
-function severityLabel(sev, t) {
+/** `error` from an API error body, if any. */
+function apiErrorField(err: unknown): string | undefined {
+  return err instanceof ApiError ? err.body?.error : undefined;
+}
+
+/** API error text, else the thrown Error's message. */
+function errorText(err: unknown): string | undefined {
+  return apiErrorField(err) || (err instanceof Error ? err.message : undefined);
+}
+
+function severityLabel(sev: unknown, t: Translate) {
   const s = String(sev || '').toLowerCase();
   if (s === 'ok') return t('accountPages.severityOk');
   if (s === 'warn') return t('accountPages.severityWarn');
@@ -31,7 +42,7 @@ function severityLabel(sev, t) {
   return t('accountPages.severityNeutral');
 }
 
-function severityBadgeClass(sev) {
+function severityBadgeClass(sev: unknown) {
   const s = String(sev || '').toLowerCase();
   if (s === 'ok') return ui.badgeOk;
   if (s === 'warn') return ui.badgeWarn;
@@ -39,7 +50,13 @@ function severityBadgeClass(sev) {
   return ui.badgeNeutral;
 }
 
-export function Toggle({ checked, onChange, disabled }) {
+interface ToggleProps {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  disabled?: boolean;
+}
+
+export function Toggle({ checked, onChange, disabled }: ToggleProps) {
   return (
     <button
       type="button"
@@ -79,8 +96,8 @@ export function PortalPasswordChangeForm() {
   // Status
   const [saving, setSaving] = useState(false);
   const [sendingOtp, setSendingOtp] = useState(false);
-  const [pwMsg, setPwMsg] = useState(null);
-  const [pwErr, setPwErr] = useState(null);
+  const [pwMsg, setPwMsg] = useState<string | null>(null);
+  const [pwErr, setPwErr] = useState<string | null>(null);
 
   // Countdown ticker
   useEffect(() => {
@@ -95,7 +112,7 @@ export function PortalPasswordChangeForm() {
   }, [user?.email]);
 
   // Step 1: validate form fields and send OTP
-  const handleRequestOtp = useCallback(async (e) => {
+  const handleRequestOtp = useCallback(async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setPwErr(null);
     setPwMsg(null);
@@ -114,7 +131,7 @@ export function PortalPasswordChangeForm() {
       setOtpTimer(90); // 90-second resend cooldown
       showFlash('Verification code sent — check your email.', 'ok');
     } catch (err) {
-      const msg = err?.body?.error || err?.message || 'Could not send verification code.';
+      const msg = errorText(err) || 'Could not send verification code.';
       setPwErr(msg);
       showFlash(msg, 'error');
     } finally {
@@ -123,7 +140,7 @@ export function PortalPasswordChangeForm() {
   }, [currentPw, nextPw, confirmPw, requestPasswordOtp, maskedEmail, t, showFlash]);
 
   // Step 2: submit with OTP
-  const handleSubmitWithOtp = useCallback(async (e) => {
+  const handleSubmitWithOtp = useCallback(async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setPwErr(null);
     if (otp.length !== 6) { setPwErr('Enter the 6-digit code sent to your email.'); return; }
@@ -141,7 +158,7 @@ export function PortalPasswordChangeForm() {
       setOtp(''); setOtpHint(''); setOtpTimer(0);
       setShowCurrentPw(false); setShowNewPw(false); setShowConfirmPw(false);
     } catch (err) {
-      const msg = err?.body?.error || err?.message || t('accountPages.passwordChangeError');
+      const msg = errorText(err) || t('accountPages.passwordChangeError');
       setPwErr(msg);
       showFlash(msg, 'error');
     } finally {
@@ -159,7 +176,7 @@ export function PortalPasswordChangeForm() {
       setOtpTimer(90);
       showFlash('New verification code sent.', 'ok');
     } catch (err) {
-      showFlash(err?.body?.error || 'Could not resend code.', 'error');
+      showFlash(apiErrorField(err) || 'Could not resend code.', 'error');
     } finally {
       setSendingOtp(false);
     }
@@ -307,8 +324,8 @@ export function PortalNotificationPrefsCard() {
   const [product, setProduct] = useState(false);
   const [workflow, setWorkflow] = useState(true);
   const [prefsSaving, setPrefsSaving] = useState(false);
-  const [prefsMsg, setPrefsMsg] = useState(null);
-  const [prefsErr, setPrefsErr] = useState(null);
+  const [prefsMsg, setPrefsMsg] = useState<string | null>(null);
+  const [prefsErr, setPrefsErr] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -335,7 +352,7 @@ export function PortalNotificationPrefsCard() {
       setPrefsMsg(okMsg);
       showFlash(okMsg, 'ok');
     } catch (err) {
-      const errMsg = err?.body?.error || err?.message || t('accountPages.prefsSaveError');
+      const errMsg = errorText(err) || t('accountPages.prefsSaveError');
       setPrefsErr(errMsg);
       showFlash(errMsg, 'error');
     } finally {
@@ -398,7 +415,7 @@ export function PortalNotificationPrefsCard() {
   );
 }
 
-function usePortalActor(state, user) {
+function usePortalActor(state: PortalWorkspaceState, user: SessionUser | null) {
   return useMemo(
     () => state.users?.find((entry) => entry.email === user?.email) ?? null,
     [state.users, user?.email]
@@ -449,7 +466,7 @@ export function PortalStaffSettings() {
       await refreshPortalState();
       showFlash(t('accountPages.profileSaved'), 'ok');
     } catch (e) {
-      showFlash(e?.body?.error || e?.message || t('accountPages.profileSaveError'), 'error');
+      showFlash(errorText(e) || t('accountPages.profileSaveError'), 'error');
     } finally {
       setSavingProfile(false);
     }
@@ -645,8 +662,8 @@ export function PortalMyProfile() {
   const [profilePhotoBroken, setProfilePhotoBroken] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
-  const [message, setMessage] = useState(null);
-  const [error, setError] = useState(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -666,7 +683,7 @@ export function PortalMyProfile() {
   /** Personal photo only here; org logo still wins in AppShell (see profilePhotoOrgTakesPriority). */
   const profileAvatarDisplayUrl = useMemo(() => cleanRemoteLogoUrl(logoUrl), [logoUrl]);
 
-  async function handleLogoUpload(file) {
+  async function handleLogoUpload(file: File | undefined) {
     if (!file) return;
     setUploadingLogo(true);
     showFlash(t('accountPages.profilePhotoUploading'), 'loading');
@@ -677,7 +694,7 @@ export function PortalMyProfile() {
       setLogoUrl(url);
       showFlash(t('accountPages.profilePhotoUploaded'), 'ok');
     } catch (e) {
-      const errMsg = e?.message ? `${t('accountPages.profilePhotoError')} ${e.message}` : t('accountPages.profilePhotoError');
+      const errMsg = e instanceof Error && e.message ? `${t('accountPages.profilePhotoError')} ${e.message}` : t('accountPages.profilePhotoError');
       showFlash(errMsg, 'error');
     } finally {
       setUploadingLogo(false);
@@ -687,7 +704,7 @@ export function PortalMyProfile() {
   const memberSince = user?.createdAt ? formatDateTime(user.createdAt) : '—';
 
   const onSubmit = useCallback(
-    async (e) => {
+    async (e: FormEvent<HTMLFormElement>) => {
       e.preventDefault();
       setError(null);
       setMessage(null);
@@ -708,7 +725,7 @@ export function PortalMyProfile() {
         setMessage(okMsg);
         showFlash(okMsg, 'ok');
       } catch (err) {
-        const errMsg = err?.body?.error || err?.message || t('accountPages.profileSaveError');
+        const errMsg = errorText(err) || t('accountPages.profileSaveError');
         setError(errMsg);
         showFlash(errMsg, 'error');
       } finally {
@@ -750,7 +767,7 @@ export function PortalMyProfile() {
             <input
               type="file"
               accept="image/*"
-              onChange={(e) => handleLogoUpload(e.target.files[0])}
+              onChange={(e) => handleLogoUpload(e.target.files?.[0])}
               disabled={uploadingLogo}
               style={{ fontSize: '0.8rem', marginTop: '0.4rem' }}
             />
@@ -773,7 +790,7 @@ export function PortalMyProfile() {
               <span>{t('accountPages.roleLabel')}</span>
               <input
                 className={ui.adminSettingsInput}
-                value={ROLE_LABELS[user?.role] || user?.role || ''}
+                value={(user && ROLE_LABELS[user.role]) || user?.role || ''}
                 readOnly
                 disabled
               />
@@ -973,14 +990,14 @@ export function PortalAccountSettings() {
 }
 
 export function PortalNotificationsCenter() {
-  const { role } = useParams();
+  const { role = '' } = useParams();
   const { state, markNotificationRead, deleteNotification } = usePortalData();
   const { user } = useAuth();
   const { t } = useI18n();
   const { showFlash } = useFlash();
 
   const list = [...notificationsForRole(state, role, user?.id)].sort(
-    (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
+    (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
   );
 
   return (

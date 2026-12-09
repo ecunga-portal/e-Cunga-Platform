@@ -1,3 +1,4 @@
+import type { Dispatch, ReactNode, SetStateAction } from 'react';
 import { Navigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { allowedSegmentForRole } from '../../constants/rbac.ts';
@@ -39,7 +40,6 @@ import {
   SupplierDelivery,
   SupplierHistory,
   SupplierReports,
-  SupplierProductEdit,
   SupplierPayments,
   SupplierMessages,
   SupplierSettings,
@@ -61,10 +61,15 @@ import { AdminNewsCampaigns } from './AdminNewsCampaignsPage.tsx';
 import { AdminTrustedPartners } from './AdminTrustedPartnersPage.tsx';
 import { PortalMyProfile, PortalAccountSettings, PortalNotificationsCenter, PortalStaffSettings } from './portalAccountPages.tsx';
 
+/** Outlet context provided by AppShell. */
+interface ShellOutletContext {
+  setRailSlot?: Dispatch<SetStateAction<ReactNode>>;
+}
+
 export default function RoleDashboard() {
-  const { role, segment } = useParams();
+  const { role = '', segment = '' } = useParams();
   const { user } = useAuth();
-  const { setRailSlot } = useOutletContext() || {};
+  const { setRailSlot } = useOutletContext<ShellOutletContext | undefined>() || {};
 
   if (role === 'clerk' && segment === 'requests') {
     return <Navigate to="/app/clerk/materials" replace />;

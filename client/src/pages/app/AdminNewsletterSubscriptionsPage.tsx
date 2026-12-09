@@ -1,22 +1,46 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { apiFetch } from '../../api/client.ts';
-import { useI18n } from '../../i18n/I18nContext.tsx';
 import { useFlash } from '../../context/FlashContext.tsx';
 import { usePagedList } from '../../hooks/usePagedList.ts';
 import ListPageControls from '../../components/ListPageControls.tsx';
 import { ConfirmModal } from '../../components/ConfirmModal.tsx';
 import ui from './DashboardUi.module.css';
 
+/** Mirrors the NewsletterSubscription document returned by the admin API. */
+interface NewsletterSubscription {
+  _id: string;
+  email: string;
+  status: 'active' | 'unsubscribed';
+  subscribedAt: string;
+  unsubscribedAt?: string;
+  source?: string;
+  createdAt: string;
+}
+
+interface SubscriptionStats {
+  active: number;
+  unsubscribed: number;
+  total: number;
+}
+
+interface SubscriptionsResponse {
+  subscriptions?: NewsletterSubscription[];
+  stats?: SubscriptionStats;
+}
+
+function errorText(err: unknown, fallback: string): string {
+  return (err instanceof Error && err.message) || fallback;
+}
+
 export function AdminNewsletterSubscriptions() {
-  const { t } = useI18n();
   const { flash, FlashBanner } = useFlash();
-  const [subscriptions, setSubscriptions] = useState([]);
-  const [stats, setStats] = useState({ active: 0, unsubscribed: 0, total: 0 });
+  const [subscriptions, setSubscriptions] = useState<NewsletterSubscription[]>([]);
+  const [stats, setStats] = useState<SubscriptionStats>({ active: 0, unsubscribed: 0, total: 0 });
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
-  const [deletingSubscription, setDeletingSubscription] = useState(null);
+  const [deletingSubscription, setDeletingSubscription] = useState<NewsletterSubscription | null>(null);
   const [deletingBusy, setDeletingBusy] = useState(false);
   const [exporting, setExporting] = useState(false);
 
@@ -27,23 +51,23 @@ export function AdminNewsletterSubscriptions() {
   async function loadSubscriptions() {
     try {
       setLoading(true);
-      const data = await apiFetch('/admin/newsletter-subscriptions?limit=100');
+      const data = await apiFetch<SubscriptionsResponse>('/admin/newsletter-subscriptions?limit=100');
       setSubscriptions(data.subscriptions || []);
       setStats(data.stats || { active: 0, unsubscribed: 0, total: 0 });
     } catch (err) {
-      flash(err?.message || 'Could not load newsletter subscriptions.', 'error');
+      flash(errorText(err, 'Could not load newsletter subscriptions.'), 'error');
     } finally {
       setLoading(false);
     }
   }
 
-  async function handleDelete(subscription) {
+  async function handleDelete(subscription: NewsletterSubscription | null) {
     try {
-      await apiFetch(`/admin/newsletter-subscriptions/${subscription._id}`, { method: 'DELETE' });
+      await apiFetch(`/admin/newsletter-subscriptions/${subscription?._id}`, { method: 'DELETE' });
       flash('Newsletter subscription deleted successfully.', 'ok');
       loadSubscriptions();
     } catch (err) {
-      flash(err?.message || 'Could not delete subscription.', 'error');
+      flash(errorText(err, 'Could not delete subscription.'), 'error');
     }
   }
 
@@ -62,7 +86,7 @@ export function AdminNewsletterSubscriptions() {
       
       flash('Export started! Your download should begin shortly.', 'ok');
     } catch (err) {
-      flash(err?.message || 'Could not export subscriptions.', 'error');
+      flash(errorText(err, 'Could not export subscriptions.'), 'error');
     } finally {
       setExporting(false);
     }

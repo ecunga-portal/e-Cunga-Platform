@@ -1,13 +1,12 @@
 import { ConfirmModal } from '../../components/ConfirmModal.tsx';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { jsPDF } from 'jspdf';
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import ListPageControls from '../../components/ListPageControls.tsx';
 import { usePagedList } from '../../hooks/usePagedList.ts';
 import { useShellSearchQuery } from '../../hooks/useShellSearchQuery.ts';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { useI18n } from '../../i18n/I18nContext.tsx';
-import { notificationsForRole, usePortalData } from '../../context/PortalStateContext.tsx';
+import { notificationsForRole, usePortalData, type PortalWorkspaceState } from '../../context/PortalStateContext.tsx';
 import { getAdminDateBounds, isoInBounds } from '../../utils/reportFilters.ts';
 import { conicGradientFromSlices, REPORT_SLICE_COLORS } from '../../utils/reportCharts.ts';
 import { downloadAoAAsXlsx, buildExcelHeader } from '../../utils/downloadXlsx.ts';
@@ -16,21 +15,89 @@ import { InventoryFilterSelect } from '../../components/InventoryFilterSelect.ts
 import ui from './DashboardUi.module.css';
 import PortalMessagingHub from './messaging/PortalMessagingHub.tsx';
 import { apiUploadMedia, apiFetch } from '../../api/client.ts';
-import { ClearFiltersIconButton, PageIntro, StatusBadge, formatDate, formatMoney, workflowLabel } from './roleUi.tsx';
+import { ClearFiltersIconButton, PageIntro, formatDate, formatMoney, workflowLabel } from './roleUi.tsx';
 import { useFlash } from '../../context/FlashContext.tsx';
 import { describeActivityEntry } from '../../utils/activityLabels.ts';
 import { countTeamSeats, planSeatLimit } from '../../utils/teamSeats.ts';
+import type { ActivityEntry, PortalUser, Requisition, StockItem } from '../../types/portal.ts';
+import type { SessionUser } from '../../types/user.ts';
+
+/** Any record that carries ISO timestamps (activity, consumptions, stock rows). */
+interface TimedRecord {
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+/** Activity rows may still carry the legacy `userId` / `_id` fields. */
+type LegacyActivityEntry = ActivityEntry & { userId?: string; _id?: string };
+
+/** Users invited before `createdAt` existed only carry `invitedAt`. */
+type LegacyPortalUser = PortalUser & { invitedAt?: string };
+
+/** Requisitions from older payloads may carry `createdAt` instead of `requestedAt`. */
+type LegacyRequisition = Requisition & { createdAt?: string };
+
+/** One line of a `stock.fulfilled_from_requisition` activity entry. */
+interface FulfilledLine {
+  itemId?: string;
+  stockId?: string;
+  id?: string;
+  added?: number;
+  quantity?: number;
+}
+
+/** Fields the invite form hands to `inviteWorkspaceUser`. */
+export interface InviteFormPayload {
+  email: string;
+  fullName: string;
+  role: string;
+  jobTitle: string;
+  phone: string;
+  location: string;
+  department: string;
+  companyName: string;
+  logoUrl: string;
+  permissions: string[];
+}
+
+/** Patch produced by {@link AdminUserEditModal}; a type alias so it fits the context's JSON patch. */
+export type WorkspaceUserPatch = {
+  fullName: string;
+  role: string;
+  location: string;
+  phone: string;
+  department: string;
+  permissions: string[];
+  team?: string;
+  jobTitle?: string;
+};
+
+/** The user fields {@link AdminUserEditModal} reads. */
+export type EditableWorkspaceUser = Partial<
+  Pick<PortalUser, 'fullName' | 'email' | 'role' | 'team' | 'jobTitle' | 'phone' | 'location' | 'department' | 'permissions'>
+>;
+
+/** Optional fields of the invite / toggle-active responses this page reads. */
+const INVITE_PLANS = ['essential', 'professional', 'enterprise'] as const;
+
+function eventTimeMs(entry: TimedRecord): number {
+  return new Date(entry.createdAt || entry.updatedAt || Date.now()).getTime();
+}
+
+function progressStyle(percent: number): CSSProperties & { '--admin-progress': string } {
+  return { '--admin-progress': `${percent}%` };
+}
 
 const ADMIN_REPORT_REGIONS = ['Gasabo', 'Kicukiro', 'HQ Kigali'];
 
-function startOfDayMs(d) {
+function startOfDayMs(d: number | Date): number {
   const x = new Date(d);
   x.setHours(0, 0, 0, 0);
   return x.getTime();
 }
 
 /** First day (00:00 local) of an N-day window ending today. */
-function adminEngagementWindowStart(dayCount) {
+function adminEngagementWindowStart(dayCount: number): number {
   const endDay = startOfDayMs(new Date());
   const start = new Date(endDay);
   start.setDate(start.getDate() - (dayCount - 1));
@@ -45,9 +112,9 @@ const RBAC_MATRIX = [
   { area: 'Users / settings', clerk: '—', supervisor: '—', accountant: '—', supplier: '—', admin: 'Full' },
 ];
 
-function RbacOpenWorkflowsList({ requisitions }) {
+function RbacOpenWorkflowsList({ requisitions }: { requisitions: Requisition[] }) {
   const sorted = useMemo(
-    () => [...requisitions].sort((a, b) => new Date(b.requestedAt || 0) - new Date(a.requestedAt || 0)),
+    () => [...requisitions].sort((a, b) => new Date(b.requestedAt || 0).getTime() - new Date(a.requestedAt || 0).getTime()),
     [requisitions]
   );
   const pager = usePagedList(sorted, { resetKey: requisitions.length });
@@ -81,14 +148,14 @@ function RbacOpenWorkflowsList({ requisitions }) {
   );
 }
 
-function useAdminActor(state, user) {
+function useAdminActor(state: PortalWorkspaceState, user: SessionUser | null): PortalUser | undefined {
   return useMemo(
     () => state.users.find((entry) => entry.email === user?.email) || state.users.find((entry) => entry.role === 'admin'),
     [state.users, user?.email]
   );
 }
 
-function matchesReqWorkflowStatus(req, key) {
+function matchesReqWorkflowStatus(req: Requisition, key: string): boolean {
   if (key === 'all') return true;
   const s = req.status;
   if (key === 'submitted') return s === 'submitted';
@@ -100,7 +167,7 @@ function matchesReqWorkflowStatus(req, key) {
   return true;
 }
 
-function AdminIcon({ kind }) {
+function AdminIcon({ kind }: { kind: string }) {
   const common = { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': true };
   if (kind === 'users') {
     return (
@@ -131,21 +198,20 @@ export function AdminDashboard() {
   const { state, deleteStockItem } = usePortalData();
   const { user } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
   const { flash, FlashBanner } = useFlash();
   useAdminActor(state, user);
   const totalUsers = state.users.length;
   const [pendingApprovals, setPendingApprovals] = useState(0);
   const [categoryFilter, setCategoryFilter] = useState('all');
-  const [selectedDetailItem, setSelectedDetailItem] = useState(null);
-  const [deletingItem, setDeletingItem] = useState(null);
-  const [engagementDays, setEngagementDays] = useState('all');
-  const [hoveredBarIdx, setHoveredBarIdx] = useState(null);
+  const [selectedDetailItem, setSelectedDetailItem] = useState<StockItem | null>(null);
+  const [deletingItem, setDeletingItem] = useState<StockItem | null>(null);
+  const [engagementDays, setEngagementDays] = useState<'all' | number>('all');
+  const [hoveredBarIdx, setHoveredBarIdx] = useState<number | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     if (user?.canApproveRegistrations) {
-      apiFetch('/registrations/pending-companies')
+      apiFetch<{ companies?: unknown[] } | null>('/registrations/pending-companies')
         .then((data) => {
           if (!cancelled && data?.companies) {
             setPendingApprovals(data.companies.length);
@@ -158,7 +224,7 @@ export function AdminDashboard() {
     };
   }, [user]);
   const priceByName = useMemo(() => {
-    const m = {};
+    const m: Record<string, number> = {};
     for (const c of state.supplierCatalog || []) {
       m[String(c.name).toLowerCase()] = Number(c.price) || 0;
     }
@@ -172,19 +238,17 @@ export function AdminDashboard() {
       }, 0),
     [state.stockItems, priceByName]
   );
-  const revenue = state.invoices.filter((entry) => ['paid', 'closed'].includes(entry.status)).reduce((sum, entry) => sum + Number(entry.amount || 0), 0);
-
   const requisitionTerminalStatuses = ['paid', 'deliveryNoteAttached', 'closed'];
 
   const requisitionCompletionPct = useMemo(() => {
-    let startMs;
+    let startMs: number;
     if (engagementDays === 'all') {
       const allEvents = [...state.activity, ...state.consumptions, ...state.stockItems];
       if (allEvents.length === 0) {
         startMs = adminEngagementWindowStart(30);
       } else {
         const earliest = allEvents.reduce((acc, c) => {
-          const t = new Date(c.createdAt || c.updatedAt || Date.now()).getTime();
+          const t = eventTimeMs(c);
           return t < acc ? t : acc;
         }, Date.now());
         startMs = startOfDayMs(earliest);
@@ -194,7 +258,7 @@ export function AdminDashboard() {
     }
 
     const now = Date.now();
-    const inWindow = (state.requisitions || []).filter((r) => {
+    const inWindow = (state.requisitions || []).filter((r: LegacyRequisition) => {
       const t = new Date(r.requestedAt || r.createdAt || r.updatedAt || now).getTime();
       if (Number.isNaN(t)) return false;
       return t >= startMs && t <= now;
@@ -204,9 +268,9 @@ export function AdminDashboard() {
     return Math.min(100, Math.round((done / inWindow.length) * 100));
   }, [state.requisitions, engagementDays]);
 
-  const { engagementBarHeights, engagementPeakIdx, engagementDayCount, engagementRawValues, engagementDateLabels, engagementSlotSize, engagementStartMs } = useMemo(() => {
+  const { engagementBarHeights, engagementPeakIdx, engagementDayCount, engagementRawValues, engagementDateLabels } = useMemo(() => {
     let dayCount = engagementDays === 'all' ? 30 : Number(engagementDays);
-    let startMs;
+    let startMs: number;
 
     if (engagementDays === 'all') {
       const allEvents = [...state.activity, ...state.consumptions, ...state.stockItems];
@@ -215,7 +279,7 @@ export function AdminDashboard() {
         dayCount = 30;
       } else {
         const earliest = allEvents.reduce((acc, c) => {
-          const t = new Date(c.createdAt || c.updatedAt || Date.now()).getTime();
+          const t = eventTimeMs(c);
           return t < acc ? t : acc;
         }, Date.now());
         startMs = startOfDayMs(earliest);
@@ -234,7 +298,7 @@ export function AdminDashboard() {
     const activityBuckets = Array(Math.ceil(dayCount / slotSize)).fill(0);
     
     for (const c of state.consumptions || []) {
-      const ts = new Date(c.createdAt || c.updatedAt || Date.now()).getTime();
+      const ts = eventTimeMs(c);
       if (Number.isNaN(ts) || ts < startMs || ts > endMs) continue;
       const idx = Math.floor((ts - startMs) / (86400000 * slotSize));
       if (idx >= 0 && idx < buckets.length) {
@@ -244,13 +308,13 @@ export function AdminDashboard() {
       }
     }
     for (const item of state.stockItems || []) {
-      const ts = new Date(item.createdAt || item.updatedAt || Date.now()).getTime();
+      const ts = eventTimeMs(item);
       if (Number.isNaN(ts) || ts < startMs || ts > endMs) continue;
       const idx = Math.floor((ts - startMs) / (86400000 * slotSize));
       if (idx >= 0 && idx < buckets.length) buckets[idx] += Number(item.quantity || 0);
     }
     for (const a of state.activity || []) {
-      const ts = new Date(a.createdAt || a.updatedAt || Date.now()).getTime();
+      const ts = eventTimeMs(a);
       if (Number.isNaN(ts) || ts < startMs || ts > endMs) continue;
       const idx = Math.floor((ts - startMs) / (86400000 * slotSize));
       if (idx >= 0 && idx < buckets.length) {
@@ -327,10 +391,11 @@ export function AdminDashboard() {
         message={`Delete ${deletingItem?.name}?`}
         confirmText="Delete"
         onConfirm={async () => {
+          if (!deletingItem) return;
           try {
             await deleteStockItem(deletingItem.id);
           } catch (e) {
-            flash(e?.message || 'Unable to delete item.', 'error');
+            flash((e instanceof Error && e.message) || 'Unable to delete item.', 'error');
             throw e;
           }
         }}
@@ -402,7 +467,7 @@ export function AdminDashboard() {
             <label className={ui.visuallyHidden} htmlFor="admin-dash-engagement-range">
               {t('app.admin.dashEngagementRangeLabel')}
             </label>
-            <InventoryFilterSelect
+            <InventoryFilterSelect<'all' | number>
               value={engagementDays}
               onChange={(val) => setEngagementDays(Number(val))}
               options={[
@@ -469,7 +534,7 @@ export function AdminDashboard() {
         <aside className={ui.adminRail}>
           <section className={ui.adminMovementCard}>
             <p className={ui.adminMovementLabel}>{t('app.admin.dashMovementTitle')}</p>
-            <div className={ui.adminMovementRing} style={{ '--admin-progress': `${requisitionCompletionPct}%` }}>
+            <div className={ui.adminMovementRing} style={progressStyle(requisitionCompletionPct)}>
               <span>{requisitionCompletionPct}%</span>
               <small>{t('app.admin.dashMovementRingCaption')}</small>
             </div>
@@ -621,19 +686,18 @@ export function AdminUsers() {
   const { flash, FlashBanner } = useFlash();
   const { state, inviteWorkspaceUser, toggleWorkspaceUserActive, updateWorkspaceUser, deleteWorkspaceUser } = usePortalData();
   const { user } = useAuth();
-  const actor = useAdminActor(state, user);
+  useAdminActor(state, user);
   const location = useLocation();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ email: '', fullName: '', role: 'clerk', jobTitle: '', phone: '', location: '' });
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [showInviteForm, setShowInviteForm] = useState(false);
-  const [editingUser, setEditingUser] = useState(null);
-  const [deletingUser, setDeletingUser] = useState(null);
-  const [workspaceBusyId, setWorkspaceBusyId] = useState(null);
-  const [rolePatchBusyId, setRolePatchBusyId] = useState(null);
-  const [changingRole, setChangingRole] = useState(null);
+  const [editingUser, setEditingUser] = useState<PortalUser | null>(null);
+  const [deletingUser, setDeletingUser] = useState<PortalUser | null>(null);
+  const [workspaceBusyId, setWorkspaceBusyId] = useState<string | null>(null);
+  const [rolePatchBusyId] = useState<string | null>(null);
+  const [changingRole, setChangingRole] = useState<{ user: PortalUser; nextRole: string } | null>(null);
   const shellUserSearch = useShellSearchQuery();
 
   useEffect(() => {
@@ -668,12 +732,16 @@ export function AdminUsers() {
       const matchesStatus = statusFilter === 'all' || (statusFilter === 'active' ? entry.isActive : !entry.isActive);
       return matchesSearch && matchesRole && matchesStatus;
     })
-    .sort((a, b) => new Date(b.createdAt || b.invitedAt || 0) - new Date(a.createdAt || a.invitedAt || 0));
+    .sort(
+      (a: LegacyPortalUser, b: LegacyPortalUser) =>
+        new Date(b.createdAt || b.invitedAt || 0).getTime() - new Date(a.createdAt || a.invitedAt || 0).getTime()
+    );
   const usersPager = usePagedList(rows, { resetKey: `${search}|${shellUserSearch}|${roleFilter}|${statusFilter}` });
 
-  async function invite(inviteForm) {
+  async function invite(inviteForm: InviteFormPayload) {
     try {
-      const data = await inviteWorkspaceUser(inviteForm, actor?.id);
+      // API response: only the optional delivery fields below are read.
+      const data = await inviteWorkspaceUser(inviteForm);
       if (data?.inviteEmailSent && data?.inviteEmailKind === 'otp') {
         flash(t('app.admin.usersInviteSuccessOtp'), 'ok');
       } else if (data?.inviteEmailSent && data?.inviteEmailKind === 'temporary_password') {
@@ -683,7 +751,7 @@ export function AdminUsers() {
       }
       setShowInviteForm(false);
     } catch (err) {
-      flash(err?.message || 'Unable to invite user.', 'error');
+      flash((err instanceof Error && err.message) || 'Unable to invite user.', 'error');
     }
   }
 
@@ -752,12 +820,13 @@ export function AdminUsers() {
         user={editingUser}
         onClose={() => setEditingUser(null)}
         onSave={async (patch) => {
+          if (!editingUser) return;
           try {
-            await updateWorkspaceUser(editingUser.id, patch, actor?.id);
+            await updateWorkspaceUser(editingUser.id, patch);
             setEditingUser(null);
             flash(t('app.supervisor.teamUserUpdated'), 'ok');
           } catch (err) {
-            flash(err?.message || 'Unable to update user.', 'error');
+            flash((err instanceof Error && err.message) || 'Unable to update user.', 'error');
           }
         }}
         isPlatformTenant={state.company?.isPlatformTenant}
@@ -769,12 +838,13 @@ export function AdminUsers() {
         message={`Change role for ${changingRole?.user.fullName} to ${changingRole?.nextRole}?`}
         confirmText="Change Role"
         onConfirm={async () => {
+          if (!changingRole) return;
           try {
             flash(t('app.supervisor.teamUserUpdateProcessing'), 'loading');
-            await updateWorkspaceUser(changingRole.user.id, { role: changingRole.nextRole }, actor?.id);
+            await updateWorkspaceUser(changingRole.user.id, { role: changingRole.nextRole });
             flash(t('app.supervisor.teamUserUpdated'), 'ok');
           } catch (err) {
-            flash(err?.message || 'Unable to update role.', 'error');
+            flash((err instanceof Error && err.message) || 'Unable to update role.', 'error');
             throw err;
           }
         }}
@@ -786,11 +856,12 @@ export function AdminUsers() {
         onClose={() => setDeletingUser(null)}
         onConfirm={async () => {
           const removed = deletingUser;
+          if (!removed) return;
           try {
-            await deleteWorkspaceUser(removed.id, actor?.id);
+            await deleteWorkspaceUser(removed.id);
             flash(t('app.supervisor.teamUserDeleted', { name: removed.fullName || removed.email || 'Member' }), 'ok');
           } catch (err) {
-            flash(err?.message || 'Unable to delete user.', 'error');
+            flash((err instanceof Error && err.message) || 'Unable to delete user.', 'error');
             throw err;
           }
         }}
@@ -854,7 +925,7 @@ export function AdminUsers() {
 
         <div className={ui.adminUsersRows}>
           {rows.length ? (
-            usersPager.pageSlice.map((entry, index) => (
+            usersPager.pageSlice.map((entry) => (
               <article key={entry.id} className={ui.adminUsersRow}>
                 <div className={ui.adminUsersIdentity}>
 
@@ -868,7 +939,7 @@ export function AdminUsers() {
                     <p className={ui.adminUsersEmail}>{entry.email}</p>
                     {entry.permissions && entry.permissions.length > 0 && (
                       <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap', marginTop: '0.35rem' }}>
-                        {entry.permissions.map((p) => {
+                        {entry.permissions.map((p: string) => {
                           const label = p.split(':')[1] || p;
                           return (
                             <span 
@@ -950,7 +1021,8 @@ export function AdminUsers() {
                             }
                             setWorkspaceBusyId(entry.id);
                             try {
-                              const res = await toggleWorkspaceUserActive(entry.id, actor?.id);
+                              // API response: only the optional fields below are read.
+                              const res = await toggleWorkspaceUserActive(entry.id);
                               if (res?.allCompanyUsersDisabled) {
                                 flash(
                                   `Supervisor and all users from ${res.companyName || entry.companyName || 'this company'} have been disabled. Notification email sent to supervisor.`,
@@ -960,7 +1032,7 @@ export function AdminUsers() {
                                 flash(t('app.supervisor.teamAccessUpdated'), 'ok');
                               }
                             } catch (e) {
-                              flash(e?.message || 'Failed to toggle user', 'error');
+                              flash((e instanceof Error && e.message) || 'Failed to toggle user', 'error');
                             } finally {
                               setWorkspaceBusyId(null);
                             }
@@ -1044,7 +1116,7 @@ export function AdminUsers() {
   );
 }
 
-function formatRelativeTime(isoStr) {
+function formatRelativeTime(isoStr: string): string {
   const diff = Date.now() - new Date(isoStr).getTime();
   const mins = Math.floor(diff / 60000);
   if (mins < 1) return 'Just now';
@@ -1055,20 +1127,29 @@ function formatRelativeTime(isoStr) {
   return `${days} day${days === 1 ? '' : 's'} ago`;
 }
 
-function notifyBucket(severity) {
+type NotifyBucket = 'critical' | 'warnings' | 'information';
+
+function notifyBucket(severity: string): NotifyBucket {
   if (severity === 'bad') return 'critical';
   if (severity === 'warn') return 'warnings';
   return 'information';
 }
 
-const NOTIFY_UI = {
+interface NotifyUiMeta {
+  icon: string;
+  primary?: string;
+  secondary?: string;
+  links?: string[];
+}
+
+const NOTIFY_UI: Record<string, NotifyUiMeta> = {
   ntf_admin_001: { icon: 'security', primary: 'Secure Account', secondary: 'Dismiss' },
   ntf_admin_002: { icon: 'clipboard', links: ['Create Purchase Order', 'View History'] },
   ntf_admin_003: { icon: 'truck', links: ['Track Package'] },
   ntf_admin_004: { icon: 'cloud' },
 };
 
-function NotifyGlyph({ kind }) {
+function NotifyGlyph({ kind }: { kind: string }) {
   const c = { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': true };
   if (kind === 'security') {
     return (
@@ -1108,12 +1189,12 @@ export function AdminActivity() {
   const { user } = useAuth();
   const actor = useAdminActor(state, user);
   const [filter, setFilter] = useState('all');
-  const [removedIds, setRemovedIds] = useState(() => new Set());
-  const [readIds, setReadIds] = useState(() => new Set());
+  const [removedIds, setRemovedIds] = useState(() => new Set<string>());
+  const [readIds, setReadIds] = useState(() => new Set<string>());
 
   const source = useMemo(() => {
     const list = notificationsForRole(state, 'admin', user?.id);
-    return [...list].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    return [...list].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }, [state]);
 
   const activeFeed = useMemo(() => source.filter((n) => !removedIds.has(n.id)), [source, removedIds]);
@@ -1151,11 +1232,11 @@ export function AdminActivity() {
     setReadIds(new Set());
   }
 
-  function dismissOne(id) {
+  function dismissOne(id: string) {
     setRemovedIds((prev) => new Set([...prev, id]));
   }
 
-  const filterItems = [
+  const filterItems: { key: string; label: string; countKey: keyof typeof counts; dot?: string }[] = [
     { key: 'all', label: 'All Alerts', countKey: 'all' },
     { key: 'critical', label: 'Critical', countKey: 'critical', dot: 'critical' },
     { key: 'warnings', label: 'Warnings', countKey: 'warnings', dot: 'warn' },
@@ -1398,20 +1479,20 @@ export function AdminSettings() {
     });
   }, [state.company]);
 
-  async function handleLogoUpload(file) {
+  async function handleLogoUpload(file: File | undefined) {
     if (!file) return;
     setUploadingLogo(true);
     try {
       const resp = await apiUploadMedia(file);
       setForm((f) => ({ ...f, logoUrl: resp.secure_url }));
     } catch (e) {
-      flash('Logo upload failed: ' + e.message, 'error');
+      flash('Logo upload failed: ' + (e instanceof Error ? e.message : ''), 'error');
     } finally {
       setUploadingLogo(false);
     }
   }
 
-  async function save(e) {
+  async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setSaving(true);
     try {
@@ -1427,7 +1508,7 @@ export function AdminSettings() {
       });
       flash('Settings saved successfully.', 'ok');
     } catch (err) {
-      flash(err?.message || 'Unable to save settings.', 'error');
+      flash((err instanceof Error && err.message) || 'Unable to save settings.', 'error');
     } finally {
       setSaving(false);
     }
@@ -1513,7 +1594,7 @@ export function AdminSettings() {
                 <input
                   type="file"
                   accept="image/*"
-                  onChange={(e) => handleLogoUpload(e.target.files[0])}
+                  onChange={(e) => handleLogoUpload(e.target.files?.[0])}
                   disabled={uploadingLogo}
                   style={{ fontSize: '0.8rem', marginTop: '0.4rem' }}
                 />
@@ -1728,8 +1809,8 @@ export function AdminReports() {
   const [selectedRoleFilter, setSelectedRoleFilter] = useState('all');
   const [userActivitySearch, setUserActivitySearch] = useState('');
   const velocityGradId = useId().replace(/:/g, '');
-  const velocitySvgRef = useRef(null);
-  const [hoveredVelocityIdx, setHoveredVelocityIdx] = useState(null);
+  const velocitySvgRef = useRef<SVGSVGElement>(null);
+  const [hoveredVelocityIdx, setHoveredVelocityIdx] = useState<number | null>(null);
 
   const bounds = useMemo(() => {
     if (adminDatePreset === 'custom') {
@@ -1743,7 +1824,7 @@ export function AdminReports() {
     // For 'all', find the earliest possible start
     const allItems = [...state.activity, ...state.consumptions, ...state.stockItems];
     const first = allItems.reduce((acc, c) => {
-      const t = new Date(c.createdAt || c.updatedAt || Date.now()).getTime();
+      const t = eventTimeMs(c);
       return (t > 0 && t < acc) ? t : acc;
     }, Date.now());
     return {
@@ -1809,22 +1890,23 @@ export function AdminReports() {
 
   // User activity data
   const userActivityData = useMemo(() => {
-    const activityMap = new Map();
-    state.activity.forEach((act) => {
+    const activityMap = new Map<string, { userId: string; userName: string; role: string; actionCount: number; lastActivity: string }>();
+    state.activity.forEach((act: LegacyActivityEntry) => {
       if (!isoInBounds(act.createdAt, bounds)) return;
       const userId = act.userId || act.actorId;
       if (!userId) return;
-      if (!activityMap.has(userId)) {
+      let data = activityMap.get(userId);
+      if (!data) {
         const user = state.users.find((u) => u.id === userId);
-        activityMap.set(userId, {
+        data = {
           userId,
           userName: user?.fullName || user?.email || 'Unknown',
           role: user?.role || 'unknown',
           actionCount: 0,
           lastActivity: act.createdAt,
-        });
+        };
+        activityMap.set(userId, data);
       }
-      const data = activityMap.get(userId);
       data.actionCount += 1;
       if (new Date(act.createdAt) > new Date(data.lastActivity)) {
         data.lastActivity = act.createdAt;
@@ -1856,9 +1938,9 @@ export function AdminReports() {
     };
 
     // Calculate activity by role
-    const activityByRole = {};
+    const activityByRole: Record<string, number> = {};
     Object.keys(usersByRole).forEach((role) => {
-      activityByRole[role] = state.activity.filter((act) => {
+      activityByRole[role] = state.activity.filter((act: LegacyActivityEntry) => {
         const user = state.users.find((u) => u.id === act.userId || u.id === act.actorId);
         return user?.role === role;
       }).length;
@@ -1941,13 +2023,15 @@ export function AdminReports() {
       : 'Tune filters to see regional mix.';
 
   const { salesSeries, restockSeries, chartMax, monthLabels } = useMemo(() => {
+    // A custom range without both dates has no bounds yet: draw an empty chart.
+    if (!bounds) return { salesSeries: [], restockSeries: [], chartMax: 1, monthLabels: [] };
     const points = 6;
     const start = bounds.start;
     const end = bounds.end;
     const span = Math.max(1, end - start);
     const step = Math.max(1, Math.floor(span / points));
 
-    const bucketIndex = (ms) => {
+    const bucketIndex = (ms: number) => {
       if (!Number.isFinite(ms)) return -1;
       if (ms < start || ms > end) return -1;
       const idx = Math.floor((ms - start) / step);
@@ -1972,8 +2056,9 @@ export function AdminReports() {
       const action = String(a.action || '');
 
       if (action === 'stock.fulfilled_from_requisition') {
-        const lines = a?.meta?.lines;
-        if (Array.isArray(lines)) {
+        const rawLines = a?.meta?.lines;
+        if (Array.isArray(rawLines)) {
+          const lines: FulfilledLine[] = rawLines;
           for (const ln of lines) {
             const itemId = ln?.itemId || ln?.stockId || ln?.id;
             const it = itemId ? stockById[itemId] : null;
@@ -1983,14 +2068,14 @@ export function AdminReports() {
           }
         }
       } else if (action === 'stock.item.added') {
-        const stockId = a?.meta?.stockId;
+        const stockId = String(a?.meta?.stockId || '');
         const it = stockId ? stockById[stockId] : null;
         if (!it) continue;
         if (adminCategory !== 'all' && it?.category !== adminCategory) continue;
         if (adminRegion !== 'all' && it?.location !== adminRegion) continue;
         restock[idx] += Number(it.quantity || 0);
       } else if (action === 'stock.item.updated') {
-        const stockId = a?.meta?.stockId;
+        const stockId = String(a?.meta?.stockId || '');
         const it = stockId ? stockById[stockId] : null;
         if (!it) continue;
         if (adminCategory !== 'all' && it?.category !== adminCategory) continue;
@@ -2005,14 +2090,14 @@ export function AdminReports() {
     const chartMax = Math.max(...salesSeries, ...restockSeries, 1);
     
     // Dynamic Month Labels
-    const monthLabels = [];
+    const monthLabels: string[] = [];
     for (let i = 0; i < points; i++) {
       const d = new Date(start + i * step);
       monthLabels.push(d.toLocaleString(undefined, { month: 'short' }));
     }
 
     return { salesSeries, restockSeries, chartMax, monthLabels };
-  }, [bounds.start, bounds.end, consumptionsScoped, state.activity, state.stockItems, adminCategory, adminRegion]);
+  }, [bounds, consumptionsScoped, state.activity, state.stockItems, adminCategory, adminRegion]);
 
   // Proper viewBox geometry for the velocity chart
   const VEL_W = 500;
@@ -2049,11 +2134,11 @@ export function AdminReports() {
   const salesPctEach = salesSeries.map((v) => Math.round((v / chartMax) * 100));
   const restockPctEach = restockSeries.map((v) => Math.round((v / chartMax) * 100));
   const velocityDelta =
-    salesSeries.length >= 2 ? ((salesSeries.at(-1) - salesSeries[0]) / Math.max(1, salesSeries[0])) * 100 : 0;
+    salesSeries.length >= 2 ? ((salesSeries[salesSeries.length - 1] - salesSeries[0]) / Math.max(1, salesSeries[0])) * 100 : 0;
 
   const auditLogsRaw = useMemo(() => {
     const act = state.activity || [];
-    return act.map((entry) => {
+    return act.map((entry: LegacyActivityEntry) => {
       const meta = entry.meta && typeof entry.meta === 'object' ? entry.meta : {};
       const action = String(entry.action || '');
       const createdAt = entry.createdAt;
@@ -2128,7 +2213,7 @@ export function AdminReports() {
   );
   const regionDonutTotal = regionDonutSlices.reduce((s, x) => s + x.value, 0) || 1;
   const auditLogsLatest = useMemo(
-    () => [...auditLogs].sort((a, b) => new Date(b.activityCreatedAt || 0) - new Date(a.activityCreatedAt || 0)),
+    () => [...auditLogs].sort((a, b) => new Date(b.activityCreatedAt || 0).getTime() - new Date(a.activityCreatedAt || 0).getTime()),
     [auditLogs]
   );
   const auditPager = usePagedList(auditLogsLatest, {
@@ -2657,7 +2742,7 @@ export function AdminReports() {
             </div>
             <ul className={ui.analyticsLegend}>
               {regionDonutSlices.length ? (
-                regionDonutSlices.map((s, i) => (
+                regionDonutSlices.map((s) => (
                   <li key={s.name} className={ui.analyticsLegendRow}>
                     <span className={ui.analyticsLegendSwatch} style={{ background: s.color }} />
                     <span className={ui.analyticsLegendName}>{s.name}</span>
@@ -3081,7 +3166,7 @@ export function AdminHelpCenter() {
   }, [query, shellHelpSearch]);
   const faqPager = usePagedList(filteredFaq, { resetKey: `${query}|${shellHelpSearch}` });
 
-  function toggleFaq(id) {
+  function toggleFaq(id: string) {
     setOpenFaq((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -3253,13 +3338,21 @@ export function AdminMessages() {
   return <PortalMessagingHub role="admin" />;
 }
 
-function AdminUserInviteModal({ isOpen, onClose, onSave, limitReached, isPlatformTenant }) {
+interface AdminUserInviteModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSave: (payload: InviteFormPayload) => unknown;
+  limitReached: boolean;
+  isPlatformTenant?: boolean;
+}
+
+function AdminUserInviteModal({ isOpen, onClose, onSave, limitReached, isPlatformTenant }: AdminUserInviteModalProps) {
   const { t } = useI18n();
   const { flash } = useFlash();
   const { state } = usePortalData();
   const [submitting, setSubmitting] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
-  const [selectedPermissions, setSelectedPermissions] = useState([]);
+  const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
   const [form, setForm] = useState({
     email: '',
     fullName: '',
@@ -3304,14 +3397,14 @@ function AdminUserInviteModal({ isOpen, onClose, onSave, limitReached, isPlatfor
     }
   }, [isOpen, isPlatformTenant, state.company]);
 
-  async function handleInviteLogoUpload(file) {
+  async function handleInviteLogoUpload(file: File | undefined) {
     if (!file) return;
     setUploadingLogo(true);
     try {
       const resp = await apiUploadMedia(file);
       setForm((f) => ({ ...f, logoUrl: resp.secure_url || '' }));
     } catch (e) {
-      flash(`Logo upload failed: ${e?.message || 'Unknown error'}`, 'error');
+      flash(`Logo upload failed: ${(e instanceof Error && e.message) || 'Unknown error'}`, 'error');
     } finally {
       setUploadingLogo(false);
     }
@@ -3475,7 +3568,7 @@ function AdminUserInviteModal({ isOpen, onClose, onSave, limitReached, isPlatfor
                 </a>.
               </p>
               <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
-                {['essential', 'professional', 'enterprise'].map((plan) => {
+                {INVITE_PLANS.map((plan) => {
                   const hasEnterprise = selectedPermissions.includes('support:dedicated') || selectedPermissions.includes('features:custom');
                   const hasProfessional = selectedPermissions.includes('reports:weekly');
                   const currentPlan = hasEnterprise ? 'enterprise' : hasProfessional ? 'professional' : 'essential';
@@ -3554,6 +3647,19 @@ function AdminUserInviteModal({ isOpen, onClose, onSave, limitReached, isPlatfor
   );
 }
 
+export interface AdminUserEditModalProps {
+  isOpen: boolean;
+  user: EditableWorkspaceUser | null;
+  onClose: () => void;
+  onSave: (patch: WorkspaceUserPatch) => unknown;
+  isPlatformTenant?: boolean;
+  supervisorOperationalRoster?: boolean;
+  /** When true, role dropdown includes Supplier (supervisor Suppliers segment only). */
+  supervisorOperationalIncludeSupplier?: boolean;
+  /** Parent-controlled save state (e.g. supervisor clerk update). */
+  isSaving?: boolean;
+}
+
 export function AdminUserEditModal({
   isOpen,
   user,
@@ -3561,15 +3667,13 @@ export function AdminUserEditModal({
   onSave,
   isPlatformTenant,
   supervisorOperationalRoster = false,
-  /** When true, role dropdown includes Supplier (supervisor Suppliers segment only). */
   supervisorOperationalIncludeSupplier = false,
-  /** Parent-controlled save state (e.g. supervisor clerk update). */
   isSaving = false,
-}) {
+}: AdminUserEditModalProps) {
   const { t } = useI18n();
   const { state } = usePortalData();
   const [saving, setSaving] = useState(false);
-  const [selectedPermissions, setSelectedPermissions] = useState([]);
+  const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
   const [form, setForm] = useState({
     fullName: '',
     role: '',
@@ -3619,7 +3723,7 @@ export function AdminUserEditModal({
 
   const busy = saving || isSaving;
 
-  if (!isOpen) return null;
+  if (!isOpen || !user) return null;
 
   return (
     <div className={ui.adminModalOverlay} onClick={busy ? undefined : onClose} role="dialog" aria-modal="true">
@@ -3638,7 +3742,7 @@ export function AdminUserEditModal({
             if (busy) return;
             setSaving(true);
             try {
-              const patch = {
+              const patch: WorkspaceUserPatch = {
                 fullName: form.fullName.trim(),
                 role: form.role,
                 location: form.location.trim(),
@@ -3741,7 +3845,7 @@ export function AdminUserEditModal({
                />
             </label>
 
-            {['supervisor', 'admin'].includes(form.role || user?.role) && (
+            {['supervisor', 'admin'].includes(form.role || user.role || '') && (
             <div className={ui.adminModalFieldWide} style={{ marginTop: '1.25rem' }}>
               <span style={{ fontWeight: '600', color: '#1e293b', fontSize: '0.92rem', display: 'block', marginBottom: '0.35rem' }}>
                 Subscription-Based Access Permissions
@@ -3753,7 +3857,7 @@ export function AdminUserEditModal({
                 </a>.
               </p>
               <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
-                {['essential', 'professional', 'enterprise'].map((plan) => {
+                {INVITE_PLANS.map((plan) => {
                   const hasEnterprise = selectedPermissions.includes('support:dedicated') || selectedPermissions.includes('features:custom');
                   const hasProfessional = selectedPermissions.includes('reports:weekly');
                   const currentPlan = hasEnterprise ? 'enterprise' : hasProfessional ? 'professional' : 'essential';
@@ -3830,10 +3934,17 @@ export function AdminUserEditModal({
   );
 }
 
-export function AdminDeleteConfirmModal({ isOpen, user, onClose, onConfirm, isDeleting = false }) {
-  const { t } = useI18n();
+export interface AdminDeleteConfirmModalProps {
+  isOpen: boolean;
+  user: { fullName?: string; email?: string } | null;
+  onClose: () => void;
+  onConfirm: () => unknown;
+  isDeleting?: boolean;
+}
+
+export function AdminDeleteConfirmModal({ isOpen, user, onClose, onConfirm, isDeleting = false }: AdminDeleteConfirmModalProps) {
   const [confirming, setConfirming] = useState(false);
-  const [saveResult, setSaveResult] = useState(null);
+  const [saveResult, setSaveResult] = useState<'ok' | 'err' | null>(null);
   const busy = confirming || isDeleting;
 
   useEffect(() => {
@@ -3926,7 +4037,7 @@ export function AdminDeleteConfirmModal({ isOpen, user, onClose, onConfirm, isDe
   );
 }
 
-function StockItemDetailModal({ isOpen, item, onClose }) {
+function StockItemDetailModal({ isOpen, item, onClose }: { isOpen: boolean; item: StockItem | null; onClose: () => void }) {
   if (!isOpen || !item) return null;
   const levelPct = Math.max(5, Math.min(100, (Number(item.quantity || 0) / Math.max(1, Number(item.maxThreshold || 100))) * 100));
   const isLow = Number(item.quantity || 0) <= Number(item.minThreshold || 0);
@@ -3980,7 +4091,21 @@ function StockItemDetailModal({ isOpen, item, onClose }) {
   );
 }
 
-const PLAN_FEATURES = {
+interface PlanFeature {
+  name: string;
+  price: string;
+  priceYr: string;
+  color: string;
+  bgLight: string;
+  border: string;
+  textColor: string;
+  permissions: { key: string; label: string; desc: string }[];
+  staffLimit: string;
+  skuLimit: string;
+  trial: string;
+}
+
+const PLAN_FEATURES: Record<string, PlanFeature> = {
   essential: {
     name: 'Essential',
     price: '25,000 FRW / month',

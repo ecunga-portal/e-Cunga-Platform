@@ -1,12 +1,52 @@
-import { useState, useEffect, useCallback } from 'react';
-import { apiFetch, getToken, resolveApiUrl } from '../../api/client.ts';
+import { useState, useEffect, useCallback, type ChangeEvent } from 'react';
+import { ApiError, apiFetch, getToken, resolveApiUrl } from '../../api/client.ts';
 import { useFlash } from '../../context/FlashContext.tsx';
 import { ConfirmModal } from '../../components/ConfirmModal.tsx';
 import ui from './DashboardUi.module.css';
 
 const MAX_ATTACHMENTS = 3;
 
-async function uploadCampaignFile(file, kind) {
+/** Mirrors the NewsCampaign attachment subdocument. */
+interface CampaignAttachment {
+  filename: string;
+  url: string;
+  contentType: string;
+  size: number;
+}
+
+/** A NewsCampaign document as listed by the admin API. */
+interface NewsCampaign {
+  _id: string;
+  subject: string;
+  headline: string;
+  status: 'draft' | 'sending' | 'sent' | 'failed';
+  recipientCount?: number;
+  successCount?: number;
+  failureCount?: number;
+  sentAt?: string;
+  createdAt?: string;
+}
+
+interface AudienceStats {
+  total: number;
+  newsletterTotal: number;
+  portalTotal: number;
+  both: number;
+}
+
+interface CampaignUpload {
+  url?: string;
+  filename?: string;
+  contentType?: string;
+  size?: number;
+  error?: string;
+}
+
+function errorText(err: unknown, fallback: string): string {
+  return (err instanceof Error && err.message) || fallback;
+}
+
+async function uploadCampaignFile(file: File, kind: 'hero' | 'attachment'): Promise<CampaignUpload | null> {
   const token = getToken();
   const fd = new FormData();
   fd.append('file', file);
@@ -19,16 +59,14 @@ async function uploadCampaignFile(file, kind) {
   });
 
   const text = await res.text();
-  let data = null;
+  let data: CampaignUpload | null = null;
   try {
-    data = text ? JSON.parse(text) : null;
+    data = text ? (JSON.parse(text) as CampaignUpload) : null;
   } catch {
     data = { error: text || 'Invalid response' };
   }
   if (!res.ok) {
-    const err = new Error(data?.error || res.statusText || 'Upload failed');
-    err.status = res.status;
-    throw err;
+    throw new ApiError(data?.error || res.statusText || 'Upload failed', res.status);
   }
   return data;
 }
@@ -40,9 +78,9 @@ export function AdminNewsCampaigns() {
   const [headline, setHeadline] = useState('');
   const [bodyHtml, setBodyHtml] = useState('');
   const [heroImageUrl, setHeroImageUrl] = useState('');
-  const [attachments, setAttachments] = useState([]);
-  const [audienceStats, setAudienceStats] = useState(null);
-  const [campaigns, setCampaigns] = useState([]);
+  const [attachments, setAttachments] = useState<CampaignAttachment[]>([]);
+  const [audienceStats, setAudienceStats] = useState<AudienceStats | null>(null);
+  const [campaigns, setCampaigns] = useState<NewsCampaign[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [uploadingHero, setUploadingHero] = useState(false);
   const [uploadingAttachment, setUploadingAttachment] = useState(false);
@@ -53,20 +91,20 @@ export function AdminNewsCampaigns() {
 
   const loadAudience = useCallback(async () => {
     try {
-      const data = await apiFetch('/admin/news-campaigns/audience');
+      const data = await apiFetch<{ stats?: AudienceStats }>('/admin/news-campaigns/audience');
       setAudienceStats(data.stats || null);
     } catch (err) {
-      flash(err?.message || 'Could not load audience stats.', 'error');
+      flash(errorText(err, 'Could not load audience stats.'), 'error');
     }
   }, [flash]);
 
   const loadCampaigns = useCallback(async () => {
     try {
       setLoadingHistory(true);
-      const data = await apiFetch('/admin/news-campaigns?limit=20');
+      const data = await apiFetch<{ campaigns?: NewsCampaign[] }>('/admin/news-campaigns?limit=20');
       setCampaigns(data.campaigns || []);
     } catch (err) {
-      flash(err?.message || 'Could not load campaign history.', 'error');
+      flash(errorText(err, 'Could not load campaign history.'), 'error');
     } finally {
       setLoadingHistory(false);
     }
@@ -94,23 +132,23 @@ export function AdminNewsCampaigns() {
     return true;
   }
 
-  async function handleHeroUpload(e) {
+  async function handleHeroUpload(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
       setUploadingHero(true);
       const data = await uploadCampaignFile(file, 'hero');
-      setHeroImageUrl(data.url || '');
+      setHeroImageUrl(data?.url || '');
       flash('Hero image uploaded.', 'ok');
     } catch (err) {
-      flash(err?.message || 'Could not upload hero image.', 'error');
+      flash(errorText(err, 'Could not upload hero image.'), 'error');
     } finally {
       setUploadingHero(false);
       e.target.value = '';
     }
   }
 
-  async function handleAttachmentUpload(e) {
+  async function handleAttachmentUpload(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
     if (attachments.length >= MAX_ATTACHMENTS) {
@@ -124,22 +162,22 @@ export function AdminNewsCampaigns() {
       setAttachments((prev) => [
         ...prev,
         {
-          filename: data.filename || file.name,
-          url: data.url,
-          contentType: data.contentType || file.type,
-          size: data.size || file.size,
+          filename: data?.filename || file.name,
+          url: data?.url || '',
+          contentType: data?.contentType || file.type,
+          size: data?.size || file.size,
         },
       ]);
       flash('Attachment uploaded.', 'ok');
     } catch (err) {
-      flash(err?.message || 'Could not upload attachment.', 'error');
+      flash(errorText(err, 'Could not upload attachment.'), 'error');
     } finally {
       setUploadingAttachment(false);
       e.target.value = '';
     }
   }
 
-  function removeAttachment(index) {
+  function removeAttachment(index: number) {
     setAttachments((prev) => prev.filter((_, i) => i !== index));
   }
 
@@ -147,13 +185,13 @@ export function AdminNewsCampaigns() {
     if (!validateForm()) return;
     try {
       setPreviewing(true);
-      const data = await apiFetch('/admin/news-campaigns/preview', {
+      const data = await apiFetch<{ message?: string }>('/admin/news-campaigns/preview', {
         method: 'POST',
         body: JSON.stringify(campaignPayload),
       });
       flash(data.message || 'Preview sent to your email.', 'ok');
     } catch (err) {
-      flash(err?.message || 'Could not send preview.', 'error');
+      flash(errorText(err, 'Could not send preview.'), 'error');
     } finally {
       setPreviewing(false);
     }
@@ -175,7 +213,7 @@ export function AdminNewsCampaigns() {
       setAttachments([]);
       loadCampaigns();
     } catch (err) {
-      flash(err?.message || 'Could not save draft.', 'error');
+      flash(errorText(err, 'Could not save draft.'), 'error');
     } finally {
       setSavingDraft(false);
     }
@@ -185,7 +223,7 @@ export function AdminNewsCampaigns() {
     if (!validateForm()) return;
     try {
       setSending(true);
-      const data = await apiFetch('/admin/news-campaigns', {
+      const data = await apiFetch<{ message?: string }>('/admin/news-campaigns', {
         method: 'POST',
         body: JSON.stringify({ ...campaignPayload, sendNow: true }),
       });
@@ -199,7 +237,7 @@ export function AdminNewsCampaigns() {
       loadCampaigns();
       loadAudience();
     } catch (err) {
-      const msg = err?.message || '';
+      const msg = (err instanceof Error && err.message) || '';
       if (msg.toLowerCase().includes('mail') || msg.toLowerCase().includes('brevo') || msg.toLowerCase().includes('smtp')) {
         flash('Email service not configured on the server. Please set BREVO_API_KEY in Render environment variables.', 'error');
       } else {
@@ -452,7 +490,7 @@ export function AdminNewsCampaigns() {
                             flash('Campaign send started.', 'ok');
                             loadCampaigns();
                           } catch (err) {
-                            const msg = err?.message || '';
+                            const msg = (err instanceof Error && err.message) || '';
                             if (msg.toLowerCase().includes('mail') || msg.toLowerCase().includes('brevo')) {
                               flash('Email service not configured. Set BREVO_API_KEY in Render.', 'error');
                             } else {

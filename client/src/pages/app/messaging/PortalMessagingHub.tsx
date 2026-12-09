@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { Role } from '../../../constants/rbac.ts';
+import type { PortalUser } from '../../../types/portal.ts';
+import type { SessionUser } from '../../../types/user.ts';
 import { useNavigate } from 'react-router-dom';
 import ListPageControls from '../../../components/ListPageControls.tsx';
 import { usePagedList } from '../../../hooks/usePagedList.ts';
@@ -14,7 +17,70 @@ import { useFlash } from '../../../context/FlashContext.tsx';
 import { ConfirmModal } from '../../../components/ConfirmModal.tsx';
 import { IconCompanyEnquiry, IconTalkAccountant, IconTalkRequest } from '../../../components/SupplierMessagingQuickIcons.tsx';
 
-const ROLE_COPY = {
+interface RoleCopy {
+  eyebrow: string;
+  title: string;
+  lead: string;
+}
+
+/** A directory card: a teammate (live mode) or a demo contact. */
+interface DirectoryEntry {
+  id: string;
+  name: string;
+  role: string;
+  initials: string;
+}
+
+type DirectoryKey = 'supervisors' | 'clerks' | 'accountants' | 'suppliers' | 'admins';
+
+interface DirectoryBlock {
+  key: DirectoryKey;
+  label: string;
+  entries: DirectoryEntry[];
+  compact: boolean;
+  supplier: boolean;
+}
+
+/** Offline demo thread shape (`getPortalThreads` currently returns none). */
+interface DemoThread {
+  id: string;
+  toRole?: string;
+  peerName: string;
+  peerTitle?: string;
+  online?: boolean;
+  lastTime?: string;
+  snippet: string;
+  messages: { id: string; side: 'me' | 'them' | 'system'; text: string; time: string }[];
+  sharedFiles?: { id: string; type: string; name: string; date: string }[];
+  sharedLinks?: { label: string; href: string }[];
+}
+
+/** Offline demo attachment shape (`getPortalAttachments` currently returns none). */
+interface DemoAttachment {
+  id: string;
+  name: string;
+  type: 'doc' | 'image' | 'project';
+  date?: string;
+  size?: string;
+}
+
+/** Mirrors an item of `GET /api/media/library`. */
+interface MediaLibraryItem {
+  messageId: string;
+  threadId: string;
+  url: string;
+  resourceType: string;
+  originalName: string;
+  createdAt: string;
+}
+
+type HubTab = 'chat' | 'library' | 'alerts' | 'contacts';
+
+function errorText(err: unknown, fallback: string): string {
+  return (err instanceof Error && err.message) || fallback;
+}
+
+const ROLE_COPY: Record<Role, RoleCopy> = {
   clerk: {
     eyebrow: 'Communications',
     title: 'Messages & alerts',
@@ -42,7 +108,7 @@ const ROLE_COPY = {
   },
 };
 
-function initialsFrom(name) {
+function initialsFrom(name: string): string {
   return name
     .split(/\s+/)
     .filter(Boolean)
@@ -51,7 +117,7 @@ function initialsFrom(name) {
     .join('');
 }
 
-const DIRECTORY_RECIPIENT_ROLE = {
+const DIRECTORY_RECIPIENT_ROLE: Partial<Record<DirectoryKey, Role>> = {
   supervisors: 'supervisor',
   clerks: 'clerk',
   accountants: 'accountant',
@@ -67,11 +133,20 @@ function PaginatedDirectoryBlock({
   directoryKey,
   onOpenChatForRole,
   onOpenChatUser,
+}: {
+  label: string;
+  entries: DirectoryEntry[];
+  compact: boolean;
+  supplier: boolean;
+  dirQuery: string;
+  directoryKey: DirectoryKey;
+  onOpenChatForRole?: (role: Role) => void;
+  onOpenChatUser?: (userId: string) => void;
 }) {
   const pager = usePagedList(entries, { resetKey: `${label}|${dirQuery}|${entries.length}` });
   const recipientRole = DIRECTORY_RECIPIENT_ROLE[directoryKey];
   if (!entries.length) return null;
-  function handleOpen(person) {
+  function handleOpen(person: DirectoryEntry) {
     if (onOpenChatUser) {
       onOpenChatUser(person.id);
       return;
@@ -119,9 +194,13 @@ function PaginatedDirectoryBlock({
   );
 }
 
-function workspaceDirectoryBlocks(users, currentUserId, viewer) {
+function workspaceDirectoryBlocks(
+  users: PortalUser[] | undefined,
+  currentUserId: string | undefined,
+  viewer: SessionUser | null,
+): DirectoryBlock[] {
   const list = (users || []).filter((u) => u.id !== currentUserId && u.isActive !== false);
-  const g = (r) =>
+  const g = (r: Role): DirectoryEntry[] =>
     list
       .filter((u) => u.role === r)
       .filter((u) => {
@@ -143,19 +222,23 @@ function workspaceDirectoryBlocks(users, currentUserId, viewer) {
   ];
 }
 
-export default function PortalMessagingHub({ role }) {
+export interface PortalMessagingHubProps {
+  role: Role;
+}
+
+export default function PortalMessagingHub({ role }: PortalMessagingHubProps) {
   const { state, portalUsesLive, sendPortalMessage, refreshPortalState, markNotificationRead, deleteNotification, markMessageRead, deleteMessage } = usePortalData();
   const { user } = useAuth();
   const navigate = useNavigate();
   const { flash, FlashBanner } = useFlash();
   const chat = usePortalChat(portalUsesLive);
   const copy = ROLE_COPY[role] || ROLE_COPY.clerk;
-  const threads = useMemo(() => getPortalThreads(role), [role]);
-  const attachments = useMemo(() => getPortalAttachments(), []);
+  const threads = useMemo<DemoThread[]>(() => getPortalThreads(), [role]);
+  const attachments = useMemo<DemoAttachment[]>(() => getPortalAttachments(), []);
   const notifications = notificationsForRole(state, role, user?.id);
   const portalMessages = messagesForRole(state, role, user?.id);
 
-  const [tab, setTab] = useState('chat');
+  const [tab, setTab] = useState<HubTab>('chat');
   const [activeThreadId, setActiveThreadId] = useState(threads[0]?.id ?? '');
   const [chatQuery, setChatQuery] = useState('');
   const [libQuery, setLibQuery] = useState('');
@@ -166,10 +249,10 @@ export default function PortalMessagingHub({ role }) {
   const [sendError, setSendError] = useState('');
   const [dirHint, setDirHint] = useState('');
   const [threadDemoHint, setThreadDemoHint] = useState('');
-  const [libRemoteItems, setLibRemoteItems] = useState([]);
+  const [libRemoteItems, setLibRemoteItems] = useState<MediaLibraryItem[]>([]);
   const [libRemoteLoading, setLibRemoteLoading] = useState(false);
   const [groupModalOpen, setGroupModalOpen] = useState(false);
-  const [deleteMsgId, setDeleteMsgId] = useState(null);
+  const [deleteMsgId, setDeleteMsgId] = useState<string | null>(null);
 
   const liveDirBlocks = useMemo(
     () => workspaceDirectoryBlocks(state?.users, user?.id, user),
@@ -180,7 +263,7 @@ export default function PortalMessagingHub({ role }) {
     if (!portalUsesLive || tab !== 'library') return;
     let cancelled = false;
     setLibRemoteLoading(true);
-    apiFetch('/media/library')
+    apiFetch<{ items?: MediaLibraryItem[] }>('/media/library')
       .then((d) => {
         if (!cancelled) setLibRemoteItems(d.items || []);
       })
@@ -206,7 +289,7 @@ export default function PortalMessagingHub({ role }) {
   }, [activeThreadId]);
 
   const openChatForRecipientRole = useCallback(
-    (toRole) => {
+    (toRole: string) => {
       setDirHint('');
       setSendError('');
       setTab('chat');
@@ -217,7 +300,7 @@ export default function PortalMessagingHub({ role }) {
   );
 
   const openChatForWorkspaceUser = useCallback(
-    async (peerUserId) => {
+    async (peerUserId: string) => {
       setDirHint('');
       setSendError('');
       setTab('chat');
@@ -225,7 +308,7 @@ export default function PortalMessagingHub({ role }) {
         await chat.openThreadWithPeer(peerUserId);
         await refreshPortalState?.();
       } catch (e) {
-        setDirHint(e?.message || 'Could not open chat.');
+        setDirHint(errorText(e, 'Could not open chat.'));
       }
     },
     [chat, refreshPortalState]
@@ -256,7 +339,7 @@ export default function PortalMessagingHub({ role }) {
   const filePager = usePagedList(filteredAttachments, { resetKey: `${libFilter}|${libQuery}` });
 
   const dirQ = dirQuery.trim().toLowerCase();
-  function dirMatches(entry) {
+  function dirMatches(entry: DirectoryEntry) {
     if (!dirQ) return true;
     return entry.name.toLowerCase().includes(dirQ) || entry.role.toLowerCase().includes(dirQ);
   }
@@ -305,7 +388,7 @@ export default function PortalMessagingHub({ role }) {
       });
       setComposer('');
     } catch (e) {
-      setSendError(e?.message || 'Send failed.');
+      setSendError(errorText(e, 'Send failed.'));
     } finally {
       setSendBusy(false);
     }
@@ -321,12 +404,12 @@ export default function PortalMessagingHub({ role }) {
           <p className={styles.lead}>{copy.lead}</p>
         </div>
         <nav className={styles.tabRow} aria-label="Messaging sections">
-          {[
+          {([
             { id: 'chat', label: 'Conversations' },
             { id: 'library', label: 'Digital repository' },
             { id: 'alerts', label: 'Notifications' },
             { id: 'contacts', label: 'Contacts & directory' },
-          ].map((t) => (
+          ] satisfies { id: HubTab; label: string }[]).map((t) => (
             <button
               key={t.id}
               type="button"
@@ -905,12 +988,12 @@ export default function PortalMessagingHub({ role }) {
               }}
             />
           </div>
-          {(portalUsesLive && user?.id ? liveDirBlocks : [
+          {(portalUsesLive && user?.id ? liveDirBlocks : ([
             { key: 'supervisors', label: 'Supervisors', entries: DIRECTORY.supervisors, compact: false, supplier: false },
             { key: 'clerks', label: 'Inventory clerks', entries: DIRECTORY.clerks, compact: true, supplier: false },
             { key: 'accountants', label: 'Accountants', entries: DIRECTORY.accountants, compact: false, supplier: false },
             { key: 'suppliers', label: 'Suppliers', entries: DIRECTORY.suppliers, compact: false, supplier: true },
-          ]).map((block) => {
+          ] satisfies DirectoryBlock[])).map((block) => {
             const list = block.entries.filter(dirMatches);
             if (!list.length) return null;
             return (
@@ -976,7 +1059,13 @@ export default function PortalMessagingHub({ role }) {
   );
 }
 
-function MessagingGroupCreateModal({ isOpen, onClose, onSave }) {
+interface MessagingGroupCreateModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSave: (group: { name: string; desc: string }) => void;
+}
+
+function MessagingGroupCreateModal({ isOpen, onClose, onSave }: MessagingGroupCreateModalProps) {
   const [name, setName] = useState('');
   const [desc, setDesc] = useState('');
   if (!isOpen) return null;

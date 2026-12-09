@@ -1,10 +1,10 @@
 import { ConfirmModal } from '../../components/ConfirmModal.tsx';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { useI18n } from '../../i18n/I18nContext.tsx';
 import { usePortalData } from '../../context/PortalStateContext.tsx';
-import { apiFetch } from '../../api/client.ts';
+import { ApiError, apiFetch } from '../../api/client.ts';
 import ListPageControls from '../../components/ListPageControls.tsx';
 import { usePagedList } from '../../hooks/usePagedList.ts';
 import { useShellSearchQuery } from '../../hooks/useShellSearchQuery.ts';
@@ -16,16 +16,58 @@ import { DocumentViewerModal, InvoiceDocumentButtonGroup } from '../../component
 import { workflowLabel } from './roleUi.tsx';
 import { useFlash } from '../../context/FlashContext.tsx';
 import { countTeamSeats, planSeatLimit } from '../../utils/teamSeats.ts';
+import type { PortalUser } from '../../types/portal.ts';
 
-function useSupervisorActor(state, user) {
-  return useMemo(
-    () => state.users.find((entry) => entry.email === user?.email) || state.users.find((entry) => entry.role === 'supervisor'),
-    [state.users, user?.email]
-  );
+/** Fields the invite endpoint reports back (POST /workspace/users). */
+/** In-stock row from GET /supplier-directory/:supplierId. */
+interface SupplierCatalogRow {
+  id: string;
+  name: string;
+  sku?: string;
+  category?: string;
+  quantity?: number;
+  price?: number;
 }
 
-function SupervisorTeamRowIcon({ kind }) {
-  const c = { width: 15, height: 15, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': true };
+/** Row from GET /registrations/companies. */
+interface RegistrationCompany {
+  id: string;
+  name: string;
+  industry?: string;
+  type: string;
+  location: string;
+  address: string;
+  legalName: string;
+  taxId: string;
+  currency: string;
+  language: string;
+  logoUrl: string;
+  plan: string;
+  usersLimit: number;
+  skuLimit: number;
+  registrationStatus?: string;
+  isSupplierCompany: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+  contactEmail: string;
+  contactName: string;
+  contactPhone: string;
+  contactJobTitle: string;
+  contactTeam: string;
+  contactLocation: string;
+  contactRole: string;
+}
+
+type TeamManageFocus = 'all' | 'accountant' | 'supplier';
+type TeamRowIconKind = 'view' | 'edit' | 'delete' | 'toggle';
+
+/** Caught errors carry a message; the API adds `body.error`. */
+function errorText(e: unknown): string {
+  return (e instanceof ApiError && e.body?.error) || (e instanceof Error && e.message) || '';
+}
+
+function SupervisorTeamRowIcon({ kind }: { kind: TeamRowIconKind }) {
+  const c = { width: 15, height: 15, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': true } as const;
   if (kind === 'view') {
     return (
       <svg {...c}>
@@ -60,14 +102,13 @@ function SupervisorTeamRowIcon({ kind }) {
 }
 
 /** Invite and manage clerk and accountant accounts; supplier accounts are linked via Suppliers / marketplace flows. */
-export function SupervisorTeam({ manageFocus = 'all' } = {}) {
+export function SupervisorTeam({ manageFocus = 'all' }: { manageFocus?: TeamManageFocus } = {}) {
   const { t } = useI18n();
   const { showFlash } = useFlash();
   const { user: authUser } = useAuth();
   const { state, inviteWorkspaceUser, toggleWorkspaceUserActive, updateWorkspaceUser, deleteWorkspaceUser } = usePortalData();
   const location = useLocation();
   const navigate = useNavigate();
-  const actor = useSupervisorActor(state, authUser);
   const canModify = authUser?.role === 'supervisor' || authUser?.role === 'admin';
   const lockedRole = manageFocus === 'accountant' || manageFocus === 'supplier' ? manageFocus : null;
   const [form, setForm] = useState({
@@ -80,15 +121,15 @@ export function SupervisorTeam({ manageFocus = 'all' } = {}) {
     department: '',
   });
   const [search, setSearch] = useState('');
-  const [roleFilter, setRoleFilter] = useState(lockedRole || 'all');
+  const [roleFilter, setRoleFilter] = useState<string>(lockedRole || 'all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [showInviteForm, setShowInviteForm] = useState(false);
-  const [viewingUser, setViewingUser] = useState(null);
-  const [editingUser, setEditingUser] = useState(null);
-  const [deletingUser, setDeletingUser] = useState(null);
+  const [viewingUser, setViewingUser] = useState<PortalUser | null>(null);
+  const [editingUser, setEditingUser] = useState<PortalUser | null>(null);
+  const [deletingUser, setDeletingUser] = useState<PortalUser | null>(null);
   const [inviteBusy, setInviteBusy] = useState(false);
-  const [toggleBusyId, setToggleBusyId] = useState(null);
-  const [viewingSupplierCatalog, setViewingSupplierCatalog] = useState(null);
+  const [toggleBusyId, setToggleBusyId] = useState<string | null>(null);
+  const [viewingSupplierCatalog, setViewingSupplierCatalog] = useState<PortalUser | null>(null);
   const shellUserSearch = useShellSearchQuery();
   const linkedSupplierCompanyIds = useMemo(
     () => new Set((state.company?.linkedSupplierCompanyIds || []).map(String)),
@@ -166,16 +207,16 @@ export function SupervisorTeam({ manageFocus = 'all' } = {}) {
       const matchesStatus = statusFilter === 'all' || (statusFilter === 'active' ? entry.isActive : !entry.isActive);
       return matchesSearch && matchesRole && matchesStatus;
     })
-    .sort((a, b) => new Date(b.createdAt || b.invitedAt || 0) - new Date(a.createdAt || a.invitedAt || 0));
+    .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
 
   const usersPager = usePagedList(rows, { resetKey: `${search}|${shellUserSearch}|${effectiveRoleFilter}|${statusFilter}` });
 
-  async function invite(e) {
+  async function invite(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (inviteBusy) return;
     setInviteBusy(true);
     try {
-      const data = await inviteWorkspaceUser(form, actor?.id);
+      const data = await inviteWorkspaceUser(form);
       if (data?.inviteEmailSent && data?.inviteEmailKind === 'otp') {
         showFlash(t('app.supervisor.teamInviteSuccessOtp'), 'ok');
       } else if (data?.inviteEmailSent && data?.inviteEmailKind === 'temporary_password') {
@@ -186,7 +227,7 @@ export function SupervisorTeam({ manageFocus = 'all' } = {}) {
       setForm({ email: '', fullName: '', role: lockedRole || 'clerk', jobTitle: '', phone: '', location: '', department: '' });
       setShowInviteForm(false);
     } catch (err) {
-      showFlash(err?.message || t('app.supervisor.teamInviteError'), 'error');
+      showFlash((err instanceof Error && err.message) || t('app.supervisor.teamInviteError'), 'error');
     } finally {
       setInviteBusy(false);
     }
@@ -327,12 +368,13 @@ export function SupervisorTeam({ manageFocus = 'all' } = {}) {
         user={editingUser}
         onClose={() => setEditingUser(null)}
         onSave={async (patch) => {
+          if (!editingUser) return;
           try {
-            await updateWorkspaceUser(editingUser.id, patch, actor?.id);
+            await updateWorkspaceUser(editingUser.id, patch);
             setEditingUser(null);
             showFlash(t('app.supervisor.teamUserUpdated'), 'ok');
           } catch (err) {
-            showFlash(err?.message || 'Unable to update user.', 'error');
+            showFlash((err instanceof Error && err.message) || 'Unable to update user.', 'error');
           }
         }}
         isPlatformTenant={false}
@@ -349,14 +391,15 @@ export function SupervisorTeam({ manageFocus = 'all' } = {}) {
             throw new Error('Cannot delete self');
           }
           const removed = deletingUser;
+          if (!removed) return;
           try {
-            await deleteWorkspaceUser(removed.id, actor?.id);
+            await deleteWorkspaceUser(removed.id);
             showFlash(
               t('app.supervisor.teamUserDeleted', { name: removed.fullName || removed.email || 'Member' }),
               'ok'
             );
           } catch (err) {
-            showFlash(err?.message || 'Unable to delete user.', 'error');
+            showFlash((err instanceof Error && err.message) || 'Unable to delete user.', 'error');
             throw err;
           }
         }}
@@ -512,10 +555,10 @@ export function SupervisorTeam({ manageFocus = 'all' } = {}) {
                           if (toggleBusyId) return;
                           setToggleBusyId(entry.id);
                           try {
-                            await toggleWorkspaceUserActive(entry.id, actor?.id);
+                            await toggleWorkspaceUserActive(entry.id);
                             showFlash(t('app.supervisor.teamAccessUpdated'), 'ok');
                           } catch (err) {
-                            showFlash(err?.message || 'Unable to update access.', 'error');
+                            showFlash((err instanceof Error && err.message) || 'Unable to update access.', 'error');
                           } finally {
                             setToggleBusyId(null);
                           }
@@ -566,9 +609,14 @@ export function SupervisorTeam({ manageFocus = 'all' } = {}) {
   );
 }
 
-export function SupplierCatalogViewModal({ isOpen, supplier, onClose }) {
-  const { t } = useI18n();
-  const [catalogItems, setCatalogItems] = useState([]);
+interface SupplierCatalogViewModalProps {
+  isOpen: boolean;
+  supplier: PortalUser | null;
+  onClose: () => void;
+}
+
+export function SupplierCatalogViewModal({ isOpen, supplier, onClose }: SupplierCatalogViewModalProps) {
+  const [catalogItems, setCatalogItems] = useState<SupplierCatalogRow[]>([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -578,8 +626,10 @@ export function SupplierCatalogViewModal({ isOpen, supplier, onClose }) {
     const loadCatalog = async () => {
       try {
         // Load supplier catalog from their company ID or supplier ID
-        const response = await apiFetch(`/supplier-directory/${supplier.companyId || supplier.id}`);
-        const allCatalogItems = response.supplier?.catalog || [];
+        const response = await apiFetch<{ supplier?: { catalog?: SupplierCatalogRow[] } } | null>(
+          `/supplier-directory/${supplier.companyId || supplier.id}`
+        );
+        const allCatalogItems = response?.supplier?.catalog || [];
         // Filter to show only items in stock (quantity > 0)
         const inStockItems = allCatalogItems.filter((item) => Number(item.quantity || 0) > 0);
         setCatalogItems(inStockItems);
@@ -673,15 +723,21 @@ export function SupplierCatalogViewModal({ isOpen, supplier, onClose }) {
   );
 }
 
-export function SupervisorUserViewModal({ isOpen, user, onClose }) {
+interface SupervisorUserViewModalProps {
+  isOpen: boolean;
+  user: PortalUser | null;
+  onClose: () => void;
+}
+
+export function SupervisorUserViewModal({ isOpen, user, onClose }: SupervisorUserViewModalProps) {
   const { t } = useI18n();
   const { state } = usePortalData();
-  const [docPreview, setDocPreview] = useState(null);
+  const [docPreview, setDocPreview] = useState<{ url: string; title: string } | null>(null);
   const accountantInvoices = useMemo(() => {
     if (!user || user.role !== 'accountant') return [];
     // Show all invoices in the organization for accountants
     return [...(state.invoices || [])].sort(
-      (a, b) => new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt)
+      (a, b) => new Date(b.updatedAt || b.createdAt).getTime() - new Date(a.updatedAt || a.createdAt).getTime()
     );
   }, [state.invoices, user]);
 
@@ -813,7 +869,7 @@ export function SupervisorUserViewModal({ isOpen, user, onClose }) {
                       {state.consumptions.filter(c => c.clerkId === user.id).length ? (
                         [...(state.consumptions || [])]
                           .filter(c => c.clerkId === user.id)
-                          .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+                          .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
                           .map((c) => (
                             <article key={c.id} className={ui.supervisorFinanceRow}>
                               <div>
@@ -911,19 +967,19 @@ export function SupervisorUserViewModal({ isOpen, user, onClose }) {
   );
 }
 
-function fmt(v) {
+function fmt(v: unknown): string {
   const s = v != null ? String(v).trim() : '';
   return s || '—';
 }
 
-function fmtSubmittedDate(iso) {
+function fmtSubmittedDate(iso: string | null | undefined): string {
   if (iso == null || iso === '') return '—';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '—';
   return d.toLocaleDateString();
 }
 
-function PendingCompanyDetailModal({ company, onClose }) {
+function PendingCompanyDetailModal({ company, onClose }: { company: RegistrationCompany | null; onClose: () => void }) {
   if (!company) return null;
 
   return (
@@ -1066,7 +1122,7 @@ function PendingCompanyDetailModal({ company, onClose }) {
 export function SupervisorCompanyRegistrations() {
   const { t } = useI18n();
   const { refreshPortalState } = usePortalData();
-  const [companies, setCompanies] = useState([]);
+  const [companies, setCompanies] = useState<RegistrationCompany[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState('');
@@ -1074,20 +1130,21 @@ export function SupervisorCompanyRegistrations() {
   const [editingId, setEditingId] = useState('');
   const [editName, setEditName] = useState('');
   const [editIndustry, setEditIndustry] = useState('');
-  const [editPlan, setEditPlan] = useState('essential');
-  const [editUsersLimit, setEditUsersLimit] = useState(3);
-  const [editSkuLimit, setEditSkuLimit] = useState(200);
-  const [detailCompany, setDetailCompany] = useState(null);
-  const [activeTab, setActiveTab] = useState('pending');
+  const [editPlan, setEditPlan] = useState<string>('essential');
+  // Number inputs store their raw string after the first edit; the API parses it.
+  const [editUsersLimit, setEditUsersLimit] = useState<number | string>(3);
+  const [editSkuLimit, setEditSkuLimit] = useState<number | string>(200);
+  const [detailCompany, setDetailCompany] = useState<RegistrationCompany | null>(null);
+  const [activeTab, setActiveTab] = useState<'pending' | 'active'>('pending');
 
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      const data = await apiFetch('/registrations/companies');
-      setCompanies(Array.isArray(data.companies) ? data.companies : []);
+      const data = await apiFetch<{ companies?: unknown } | null>('/registrations/companies');
+      setCompanies(Array.isArray(data?.companies) ? (data.companies as RegistrationCompany[]) : []);
     } catch (e) {
-      setError(e.body?.error || e.message || 'Unable to load list.');
+      setError(errorText(e) || 'Unable to load list.');
       setCompanies([]);
     } finally {
       setLoading(false);
@@ -1098,7 +1155,7 @@ export function SupervisorCompanyRegistrations() {
     load();
   }, [load]);
 
-  async function approve(companyId) {
+  async function approve(companyId: string) {
     setBusyId(companyId);
     setError('');
     try {
@@ -1109,13 +1166,13 @@ export function SupervisorCompanyRegistrations() {
       await load();
       await refreshPortalState();
     } catch (e) {
-      setError(e.body?.error || e.message || 'Approval failed.');
+      setError(errorText(e) || 'Approval failed.');
     } finally {
       setBusyId('');
     }
   }
 
-  async function reject(companyId) {
+  async function reject(companyId: string) {
     setRejectingId(companyId);
   }
 
@@ -1133,7 +1190,7 @@ export function SupervisorCompanyRegistrations() {
       await load();
       await refreshPortalState();
     } catch (e) {
-      setError(e.body?.error || e.message || 'Reject failed.');
+      setError(errorText(e) || 'Reject failed.');
     } finally {
       setBusyId('');
     }
@@ -1150,13 +1207,13 @@ export function SupervisorCompanyRegistrations() {
       setEditingId('');
       await load();
     } catch (e) {
-      setError(e.body?.error || e.message || 'Update failed.');
+      setError(errorText(e) || 'Update failed.');
     } finally {
       setBusyId('');
     }
   }
 
-  function startEdit(c) {
+  function startEdit(c: RegistrationCompany) {
     setEditingId(c.id);
     setEditName(c.name);
     setEditIndustry(c.industry || '');

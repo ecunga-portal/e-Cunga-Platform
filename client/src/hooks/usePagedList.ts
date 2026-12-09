@@ -18,7 +18,8 @@ export function usePagedList<T>(items: readonly T[] | null | undefined, options:
   const resetKey = options.resetKey ?? '';
   const [page, setPage] = useState(1);
 
-  const list = Array.isArray(items) ? items : [];
+  // Annotated: Array.isArray widens a readonly T[] to any[].
+  const list: readonly T[] = Array.isArray(items) ? items : [];
 
   useEffect(() => {
     setPage(1);

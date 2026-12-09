@@ -52,9 +52,25 @@ interface ConsumeStockInput {
   relatedRequisitionId?: string;
 }
 
+/** A line as submitted; the API stores a missing estimatedCost as 0. */
+export type RequisitionLineInput = Omit<RequisitionLine, 'estimatedCost'> & { estimatedCost?: number };
+
+/** Body of POST /workspace/users/invite. */
+export interface InviteUserResult {
+  inviteEmailSent?: boolean;
+  inviteEmailKind?: string;
+  temporaryPassword?: string;
+}
+
+/** Body of PATCH /workspace/users/:id/toggle-active. */
+export interface ToggleUserActiveResult {
+  allCompanyUsersDisabled?: boolean;
+  companyName?: string;
+}
+
 interface RequisitionInput {
   title: string;
-  lines?: RequisitionLine[];
+  lines?: RequisitionLineInput[];
   priority?: RequisitionPriority;
   location?: string;
   requestingDepartment?: string;
@@ -147,8 +163,8 @@ export interface PortalActions {
   attachDeliveryNote: (invoiceId: string, deliveryNoteUrl?: string) => Promise<void>;
   attachFinalInvoice: (invoiceId: string, finalInvoiceUrl?: string) => Promise<void>;
   upsertSupplierCatalogItem: (payload: CatalogItemInput) => Promise<void>;
-  inviteWorkspaceUser: (payload: InviteUserInput) => Promise<unknown>;
-  toggleWorkspaceUserActive: (userId: string) => Promise<unknown>;
+  inviteWorkspaceUser: (payload: InviteUserInput) => Promise<InviteUserResult | null>;
+  toggleWorkspaceUserActive: (userId: string) => Promise<ToggleUserActiveResult | null>;
   updateWorkspaceUser: (userId: string, patch: JsonPatch) => Promise<void>;
   deleteWorkspaceUser: (userId: string) => Promise<void>;
   patchCompanySettings: (patch: CompanySettingsPatch) => Promise<void>;
@@ -766,7 +782,7 @@ export function PortalStateProvider({ children }: { children: ReactNode }) {
   const inviteWorkspaceUser = useCallback<PortalActions['inviteWorkspaceUser']>(
     async (payload) => {
       requireApiWorkspace(portalUsesLive);
-      const data = await apiFetch('/workspace/users/invite', {
+      const data = await apiFetch<InviteUserResult | null>('/workspace/users/invite', {
         method: 'POST',
         body: JSON.stringify({
           email: payload.email,
@@ -790,7 +806,7 @@ export function PortalStateProvider({ children }: { children: ReactNode }) {
   const toggleWorkspaceUserActive = useCallback<PortalActions['toggleWorkspaceUserActive']>(
     async (userId) => {
       requireApiWorkspace(portalUsesLive);
-      const data = await apiFetch(`/workspace/users/${encodeURIComponent(userId)}/toggle-active`, {
+      const data = await apiFetch<ToggleUserActiveResult | null>(`/workspace/users/${encodeURIComponent(userId)}/toggle-active`, {
         method: 'PATCH',
       });
       await refreshPortalState({ force: true });

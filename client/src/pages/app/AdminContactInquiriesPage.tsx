@@ -1,9 +1,17 @@
-import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import {
+  useState,
+  useEffect,
+  useMemo,
+  useRef,
+  useCallback,
+  type ClipboardEvent,
+  type DragEvent,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 import { apiFetch, apiUploadMedia } from '../../api/client.ts';
-import { useI18n } from '../../i18n/I18nContext.tsx';
 import { useFlash } from '../../context/FlashContext.tsx';
 import { usePortalData } from '../../context/PortalStateContext.tsx';
-import { useAuth } from '../../context/AuthContext.tsx';
 import { usePagedList } from '../../hooks/usePagedList.ts';
 import ListPageControls from '../../components/ListPageControls.tsx';
 import { ConfirmModal } from '../../components/ConfirmModal.tsx';
@@ -12,9 +20,78 @@ import ui from './DashboardUi.module.css';
 // ─── Rich Text Editor Toolbar ─────────────────────────────────────────────────
 const FONT_SIZES  = ['10', '11', '12', '13', '14', '16', '18', '20', '24', '28', '32', '36', '48'];
 const FONT_FACES  = ['Default', 'Arial', 'Georgia', 'Times New Roman', 'Courier New', 'Verdana', 'Trebuchet MS'];
-const HEADING_MAP = { 'p': 'Normal', 'h1': 'Heading 1', 'h2': 'Heading 2', 'h3': 'Heading 3', 'h4': 'Heading 4' };
+const HEADING_MAP: Record<string, string> = { 'p': 'Normal', 'h1': 'Heading 1', 'h2': 'Heading 2', 'h3': 'Heading 3', 'h4': 'Heading 4' };
 
-function ToolbarBtn({ title, active, onClick, children, danger }) {
+/** Mirrors a ContactInquiry reply attachment subdocument. */
+interface InquiryAttachment {
+  url: string;
+  publicId?: string;
+  originalName?: string;
+  resourceType?: string;
+  bytes?: number;
+}
+
+interface InquiryReply {
+  adminId?: string;
+  adminName?: string;
+  subject?: string;
+  htmlBody?: string;
+  textBody?: string;
+  /** Schema default is `[]`, so the API always sends an array. */
+  attachments: InquiryAttachment[];
+  createdAt?: string;
+}
+
+/** Mirrors a ContactInquiry document returned by the admin API. */
+interface ContactInquiry {
+  _id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  industry?: string;
+  message: string;
+  attachments?: InquiryAttachment[];
+  replies?: InquiryReply[];
+  status: 'open' | 'replied' | 'closed';
+  readAt?: string | null;
+  createdAt: string;
+}
+
+/** A file attached in the reply composer, uploaded to Cloudinary before send. */
+interface PendingAttachment {
+  name: string;
+  file: File;
+  url: string | null;
+  uploading: boolean;
+  error: string | null;
+  resourceType?: string;
+  bytes?: number;
+}
+
+interface ReplyResponse {
+  ok?: boolean;
+  inquiry?: ContactInquiry;
+  error?: string;
+}
+
+interface ToolbarOption {
+  value: string;
+  label: string;
+}
+
+function errorText(err: unknown, fallback: string): string {
+  return (err instanceof Error && err.message) || fallback;
+}
+
+interface ToolbarBtnProps {
+  title: string;
+  active?: boolean;
+  onClick: (e: MouseEvent<HTMLButtonElement>) => void;
+  children: ReactNode;
+  danger?: boolean;
+}
+
+function ToolbarBtn({ title, active, onClick, children, danger }: ToolbarBtnProps) {
   return (
     <button
       type="button"
@@ -46,7 +123,15 @@ function ToolbarSep() {
   return <span style={{ width: '1px', background: '#e2e8f0', alignSelf: 'stretch', margin: '0 3px' }} />;
 }
 
-function ToolbarSelect({ value, onChange, options, width = '90px', title }) {
+interface ToolbarSelectProps {
+  value: string;
+  onChange: (value: string) => void;
+  options: ToolbarOption[];
+  width?: string;
+  title: string;
+}
+
+function ToolbarSelect({ value, onChange, options, width = '90px', title }: ToolbarSelectProps) {
   return (
     <select
       title={title}
@@ -66,7 +151,7 @@ function ToolbarSelect({ value, onChange, options, width = '90px', title }) {
       }}
     >
       {options.map((o) => (
-        <option key={o.value ?? o} value={o.value ?? o}>{o.label ?? o}</option>
+        <option key={o.value} value={o.value}>{o.label}</option>
       ))}
     </select>
   );
@@ -79,7 +164,7 @@ const COLOURS = [
   '#fecaca','#fed7aa','#fef08a','#bbf7d0','#bfdbfe','#ddd6fe','#f3e8ee',
 ];
 
-function ColourPicker({ onPick, title }) {
+function ColourPicker({ onPick, title }: { onPick: (colour: string) => void; title: string }) {
   const [open, setOpen] = useState(false);
   return (
     <div style={{ position: 'relative', display: 'inline-block' }}>
@@ -126,15 +211,20 @@ function ColourPicker({ onPick, title }) {
 }
 
 // ─── The full Reply Modal ──────────────────────────────────────────────────────
-function ReplyModal({ inquiry, onClose, onSent }) {
+interface ReplyModalProps {
+  inquiry: ContactInquiry;
+  onClose: () => void;
+  onSent: (inquiry: ContactInquiry | undefined) => void;
+}
+
+function ReplyModal({ inquiry, onClose, onSent }: ReplyModalProps) {
   const { state } = usePortalData();
-  const { user }  = useAuth();
   const { flash } = useFlash();
 
-  const editorRef  = useRef(null);
-  const fileRef    = useRef(null);
+  const editorRef  = useRef<HTMLDivElement>(null);
+  const fileRef    = useRef<HTMLInputElement>(null);
 
-  const [attachments, setAttachments]   = useState([]);  // { file, name, url?, uploading, error }
+  const [attachments, setAttachments]   = useState<PendingAttachment[]>([]);
   const [sending, setSending]           = useState(false);
   const [uploadingCount, setUploadingCount] = useState(0);
   const [err, setErr]                   = useState('');
@@ -166,7 +256,7 @@ function ReplyModal({ inquiry, onClose, onSent }) {
     });
   }, []);
 
-  const exec = useCallback((cmd, val = null) => {
+  const exec = useCallback((cmd: string, val?: string) => {
     editorRef.current?.focus();
     document.execCommand(cmd, false, val);
     syncFmt();
@@ -185,8 +275,8 @@ function ReplyModal({ inquiry, onClose, onSent }) {
   }
 
   // Upload files via Cloudinary
-  async function handleFiles(files) {
-    const newFiles = Array.from(files).map((f) => ({
+  async function handleFiles(files: FileList | File[]) {
+    const newFiles: PendingAttachment[] = Array.from(files).map((f) => ({
       name: f.name, file: f, url: null, uploading: true, error: null,
     }));
     setAttachments((prev) => [...prev, ...newFiles]);
@@ -209,7 +299,7 @@ function ReplyModal({ inquiry, onClose, onSent }) {
           setAttachments((prev) =>
             prev.map((a) =>
               a.name === entry.name && a.uploading
-                ? { ...a, uploading: false, error: e.message }
+                ? { ...a, uploading: false, error: e instanceof Error ? e.message : null }
                 : a
             )
           );
@@ -220,23 +310,23 @@ function ReplyModal({ inquiry, onClose, onSent }) {
     );
   }
 
-  function removeAttachment(idx) {
+  function removeAttachment(idx: number) {
     setAttachments((prev) => prev.filter((_, i) => i !== idx));
   }
 
   // Paste images from clipboard
-  function handlePaste(e) {
+  function handlePaste(e: ClipboardEvent<HTMLDivElement>) {
     const items = e.clipboardData?.items || [];
     const imageItems = Array.from(items).filter((i) => i.type.startsWith('image/'));
     if (imageItems.length) {
       e.preventDefault();
-      const files = imageItems.map((i) => i.getAsFile()).filter(Boolean);
+      const files = imageItems.map((i) => i.getAsFile()).filter((f): f is File => f !== null);
       handleFiles(files);
     }
   }
 
   // Drag & drop onto editor
-  function handleDrop(e) {
+  function handleDrop(e: DragEvent<HTMLDivElement>) {
     e.preventDefault();
     const files = e.dataTransfer?.files;
     if (files?.length) handleFiles(files);
@@ -263,7 +353,7 @@ function ReplyModal({ inquiry, onClose, onSent }) {
       }));
 
       // Send as JSON — files are already pre-uploaded to Cloudinary
-      const res = await apiFetch(`/admin/contact-inquiries/${inquiry._id}/reply`, {
+      const res = await apiFetch<ReplyResponse | null>(`/admin/contact-inquiries/${inquiry._id}/reply`, {
         method: 'POST',
         body: JSON.stringify({ subject: autoSubject, htmlBody: html, textBody: text, uploadedAttachments }),
       });
@@ -276,7 +366,7 @@ function ReplyModal({ inquiry, onClose, onSent }) {
         throw new Error(res?.error || 'Failed to send reply');
       }
     } catch (e) {
-      setErr(e.message || 'Failed to send reply.');
+      setErr(errorText(e, 'Failed to send reply.'));
     } finally {
       setSending(false);
     }
@@ -387,8 +477,8 @@ function ReplyModal({ inquiry, onClose, onSent }) {
             onChange={(v) => {
               editorRef.current?.focus();
               // Use fontSize command (1–7 HTML sizes) or direct span insertion
-              const sizeMap = { '10':1,'11':1,'12':2,'13':2,'14':3,'16':4,'18':4,'20':5,'24':5,'28':6,'32':6,'36':6,'48':7 };
-              exec('fontSize', sizeMap[v] || 3);
+              const sizeMap: Record<string, number> = { '10':1,'11':1,'12':2,'13':2,'14':3,'16':4,'18':4,'20':5,'24':5,'28':6,'32':6,'36':6,'48':7 };
+              exec('fontSize', String(sizeMap[v] || 3));
             }}
           />
           <ToolbarSep />
@@ -678,12 +768,20 @@ function ReplyModal({ inquiry, onClose, onSent }) {
 }
 
 // ─── Contact Detail + Thread Modal ────────────────────────────────────────────
-function ContactDetailModal({ isOpen, inquiry, onClose, onDelete, onReply }) {
+interface ContactDetailModalProps {
+  isOpen: boolean;
+  inquiry: ContactInquiry | null;
+  onClose: () => void;
+  onDelete: (inquiry: ContactInquiry) => void;
+  onReply: (inquiry: ContactInquiry) => void;
+}
+
+function ContactDetailModal({ isOpen, inquiry, onClose, onDelete, onReply }: ContactDetailModalProps) {
   if (!isOpen || !inquiry) return null;
 
   const replies = inquiry.replies || [];
 
-  const label = (text) => (
+  const label = (text: string) => (
     <label style={{
       display: 'block', fontSize: '0.75rem', color: '#64748b',
       marginBottom: '0.35rem', textTransform: 'uppercase',
@@ -849,13 +947,13 @@ function ContactDetailModal({ isOpen, inquiry, onClose, onDelete, onReply }) {
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export function AdminContactInquiries() {
   const { flash, FlashBanner } = useFlash();
-  const [inquiries, setInquiries]         = useState([]);
+  const [inquiries, setInquiries]         = useState<ContactInquiry[]>([]);
   const [loading, setLoading]             = useState(true);
   const [search, setSearch]               = useState('');
   const [industryFilter, setIndustryFilter] = useState('all');
-  const [selectedInquiry, setSelectedInquiry] = useState(null);
-  const [replyingTo, setReplyingTo]       = useState(null);
-  const [deletingInquiry, setDeletingInquiry] = useState(null);
+  const [selectedInquiry, setSelectedInquiry] = useState<ContactInquiry | null>(null);
+  const [replyingTo, setReplyingTo]       = useState<ContactInquiry | null>(null);
+  const [deletingInquiry, setDeletingInquiry] = useState<ContactInquiry | null>(null);
   const [deletingBusy, setDeletingBusy]   = useState(false);
 
   useEffect(() => { loadInquiries(); }, []);
@@ -863,26 +961,26 @@ export function AdminContactInquiries() {
   async function loadInquiries() {
     try {
       setLoading(true);
-      const data = await apiFetch('/admin/contact-inquiries?limit=100');
+      const data = await apiFetch<{ inquiries?: ContactInquiry[] }>('/admin/contact-inquiries?limit=100');
       setInquiries(data.inquiries || []);
     } catch (err) {
-      flash(err?.message || 'Could not load contact inquiries.', 'error');
+      flash(errorText(err, 'Could not load contact inquiries.'), 'error');
     } finally {
       setLoading(false);
     }
   }
 
-  async function handleDelete(inquiry) {
+  async function handleDelete(inquiry: ContactInquiry | null) {
     try {
-      await apiFetch(`/admin/contact-inquiries/${inquiry._id}`, { method: 'DELETE' });
+      await apiFetch(`/admin/contact-inquiries/${inquiry?._id}`, { method: 'DELETE' });
       flash('Inquiry deleted.', 'ok');
       loadInquiries();
     } catch (err) {
-      flash(err?.message || 'Could not delete inquiry.', 'error');
+      flash(errorText(err, 'Could not delete inquiry.'), 'error');
     }
   }
 
-  function handleReplySent(updatedInquiry) {
+  function handleReplySent(updatedInquiry: ContactInquiry | undefined) {
     if (updatedInquiry) {
       setInquiries((prev) =>
         prev.map((q) => q._id === updatedInquiry._id ? { ...q, ...updatedInquiry } : q)
@@ -903,7 +1001,7 @@ export function AdminContactInquiries() {
 
   const pager = usePagedList(filtered, { pageSize: 20, resetKey: filtered.length });
 
-  const statusColor = (status) =>
+  const statusColor = (status: ContactInquiry['status']) =>
     status === 'replied' ? { bg: '#dcfce7', color: '#15803d' }
     : status === 'closed' ? { bg: '#f1f5f9', color: '#475569' }
     : { bg: '#fef9c3', color: '#854d0e' };

@@ -1,7 +1,8 @@
 ﻿import { useEffect, useMemo, useRef, useState } from 'react';
+import type { CSSProperties, MouseEvent as ReactMouseEvent, ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.tsx';
-import { usePortalData } from '../../context/PortalStateContext.tsx';
+import { usePortalData, type PortalStateContextValue, type PortalWorkspaceState } from '../../context/PortalStateContext.tsx';
 import { useI18n } from '../../i18n/I18nContext.tsx';
 import ListPageControls from '../../components/ListPageControls.tsx';
 import { usePagedList } from '../../hooks/usePagedList.ts';
@@ -20,27 +21,40 @@ import ui from './DashboardUi.module.css';
 import { conicGradientFromSlices, REPORT_SLICE_COLORS } from '../../utils/reportCharts.ts';
 import { downloadAoAAsXlsx, buildExcelHeader } from '../../utils/downloadXlsx.ts';
 import { createPdf } from '../../utils/buildPdf.ts';
-import { getPeriodBounds, isoInRange } from '../../utils/reportFilters.ts';
 import { buildInventoryMovement, formatMovementQty } from '../../utils/inventoryMovement.ts';
 import { ClearFiltersIconButton, MoneyFigure, StatusBadge, formatDate, formatMoney, workflowLabel } from './roleUi.tsx';
-import jsPDF from 'jspdf';
 import { InventoryFilterSelect } from '../../components/InventoryFilterSelect.tsx';
+import type { Invoice, InvoiceInstallment, InvoiceStatus, PortalUser, Requisition } from '../../types/portal.ts';
+import type { SessionUser } from '../../types/user.ts';
 
+/** Invoices may still carry the legacy `stockRequestId` link instead of `requisitionId`. */
+type LegacyInvoice = Invoice & { stockRequestId?: string };
 
-function useAccountantActor(state, user) {
+/** Document opened in the shared viewer modal. */
+interface DocPreview {
+  url: string;
+  title: string;
+}
+
+/** Message from a caught value; mirrors the old `err?.message` reads. */
+function caughtMessage(err: unknown): string {
+  return err instanceof Error ? err.message : '';
+}
+
+function useAccountantActor(state: PortalWorkspaceState, user: SessionUser | null) {
   return useMemo(
     () => state.users.find((entry) => entry.email === user?.email) || state.users.find((entry) => entry.role === 'accountant'),
     [state.users, user?.email]
   );
 }
 
-function displayRequestRef(id) {
+function displayRequestRef(id: string | null | undefined) {
   if (!id) return '';
   if (String(id).startsWith('Req-')) return String(id).replace(/^Req/, 'REQ');
   return String(id).replace(/^req_/, 'REQ-');
 }
 
-function DeliveryNoteIcon({ size = 16 }) {
+function DeliveryNoteIcon({ size = 16 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
       <path
@@ -64,7 +78,7 @@ function DeliveryNoteIcon({ size = 16 }) {
   );
 }
 
-function AcceptedProformaIcon({ size = 16 }) {
+function AcceptedProformaIcon({ size = 16 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
       <path
@@ -87,7 +101,7 @@ function AcceptedProformaIcon({ size = 16 }) {
   );
 }
 
-function PayNotifyIcon({ size = 16 }) {
+function PayNotifyIcon({ size = 16 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
       <path
@@ -102,7 +116,7 @@ function PayNotifyIcon({ size = 16 }) {
 }
 
 /** Credit / deferred payment — supplier fulfils on terms without immediate disbursement. */
-function CreditPurchaseIcon({ size = 16 }) {
+function CreditPurchaseIcon({ size = 16 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
       <rect x="2" y="5" width="20" height="14" rx="2" stroke="currentColor" strokeWidth="2" />
@@ -112,7 +126,7 @@ function CreditPurchaseIcon({ size = 16 }) {
   );
 }
 
-function AccountantIcon({ kind }) {
+function AccountantIcon({ kind }: { kind: string }) {
   const common = { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': true };
   if (kind === 'invoice') {
     return (
@@ -137,11 +151,11 @@ function AccountantIcon({ kind }) {
   );
 }
 
-function invoiceDocsCount(invoice) {
+function invoiceDocsCount(invoice: Pick<Invoice, 'attachmentUrl' | 'deliveryNoteUrl' | 'finalInvoiceUrl'>) {
   return [invoice.attachmentUrl, invoice.deliveryNoteUrl, invoice.finalInvoiceUrl].filter(Boolean).length;
 }
 
-function safeDocUrl(url) {
+function safeDocUrl(url: unknown): string {
   if (!url || typeof url !== 'string') return '';
   const t = url.trim();
   if (!t) return '';
@@ -149,16 +163,16 @@ function safeDocUrl(url) {
   return t.startsWith('/') ? t : `/${t}`;
 }
 
-function resolveDocUrlForPreview(url) {
+function resolveDocUrlForPreview(url: unknown): string {
   return resolvePortalDocumentUrl(url) || safeDocUrl(url);
 }
 
-function toYmdLocal(d) {
+function toYmdLocal(d: Date | null | undefined): string {
   if (!d || Number.isNaN(d.getTime())) return '';
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-function parseYmdLocal(s) {
+function parseYmdLocal(s: unknown): Date | null {
   if (!s || typeof s !== 'string') return null;
   const [y, m, d] = s.split('-').map((x) => Number(x));
   if (!y || !m || !d) return null;
@@ -183,7 +197,7 @@ const CHART_MONTHS = [
 ];
 
 /** e.g. "from March to April 2026" or "January 2026" when single month */
-function chartDurationPhrase(start, end) {
+function chartDurationPhrase(start: Date, end: Date): string {
   const sm = start.getMonth();
   const sy = start.getFullYear();
   const em = end.getMonth();
@@ -198,14 +212,17 @@ function chartDurationPhrase(start, end) {
 }
 
 /** Invoices awaiting accountant proforma review (approve / reject). Clerk must accept supplier proforma first. */
-export function isInvoicePendingAccountantReview(status, requisitionStatus) {
+export function isInvoicePendingAccountantReview(status: string, requisitionStatus?: string): boolean {
   if (!['proformaReceived', 'sent', 'draft'].includes(status)) return false;
   if (requisitionStatus === 'proformaAwaitingClerk') return false;
   return true;
 }
 
 /** Proforma pipeline rows that should appear in accountant dashboards / vendor ledger (excludes pre–clerk-accept). */
-export function isProformaVisibleToAccountantAfterClerk(invoice, requisitions) {
+export function isProformaVisibleToAccountantAfterClerk(
+  invoice: LegacyInvoice | null | undefined,
+  requisitions: readonly Requisition[]
+): boolean {
   if (invoice?.type !== 'proforma') return true;
   const rid = invoice.requisitionId || invoice.stockRequestId;
   const r = rid ? requisitions.find((q) => q.id === rid) : null;
@@ -213,7 +230,7 @@ export function isProformaVisibleToAccountantAfterClerk(invoice, requisitions) {
   return true;
 }
 
-function invoiceTabBucket(status, requisitionStatus) {
+function invoiceTabBucket(status: string, requisitionStatus?: string) {
   if (status === 'proformaApproved') return 'accepted';
   if (requisitionStatus === 'proformaAwaitingClerk' && ['proformaReceived', 'sent', 'draft'].includes(status)) {
     return 'awaiting_clerk';
@@ -236,17 +253,17 @@ function initialsFor(name = '') {
     .toUpperCase();
 }
 
-function requisitionTotalQty(requisition) {
+function requisitionTotalQty(requisition: Requisition | null | undefined): number {
   return requisition?.lines?.reduce((sum, line) => sum + Number(line.quantity || 0), 0) || 0;
 }
 
-function requisitionPrimaryItem(requisition) {
+function requisitionPrimaryItem(requisition: Requisition | null | undefined): string {
   if (!requisition?.lines?.length) return 'Inventory request';
   if (requisition.lines.length === 1) return requisition.lines[0].description;
   return `${requisition.lines[0].description} +${requisition.lines.length - 1} more`;
 }
 
-function accountantFinanceBucket(status, requisitionStatus) {
+function accountantFinanceBucket(status: string, requisitionStatus?: string) {
   if (status === 'rejected') return 'rejected';
   if (requisitionStatus === 'proformaAwaitingClerk' && ['proformaReceived', 'sent', 'draft'].includes(status)) {
     return 'awaiting_clerk';
@@ -256,7 +273,7 @@ function accountantFinanceBucket(status, requisitionStatus) {
 }
 
 /** Final invoice (supplier) + delivery note URLs for a requisition (may span proforma + final invoice rows). */
-function supportingDocumentsForInvoice(state, invoice) {
+function supportingDocumentsForInvoice(state: PortalWorkspaceState, invoice: LegacyInvoice | null | undefined) {
   const rid = String(invoice?.requisitionId || invoice?.stockRequestId || '').trim();
   if (!rid) {
     return {
@@ -264,7 +281,7 @@ function supportingDocumentsForInvoice(state, invoice) {
       deliveryNoteUrl: String(invoice?.deliveryNoteUrl || '').trim(),
     };
   }
-  const related = state.invoices.filter((i) => {
+  const related = state.invoices.filter((i: LegacyInvoice) => {
     const ir = String(i.requisitionId || i.stockRequestId || '').trim();
     return ir === rid;
   });
@@ -284,7 +301,7 @@ function supportingDocumentsForInvoice(state, invoice) {
   return { finalInvoiceUrl, deliveryNoteUrl };
 }
 
-function accountantFinanceLabel(status, requisitionStatus) {
+function accountantFinanceLabel(status: string, requisitionStatus?: string): string {
   if (requisitionStatus === 'proformaAwaitingClerk' && ['proformaReceived', 'sent', 'draft'].includes(status)) {
     return 'Awaiting clerk';
   }
@@ -300,11 +317,19 @@ function accountantFinanceLabel(status, requisitionStatus) {
   return workflowLabel(status);
 }
 
+interface ChartTip {
+  left: number;
+  top: number;
+  label: string;
+  actual: number;
+  budget: number;
+}
+
 export function AccountantDashboard() {
   const { t } = useI18n();
   const { state } = usePortalData();
   const navigate = useNavigate();
-  const chartWrapRef = useRef(null);
+  const chartWrapRef = useRef<HTMLDivElement>(null);
   const [customFrom, setCustomFrom] = useState(() => {
     const end = new Date();
     const endD = new Date(end.getFullYear(), end.getMonth(), end.getDate());
@@ -316,12 +341,10 @@ export function AccountantDashboard() {
     const end = new Date();
     return toYmdLocal(new Date(end.getFullYear(), end.getMonth(), end.getDate()));
   });
-  const [chartTip, setChartTip] = useState(null);
+  const [chartTip, setChartTip] = useState<ChartTip | null>(null);
   const [invoiceStatusFilter, setInvoiceStatusFilter] = useState('all');
   const [currencyFilter, setCurrencyFilter] = useState('all');
-  const [supplierFilter, setSupplierFilter] = useState('all');
-  const [paymentMethodFilter, setPaymentMethodFilter] = useState('all');
-  const [pdfPreviewReq, setPdfPreviewReq] = useState(null);
+  const [pdfPreviewReq, setPdfPreviewReq] = useState<Requisition | null>(null);
   const currentMonthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   const currentMonthEnd = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0, 23, 59, 59, 999);
   
@@ -332,7 +355,6 @@ export function AccountantDashboard() {
     });
   }, [state.invoices]);
 
-  const readyToPayCount = scopedInvoices.filter((entry) => entry.status === 'proformaApproved').length;
   const pendingPaymentsAmount = scopedInvoices
     .filter((entry) => entry.status === 'proformaApproved')
     .reduce((sum, entry) => sum + Number(entry.amount || 0), 0);
@@ -382,7 +404,7 @@ export function AccountantDashboard() {
     state.invoices.forEach((inv) => {
       if (['paid', 'deliveryNoteAttached', 'closed'].includes(inv.status)) return;
       const dueDate = inv.dueDate ? new Date(inv.dueDate) : new Date(inv.createdAt);
-      const daysOverdue = Math.floor((now - dueDate) / (1000 * 60 * 60 * 24));
+      const daysOverdue = Math.floor((now.getTime() - dueDate.getTime()) / (1000 * 60 * 60 * 24));
       const amount = Number(inv.amount || 0);
 
       if (daysOverdue <= 30) {
@@ -406,7 +428,7 @@ export function AccountantDashboard() {
   // Cash flow projection
   const cashFlowProjection = useMemo(() => {
     const now = new Date();
-    const projection = [];
+    const projection: { month: string; amount: number }[] = [];
     const months = ['This Month', 'Next Month', 'Month +2', 'Month +3'];
 
     months.forEach((label, index) => {
@@ -442,7 +464,7 @@ export function AccountantDashboard() {
       endDay = b;
     }
 
-    let chartRangeDays = Math.floor((endDay - startDay) / (24 * 60 * 60 * 1000)) + 1;
+    let chartRangeDays = Math.floor((endDay.getTime() - startDay.getTime()) / (24 * 60 * 60 * 1000)) + 1;
     if (chartRangeDays > 365) {
       startDay = new Date(endDay);
       startDay.setDate(startDay.getDate() - 364);
@@ -462,7 +484,7 @@ export function AccountantDashboard() {
       if (!ts) continue;
       const dt = new Date(ts);
       const day = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
-      const idx = Math.floor((day - startDay) / (24 * 60 * 60 * 1000));
+      const idx = Math.floor((day.getTime() - startDay.getTime()) / (24 * 60 * 60 * 1000));
       if (idx < 0 || idx >= chartRangeDays) continue;
       actualByDay[idx] += Number(inv.amount || 0);
     }
@@ -474,7 +496,7 @@ export function AccountantDashboard() {
     const maxYRaw = Math.max(1, ...actualByDay, ...budgetByDay);
 
     // Choose readable y-axis ticks (0, 5M, 10M, 15M...) instead of arbitrary halves.
-    const niceStep = (maxValue, targetTicks = 4) => {
+    const niceStep = (maxValue: number, targetTicks = 4) => {
       const rough = maxValue / Math.max(1, targetTicks);
       const pow = 10 ** Math.floor(Math.log10(Math.max(1, rough)));
       const base = rough / pow;
@@ -492,10 +514,10 @@ export function AccountantDashboard() {
     const plotW = W - PAD_L - PAD_R;
     const plotH = H - PAD_TOP - PAD_BOT;
     const step = chartRangeDays === 1 ? 0 : plotW / (chartRangeDays - 1);
-    const yFor = (v) => PAD_TOP + (1 - Math.min(1, v / maxTick)) * plotH;
-    const xFor = (i) => PAD_L + i * step;
+    const yFor = (v: number) => PAD_TOP + (1 - Math.min(1, v / maxTick)) * plotH;
+    const xFor = (i: number) => PAD_L + i * step;
 
-    const toPoints = (arr) => arr.map((v, i) => `${xFor(i).toFixed(2)},${yFor(v).toFixed(2)}`).join(' ');
+    const toPoints = (arr: number[]) => arr.map((v, i) => `${xFor(i).toFixed(2)},${yFor(v).toFixed(2)}`).join(' ');
 
     const MAX_X_TICKS = 14;
     const tickStride = Math.max(1, Math.ceil(chartRangeDays / MAX_X_TICKS));
@@ -503,8 +525,8 @@ export function AccountantDashboard() {
     for (let i = 0; i < chartRangeDays; i += tickStride) tickIdxSet.add(i);
     const tickIndices = [...tickIdxSet].sort((a, b) => a - b);
 
-    const labelDay = (d) => String(d.getDate());
-    const labelFull = (d) =>
+    const labelDay = (d: Date) => String(d.getDate());
+    const labelFull = (d: Date) =>
       `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
 
     const durationPhrase = chartDurationPhrase(startDay, endDay);
@@ -555,10 +577,10 @@ export function AccountantDashboard() {
   }, [customFrom, customTo, settledForChart]);
   const recentTransactions = [...state.invoices]
     .filter((inv) => isProformaVisibleToAccountantAfterClerk(inv, state.requisitions))
-    .sort((a, b) => new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt))
+    .sort((a, b) => new Date(b.updatedAt || b.createdAt).getTime() - new Date(a.updatedAt || a.createdAt).getTime())
     .slice(0, 4);
 
-  function transactionTone(status, requisitionStatus) {
+  function transactionTone(status: string, requisitionStatus?: string) {
     if (status === 'rejected') return ui.accountantTxnRejected;
     if (isInvoicePendingAccountantReview(status, requisitionStatus)) return ui.accountantTxnPending;
     if (requisitionStatus === 'proformaAwaitingClerk' && ['proformaReceived', 'sent', 'draft'].includes(status)) {
@@ -567,7 +589,7 @@ export function AccountantDashboard() {
     return ui.accountantTxnApproved;
   }
 
-  function transactionLabel(status, requisitionStatus) {
+  function transactionLabel(status: string, requisitionStatus?: string) {
     if (status === 'rejected') return 'Rejected';
     if (requisitionStatus === 'proformaAwaitingClerk' && ['proformaReceived', 'sent', 'draft'].includes(status)) {
       return 'Awaiting clerk';
@@ -689,7 +711,7 @@ export function AccountantDashboard() {
     });
   }
 
-  function moveChartTip(e, meta) {
+  function moveChartTip(e: ReactMouseEvent<SVGSVGElement>, meta: Pick<ChartTip, 'label' | 'actual' | 'budget'>) {
     const wrap = chartWrapRef.current;
     if (!wrap) return;
     const r = wrap.getBoundingClientRect();
@@ -702,7 +724,7 @@ export function AccountantDashboard() {
     });
   }
 
-  function onChartMouseMove(e) {
+  function onChartMouseMove(e: ReactMouseEvent<SVGSVGElement>) {
     const wrap = chartWrapRef.current;
     if (!wrap) return;
     const svg = e.currentTarget;
@@ -1053,13 +1075,11 @@ export function AccountantDashboard() {
 export function AccountantApprovals() {
   const { t } = useI18n();
   const { state, accountantReviewInvoice, markInvoicePaid, markInvoiceCreditPurchase } = usePortalData();
-  const { user } = useAuth();
-  const actor = useAccountantActor(state, user);
   const navigate = useNavigate();
   const { showFlash } = useFlash();
   const [filter, setFilter] = useState('approved');
-  const [busyInvoiceId, setBusyInvoiceId] = useState(null);
-  const [pdfPreviewReq, setPdfPreviewReq] = useState(null);
+  const [busyInvoiceId, setBusyInvoiceId] = useState<string | null>(null);
+  const [pdfPreviewReq, setPdfPreviewReq] = useState<Requisition | null>(null);
   const approvalRequests = useMemo(
     () =>
       state.invoices
@@ -1088,7 +1108,11 @@ export function AccountantApprovals() {
             proformaUrl: invoice.attachmentUrl || '',
           };
         })
-        .sort((a, b) => new Date(b.invoice.updatedAt || b.invoice.createdAt) - new Date(a.invoice.updatedAt || a.invoice.createdAt)),
+        .sort(
+          (a, b) =>
+            new Date(b.invoice.updatedAt || b.invoice.createdAt).getTime() -
+            new Date(a.invoice.updatedAt || a.invoice.createdAt).getTime()
+        ),
     [state.invoices, state.requisitions, state.users]
   );
   const approvalRequestsVisible = useMemo(
@@ -1108,8 +1132,8 @@ export function AccountantApprovals() {
     .filter((entry) => entry.bucket !== 'rejected')
     .reduce((sum, entry) => sum + entry.totalCost, 0);
 
-  async function onAccountantReview(invoiceId, decision) {
-    let reason = '';
+  async function onAccountantReview(invoiceId: string, decision: string) {
+    let reason: string | null = '';
     if (decision === 'rejected') {
       reason = window.prompt('Decline with reason (required):', '');
       if (reason === null) return;
@@ -1127,39 +1151,39 @@ export function AccountantApprovals() {
         decision === 'approved' ? 'ok' : 'warn'
       );
     } catch (e) {
-      showFlash(e.message || t('app.accountant.toastErrorGeneric'), 'error');
+      showFlash(caughtMessage(e) || t('app.accountant.toastErrorGeneric'), 'error');
     } finally {
       setBusyInvoiceId(null);
     }
   }
 
-  async function onPayAndNotify(invoiceId) {
+  async function onPayAndNotify(invoiceId: string) {
     setBusyInvoiceId(invoiceId);
     showFlash(t('app.accountant.toastPayProcessing'), 'loading');
     try {
-      await markInvoicePaid(invoiceId, actor?.id);
+      await markInvoicePaid(invoiceId);
       showFlash(t('app.accountant.toastPaySuccess'), 'ok');
     } catch (e) {
-      showFlash(e.message || t('app.accountant.toastErrorGeneric'), 'error');
+      showFlash(caughtMessage(e) || t('app.accountant.toastErrorGeneric'), 'error');
     } finally {
       setBusyInvoiceId(null);
     }
   }
 
-  async function onCreditPurchaseNotify(invoiceId) {
+  async function onCreditPurchaseNotify(invoiceId: string) {
     setBusyInvoiceId(invoiceId);
     showFlash(t('app.accountant.toastCreditProcessing'), 'loading');
     try {
       await markInvoiceCreditPurchase(invoiceId);
       showFlash(t('app.accountant.toastCreditSuccess'), 'ok');
     } catch (e) {
-      showFlash(e.message || t('app.accountant.toastErrorGeneric'), 'error');
+      showFlash(caughtMessage(e) || t('app.accountant.toastErrorGeneric'), 'error');
     } finally {
       setBusyInvoiceId(null);
     }
   }
 
-  async function onDeclineWithReason(invoiceId) {
+  async function onDeclineWithReason(invoiceId: string) {
     const reason = window.prompt('Decline with reason (required):', '');
     if (reason === null) return;
     if (!String(reason).trim()) {
@@ -1172,7 +1196,7 @@ export function AccountantApprovals() {
       await accountantReviewInvoice(invoiceId, 'rejected', reason);
       showFlash(t('app.accountant.toastDeclined'), 'warn');
     } catch (e) {
-      showFlash(e.message || t('app.accountant.toastErrorGeneric'), 'error');
+      showFlash(caughtMessage(e) || t('app.accountant.toastErrorGeneric'), 'error');
     } finally {
       setBusyInvoiceId(null);
     }
@@ -1229,7 +1253,7 @@ export function AccountantApprovals() {
                         type="button"
                         className={ui.accountantApprovalIdBtn}
                         title="Open requisition form"
-                        onClick={() => setPdfPreviewReq(entry.requisition)}
+                        onClick={() => setPdfPreviewReq(entry.requisition ?? null)}
                       >
                         {entry.requestId}
                       </button>
@@ -1467,6 +1491,13 @@ export function AccountantApprovals() {
   );
 }
 
+type PayModalInvoice = Pick<Invoice, 'id' | 'reference' | 'amount' | 'currency'>;
+
+/** Payment method modal: settle now ('paid') or record a credit purchase. */
+interface PayModalState extends PayModalInvoice {
+  type: 'paid' | 'credit';
+}
+
 export function AccountantInvoices() {
   const { t } = useI18n();
   const { state, accountantReviewInvoice, markInvoicePaid, markInvoiceCreditPurchase, attachPaymentProof } = usePortalData();
@@ -1476,14 +1507,14 @@ export function AccountantInvoices() {
   const navigate = useNavigate();
   const { showFlash } = useFlash();
   const [filter, setFilter] = useState('all');
-  const [busyId, setBusyId] = useState(null);
-  const [acctDocPreview, setAcctDocPreview] = useState(null);
-  const [pdfPreviewReq, setPdfPreviewReq] = useState(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [acctDocPreview, setAcctDocPreview] = useState<DocPreview | null>(null);
+  const [pdfPreviewReq, setPdfPreviewReq] = useState<Requisition | null>(null);
   // Payment proof upload state
-  const [proofUploadTarget, setProofUploadTarget] = useState(null); // { id, reference }
-  const [proofFile, setProofFile] = useState(null);
+  const [proofUploadTarget, setProofUploadTarget] = useState<Pick<Invoice, 'id' | 'reference'> | null>(null);
+  const [proofFile, setProofFile] = useState<File | null>(null);
   const [uploadingProof, setUploadingProof] = useState(false);
-  const proofFileInputRef = useRef(null);
+  const proofFileInputRef = useRef<HTMLInputElement>(null);
   const invoices = useMemo(
     () =>
       [...state.invoices]
@@ -1558,7 +1589,7 @@ export function AccountantInvoices() {
     return { kind: 'busy', count: pendingApprovals, pct };
   }, [invoices.length, pendingApprovals]);
 
-  function invoiceStatusTone(status, requisitionStatus) {
+  function invoiceStatusTone(status: string, requisitionStatus?: string) {
     if (status === 'rejected') return ui.accountantInvoiceBadgeRejected;
     if (status === 'proformaApproved') return ui.accountantInvoiceBadgeAccepted;
     if (status === 'partiallyPaid') return ui.accountantInvoiceBadgePartial;
@@ -1570,24 +1601,24 @@ export function AccountantInvoices() {
     return ui.accountantInvoiceBadgePending;
   }
 
-  function invoiceStatusLabel(status, requisitionStatus) {
+  function invoiceStatusLabel(status: string, requisitionStatus?: string) {
     return accountantFinanceLabel(status, requisitionStatus);
   }
 
-  async function onInvoiceApprove(id) {
+  async function onInvoiceApprove(id: string) {
     setBusyId(id);
     showFlash(t('app.accountant.toastInvoiceApproveProcessing'), 'loading');
     try {
       await accountantReviewInvoice(id, 'approved', actor?.id);
       showFlash(t('app.accountant.toastInvoiceApproved'), 'ok');
     } catch (e) {
-      showFlash(e.message || t('app.accountant.toastErrorGeneric'), 'error');
+      showFlash(caughtMessage(e) || t('app.accountant.toastErrorGeneric'), 'error');
     } finally {
       setBusyId(null);
     }
   }
 
-  async function onInvoiceReject(id) {
+  async function onInvoiceReject(id: string) {
     const reason = window.prompt('Decline with reason (required):', '');
     if (reason === null) return;
     if (!String(reason).trim()) {
@@ -1600,14 +1631,14 @@ export function AccountantInvoices() {
       await accountantReviewInvoice(id, 'rejected', reason);
       showFlash(t('app.accountant.toastInvoiceRejected'), 'warn');
     } catch (e) {
-      showFlash(e.message || t('app.accountant.toastErrorGeneric'), 'error');
+      showFlash(caughtMessage(e) || t('app.accountant.toastErrorGeneric'), 'error');
     } finally {
       setBusyId(null);
     }
   }
 
   // Payment method modal state
-  const [payModal, setPayModal] = useState(null); // { id, reference, type: 'paid'|'credit' }
+  const [payModal, setPayModal] = useState<PayModalState | null>(null);
   const [payChannel, setPayChannel] = useState('bank_transfer');
   const [payDeadline, setPayDeadline] = useState('');
   const [payBusy, setPayBusy] = useState(false);
@@ -1621,7 +1652,7 @@ export function AccountantInvoices() {
     { value: 'other', label: 'Other' },
   ];
 
-  function openPayModal(entry, type) {
+  function openPayModal(entry: PayModalInvoice, type: PayModalState['type']) {
     setPayModal({ id: entry.id, reference: entry.reference, amount: entry.amount, currency: entry.currency, type });
     setPayChannel('bank_transfer');
     setPayDeadline('');
@@ -1642,18 +1673,18 @@ export function AccountantInvoices() {
       }
       setPayModal(null);
     } catch (e) {
-      showFlash(e.message || t('app.accountant.toastErrorGeneric'), 'error');
+      showFlash(caughtMessage(e) || t('app.accountant.toastErrorGeneric'), 'error');
     } finally {
       setPayBusy(false);
       setBusyId(null);
     }
   }
 
-  async function onInvoicePay(entry) {
+  async function onInvoicePay(entry: PayModalInvoice) {
     openPayModal(entry, 'paid');
   }
 
-  async function onInvoiceCredit(entry) {
+  async function onInvoiceCredit(entry: PayModalInvoice) {
     openPayModal(entry, 'credit');
   }
 
@@ -1680,7 +1711,7 @@ export function AccountantInvoices() {
       setProofUploadTarget(null);
       setProofFile(null);
     } catch (e) {
-      showFlash(e.message || 'Failed to upload payment proof.', 'error');
+      showFlash(caughtMessage(e) || 'Failed to upload payment proof.', 'error');
     } finally {
       setUploadingProof(false);
     }
@@ -1843,7 +1874,7 @@ export function AccountantInvoices() {
                             type="button"
                             className={ui.accountantApprovalIdBtn}
                             title="Open requisition form"
-                            onClick={() => setPdfPreviewReq(entry.requisition)}
+                            onClick={() => setPdfPreviewReq(entry.requisition ?? null)}
                           >
                             {displayRequestRef(entry.requisition.id)}
                           </button>
@@ -1864,7 +1895,7 @@ export function AccountantInvoices() {
                 <div style={{ fontSize: '0.82rem' }}>
                   {entry.paymentChannel ? (
                     <span style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600, color: 'var(--ec-text)' }}>
-                      {entry.paymentChannel.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
+                      {entry.paymentChannel.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase())}
                     </span>
                   ) : (
                     <span style={{ color: 'var(--ec-muted)' }}>—</span>
@@ -1875,7 +1906,7 @@ export function AccountantInvoices() {
                     const deadline = entry.paymentDeadline || entry.dueDate;
                     if (!deadline) return <span style={{ color: 'var(--ec-muted)' }}>—</span>;
                     const due = new Date(deadline);
-                    const daysLeft = Math.ceil((due - Date.now()) / 86400000);
+                    const daysLeft = Math.ceil((due.getTime() - Date.now()) / 86400000);
                     const isOverdue = daysLeft < 0;
                     const isSoon = daysLeft >= 0 && daysLeft <= 7;
                     return (
@@ -2119,7 +2150,8 @@ export function AccountantInvoices() {
                 </>
               ) : (
                 <>
-                  <FileIcon size={28} style={{ color: 'var(--ec-muted)', marginBottom: '0.5rem' }} />
+                  {/* FileIcon takes no style prop; the previous inline style was never applied. */}
+                  <FileIcon size={28} />
                   <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--ec-muted)' }}>
                     Click to select a PDF, JPG, or PNG (max 10 MB)
                   </p>
@@ -2224,38 +2256,56 @@ export function AccountantInvoices() {
   );
 }
 
+/** Inline style carrying the `--fill` custom property used by the history progress bar. */
+function fillStyle(fill: string): CSSProperties & { '--fill': string } {
+  return { '--fill': fill };
+}
+
+/** Row shown in the payable-invoices table and the instalment history modal. */
+interface PaymentRow {
+  id: string;
+  ref: string;
+  dueDate: string;
+  amount: number;
+  currency: string;
+  amountPaid: number;
+  balanceDue: number;
+  status: InvoiceStatus;
+  installments: InvoiceInstallment[];
+  paymentChannel: string;
+  paymentDeadline: string;
+}
+
 export function AccountantPayments() {
   const { t } = useI18n();
-  const { state, markInvoicePaid, markInvoiceCreditPurchase, attachPaymentProof, recordPartialPayment } = usePortalData();
-  const { user } = useAuth();
-  const actor = useAccountantActor(state, user);
+  const { state, markInvoicePaid } = usePortalData();
   const { showFlash } = useFlash();
   const payable = useMemo(
     () =>
       state.invoices
         .filter((entry) => entry.type === 'proforma' && ['proformaApproved', 'partiallyPaid', 'creditPurchase'].includes(entry.status))
-        .sort((a, b) => new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt)),
+        .sort((a, b) => new Date(b.updatedAt || b.createdAt).getTime() - new Date(a.updatedAt || a.createdAt).getTime()),
     [state.invoices]
   );
   const suppliers = useMemo(() => [...new Set(payable.map((entry) => entry.supplierName))], [payable]);
   const [supplier, setSupplier] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('ach');
-  const [selectedInvoiceIds, setSelectedInvoiceIds] = useState([]);
+  const [selectedInvoiceIds, setSelectedInvoiceIds] = useState<string[]>([]);
   const [paying, setPaying] = useState(false);
-  const [payError, setPayError] = useState(null);
+  const [payError, setPayError] = useState<string | null>(null);
   const [paymentStatusFilter, setPaymentStatusFilter] = useState('all');
-  const [partialPaymentModal, setPartialPaymentModal] = useState(null);
+  const [partialPaymentModal, setPartialPaymentModal] = useState<PaymentRow | null>(null);
   const [partialAmount, setPartialAmount] = useState('');
   const [paymentChannel, setPaymentChannel] = useState('bank_transfer');
   const [paymentDueDate, setPaymentDueDate] = useState('');
   const [paymentDeadline, setPaymentDeadline] = useState('');
   const [paymentProofUrl, setPaymentProofUrl] = useState('');
-  const [paymentProofFile, setPaymentProofFile] = useState(null);
+  const [paymentProofFile, setPaymentProofFile] = useState<File | null | undefined>(null);
   const [uploadingProof, setUploadingProof] = useState(false);
-  const [acctDocPreview, setAcctDocPreview] = useState(null);
-  const [selectedInvoiceHistory, setSelectedInvoiceHistory] = useState(null);
+  const [acctDocPreview, setAcctDocPreview] = useState<DocPreview | null>(null);
+  const [selectedInvoiceHistory, setSelectedInvoiceHistory] = useState<PaymentRow | null>(null);
   const invoices = useMemo(
-    () =>
+    (): PaymentRow[] =>
       payable
         .filter((entry) => entry.status !== 'rejected')
         .filter((entry) => entry.status !== 'paid')
@@ -2281,7 +2331,11 @@ export function AccountantPayments() {
     () =>
       [...state.invoices]
         .filter((entry) => ['paid', 'deliveryNoteAttached', 'closed'].includes(entry.status))
-        .sort((a, b) => new Date(b.paidAt || b.updatedAt || b.createdAt) - new Date(a.paidAt || a.updatedAt || a.createdAt))
+        .sort(
+          (a, b) =>
+            new Date(b.paidAt || b.updatedAt || b.createdAt).getTime() -
+            new Date(a.paidAt || a.updatedAt || a.createdAt).getTime()
+        )
         .map((entry, index) => ({
           id: entry.id,
           company: entry.supplierName,
@@ -2318,7 +2372,7 @@ export function AccountantPayments() {
     });
   }, [invoices]);
 
-  function toggleInvoiceSelection(invoiceId) {
+  function toggleInvoiceSelection(invoiceId: string) {
     setSelectedInvoiceIds((current) => (current.includes(invoiceId) ? current.filter((entry) => entry !== invoiceId) : [...current, invoiceId]));
   }
 
@@ -2328,11 +2382,11 @@ export function AccountantPayments() {
     showFlash(t('app.accountant.toastBatchPayProcessing'), 'loading');
     try {
       for (const invoiceId of selectedInvoiceIds) {
-        await markInvoicePaid(invoiceId, actor?.id);
+        await markInvoicePaid(invoiceId);
       }
       showFlash(t('app.accountant.toastBatchPaySuccess'), 'ok');
     } catch (e) {
-      const msg = e.message || t('app.accountant.toastErrorGeneric');
+      const msg = caughtMessage(e) || t('app.accountant.toastErrorGeneric');
       setPayError(msg);
       showFlash(msg, 'error');
     } finally {
@@ -2372,7 +2426,7 @@ export function AccountantPayments() {
           if (!uploadedProofUrl || uploadedProofUrl === '[object Object]') throw new Error('Upload did not return a valid URL.');
           showFlash('Payment proof uploaded', 'ok');
         } catch (uploadError) {
-          showFlash('Upload failed: ' + (uploadError.message || 'Try again'), 'error');
+          showFlash('Upload failed: ' + (caughtMessage(uploadError) || 'Try again'), 'error');
           throw uploadError;
         } finally {
           setUploadingProof(false);
@@ -2405,13 +2459,13 @@ export function AccountantPayments() {
       setPaymentProofUrl('');
       setPaymentProofFile(null);
     } catch (e) {
-      showFlash(e.message || 'Failed to process partial payment', 'error');
+      showFlash(caughtMessage(e) || 'Failed to process partial payment', 'error');
     } finally {
       setPaying(false);
     }
   }
 
-  function openPartialPaymentModal(invoice) {
+  function openPartialPaymentModal(invoice: PaymentRow) {
     setPartialPaymentModal(invoice);
     setPartialAmount('');
     setPaymentChannel('bank_transfer');
@@ -2819,7 +2873,7 @@ export function AccountantPayments() {
               <div className={ui.historyModalTrack}>
                 <div
                   className={ui.historyModalTrackFill}
-                  style={{ '--fill': `${selectedInvoiceHistory.amount > 0 ? Math.min(100, Math.round(((selectedInvoiceHistory.amountPaid || 0) / selectedInvoiceHistory.amount) * 100)) : 0}%` }}
+                  style={fillStyle(`${selectedInvoiceHistory.amount > 0 ? Math.min(100, Math.round(((selectedInvoiceHistory.amountPaid || 0) / selectedInvoiceHistory.amount) * 100)) : 0}%`)}
                 />
               </div>
               <div className={ui.historyModalProgressFooter}>
@@ -2866,7 +2920,15 @@ export function AccountantPayments() {
   );
 }
 
-function vendorReportStatusFromInvoice(inv) {
+interface MonthlyFinancialRow {
+  month: string;
+  totalAmount: number;
+  paidAmount: number;
+  outstandingAmount: number;
+  invoiceCount: number;
+}
+
+function vendorReportStatusFromInvoice(inv: Pick<Invoice, 'status'>) {
   if (inv.status === 'rejected') return 'rejected';
   if (inv.status === 'partiallyPaid') return 'partial';
   if (inv.status === 'creditPurchase') return 'creditPurchase';
@@ -2874,7 +2936,11 @@ function vendorReportStatusFromInvoice(inv) {
   return 'pending';
 }
 
-function invoicesToVendorReportRows(invoices, users, requisitions) {
+function invoicesToVendorReportRows(
+  invoices: readonly Invoice[],
+  users: readonly PortalUser[],
+  requisitions: readonly Requisition[]
+) {
   const byId = new Map(users.map((u) => [String(u.id), u]));
   const reqById = new Map((requisitions || []).map((r) => [String(r.id), r]));
   return (invoices || [])
@@ -2914,16 +2980,35 @@ function invoicesToVendorReportRows(invoices, users, requisitions) {
         paymentDeadline: deadlineRaw,
         deadlineMs,
         daysUntilDue,
-        isOverdue: deadlineMs !== null && daysUntilDue < 0,
-        isDueSoon: deadlineMs !== null && daysUntilDue >= 0 && daysUntilDue <= 7,
+        // A null daysUntilDue (unparseable deadline) compares as 0, as it always has.
+        isOverdue: deadlineMs !== null && (daysUntilDue ?? 0) < 0,
+        isDueSoon: deadlineMs !== null && (daysUntilDue ?? 0) >= 0 && (daysUntilDue ?? 0) <= 7,
         invoiceId: inv.id,
       };
     });
 }
 
+type VendorReportRow = ReturnType<typeof invoicesToVendorReportRows>[number];
+
+/** The details modal reads a few invoice fields that vendor report rows never carry. */
+type SelectedReportInvoice = VendorReportRow & {
+  invoiceNumber?: string;
+  currency?: string;
+  installments?: InvoiceInstallment[];
+};
+
+/**
+ * The context does not expose `recordPartialPayment` (it is only listed in a memo dependency),
+ * so this page has always received `undefined` for it.
+ */
+type ReportsPortal = PortalStateContextValue & {
+  recordPartialPayment?: (invoiceId: string, amount: number) => Promise<void>;
+};
+
 export function AccountantReports() {
   const { t } = useI18n();
-  const { state, recordPartialPayment } = usePortalData();
+  const portal: ReportsPortal = usePortalData();
+  const { state, recordPartialPayment } = portal;
   const { flash } = useFlash();
   const [filter, setFilter] = useState('all');
   const [vendorSearch, setVendorSearch] = useState('');
@@ -2931,7 +3016,7 @@ export function AccountantReports() {
   const [branchFilter, setBranchFilter] = useState('all');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
-  const [acctDocPreview, setAcctDocPreview] = useState(null);
+  const [acctDocPreview, setAcctDocPreview] = useState<DocPreview | null>(null);
 
   // Set default date range to current month (1st to last day)
   useEffect(() => {
@@ -2945,9 +3030,9 @@ export function AccountantReports() {
   const [showPaymentTracking, setShowPaymentTracking] = useState(false);
   const [selectedMonth, setSelectedMonth] = useState('all');
   const [paymentSearch, setPaymentSearch] = useState('');
-  const [selectedCard, setSelectedCard] = useState(null);
+  const [selectedCard, setSelectedCard] = useState<string | null>(null);
   const [showAdvancedReports, setShowAdvancedReports] = useState(false);
-  const [selectedInvoice, setSelectedInvoice] = useState(null);
+  const [selectedInvoice, setSelectedInvoice] = useState<SelectedReportInvoice | null>(null);
   const [acctPeriodPreset, setAcctPeriodPreset] = useState('month');
   const [showMovementSection, setShowMovementSection] = useState(false);
   const [movementSearch, setMovementSearch] = useState('');
@@ -2993,7 +3078,7 @@ export function AccountantReports() {
     const fromMs = dateFrom ? new Date(dateFrom).getTime() : 0;
     const toMs = dateTo ? new Date(dateTo + 'T23:59:59').getTime() : Infinity;
     
-    let filtered = [];
+    let filtered: VendorReportRow[] = [];
     if (selectedCard === 'paid') {
       filtered = paidRows.filter((r) => r.atMs >= fromMs && r.atMs <= toMs);
     } else if (selectedCard === 'unpaid') {
@@ -3037,7 +3122,7 @@ export function AccountantReports() {
   }, [rows]);
   const statusTotal = statusSlices.reduce((s, x) => s + x.value, 0) || 1;
   const typeSlices = useMemo(() => {
-    const map = new Map();
+    const map = new Map<string, number>();
     for (const r of rows) {
       map.set(r.type, (map.get(r.type) || 0) + Number(r.amount || 0));
     }
@@ -3065,7 +3150,7 @@ export function AccountantReports() {
   const outstandingSharePct = outstandingMtdCombined > 0 ? Math.round((outstandingTotal / outstandingMtdCombined) * 100) : 0;
 
   // ── Period preset helper for accountant ───────────────────────────────────
-  function applyAcctPreset(preset) {
+  function applyAcctPreset(preset: string) {
     setAcctPeriodPreset(preset);
     const now = new Date();
     if (preset === 'today') {
@@ -3102,7 +3187,7 @@ export function AccountantReports() {
     return { startMs: fromMs, endMs: toMs };
   }, [dateFrom, dateTo]);
 
-  const { events: movementEvents, summary: movementSummary, matchedItems: movementMatchedItems } = useMemo(
+  const { events: movementEvents, summary: movementSummary } = useMemo(
     () => buildInventoryMovement({
       consumptions: state.consumptions,
       requisitions: state.requisitions,
@@ -3175,20 +3260,21 @@ export function AccountantReports() {
 
   // Monthly financial data — uses real amountPaid from DB
   const monthlyFinancialData = useMemo(() => {
-    const monthMap = new Map();
+    const monthMap = new Map<string, MonthlyFinancialRow>();
     state.invoices.forEach((inv) => {
       const date = new Date(inv.createdAt);
       const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-      if (!monthMap.has(monthKey)) {
-        monthMap.set(monthKey, {
+      let data = monthMap.get(monthKey);
+      if (!data) {
+        data = {
           month: monthKey,
           totalAmount: 0,
           paidAmount: 0,
           outstandingAmount: 0,
           invoiceCount: 0,
-        });
+        };
+        monthMap.set(monthKey, data);
       }
-      const data = monthMap.get(monthKey);
       const amt = Number(inv.amount || 0);
       const amtPaid = Number(inv.amountPaid || 0);
       const balanceDue = Number(inv.balanceDue ?? Math.max(0, amt - amtPaid));
@@ -3292,7 +3378,7 @@ export function AccountantReports() {
     downloadAoAAsXlsx(`credit-purchases-${new Date().toISOString().slice(0, 10)}`, aoa, 'Credit Purchases');
   }
 
-  async function handlePartialPay(entry) {
+  async function handlePartialPay(entry: VendorReportRow) {
     const input = window.prompt(
       `Record a partial payment for ${entry.vendor}\n(${entry.transactionId})\nInvoice total: ${formatMoney(entry.amount)}\nAlready paid: ${formatMoney(entry.amountPaid)}\nBalance due: ${formatMoney(entry.balanceDue)}\n\nEnter amount paid now (RWF):`
     );
@@ -3303,10 +3389,12 @@ export function AccountantReports() {
       return;
     }
     try {
+      // Same failure as calling the missing action directly: the error is caught and flashed below.
+      if (!recordPartialPayment) throw new TypeError('recordPartialPayment is not a function');
       await recordPartialPayment(entry.invoiceId, amount);
       flash(`Payment of ${formatMoney(amount)} recorded.`, 'ok');
     } catch (err) {
-      flash(err?.message || 'Failed to record payment.', 'error');
+      flash(caughtMessage(err) || 'Failed to record payment.', 'error');
     }
   }
 
@@ -3357,7 +3445,7 @@ export function AccountantReports() {
     downloadAoAAsXlsx(`payment-tracking-${new Date().toISOString().slice(0, 10)}`, aoa, 'Payment Tracking');
   }
 
-  function vendorStatusLabel(status) {
+  function vendorStatusLabel(status: string) {
     if (status === 'paid') return 'Paid';
     if (status === 'partial') return 'Partial';
     if (status === 'approved') return 'Approved';
@@ -3365,7 +3453,7 @@ export function AccountantReports() {
     return 'Rejected';
   }
 
-  function vendorStatusTone(status) {
+  function vendorStatusTone(status: string) {
     if (status === 'paid') return ui.accountantVendorBadgeApproved;
     if (status === 'partial') return ui.accountantVendorBadgePartial;
     if (status === 'approved') return ui.accountantVendorBadgeApproved;
@@ -3373,7 +3461,7 @@ export function AccountantReports() {
     return ui.accountantVendorBadgeRejected;
   }
 
-  async function openDoc(url) {
+  async function openDoc(url: string) {
     if (!url) return;
     const resolved = safeDocUrl(url);
     const filename = resolved.split('/').pop()?.split('?')[0] || 'document.pdf';
@@ -3553,8 +3641,8 @@ export function AccountantReports() {
                 {cardFilteredRows.map((row) => {
                   const hasDue = Boolean(row.paymentDeadline);
                   const dueDate = hasDue ? new Date(row.paymentDeadline) : null;
-                  const isOverdue = hasDue && dueDate < new Date();
-                  const isSoon = hasDue && !isOverdue && Math.ceil((dueDate - Date.now()) / 86400000) <= 7;
+                  const isOverdue = dueDate !== null && dueDate < new Date();
+                  const isSoon = dueDate !== null && !isOverdue && Math.ceil((dueDate.getTime() - Date.now()) / 86400000) <= 7;
                   return (
                     <tr key={row.id} style={{ borderBottom: '1px solid var(--ec-border)', background: isOverdue ? 'rgba(220,38,38,0.04)' : isSoon ? 'rgba(234,179,8,0.04)' : '' }}>
                       <td style={{ padding: '0.5rem', fontWeight: 600 }}>{row.transactionId}</td>
@@ -3563,10 +3651,10 @@ export function AccountantReports() {
                       {selectedCard !== 'paid' && <td style={{ padding: '0.5rem', textAlign: 'right', color: '#16a34a' }}>{row.amountPaid > 0 ? formatMoney(row.amountPaid) : '—'}</td>}
                       {selectedCard !== 'paid' && <td style={{ padding: '0.5rem', textAlign: 'right', fontWeight: 700, color: '#ca8a04' }}>{row.balanceDue > 0 ? formatMoney(row.balanceDue) : '—'}</td>}
                       <td style={{ padding: '0.5rem', fontSize: '0.8rem', color: 'var(--ec-muted)' }}>
-                        {row.paymentChannel ? row.paymentChannel.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) : '—'}
+                        {row.paymentChannel ? row.paymentChannel.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase()) : '—'}
                       </td>
                       <td style={{ padding: '0.5rem', color: isOverdue ? '#dc2626' : isSoon ? '#ca8a04' : 'inherit', fontWeight: hasDue ? 600 : 400 }}>
-                        {hasDue ? dueDate.toLocaleDateString() : '—'}
+                        {dueDate ? dueDate.toLocaleDateString() : '—'}
                         {isOverdue && <span style={{ marginLeft: 3, background: '#dc2626', color: '#fff', padding: '1px 4px', borderRadius: 3, fontSize: '0.65rem', fontWeight: 700 }}>OD</span>}
                         {isSoon && <span style={{ marginLeft: 3, background: '#ca8a04', color: '#fff', padding: '1px 4px', borderRadius: 3, fontSize: '0.65rem', fontWeight: 700 }}>SOON</span>}
                       </td>
@@ -3905,9 +3993,9 @@ export function AccountantReports() {
                   const hasDue = Boolean(p.dueDate);
                   const dueDate = hasDue ? new Date(p.dueDate) : null;
                   const today = new Date();
-                  const isOverdue = hasDue && dueDate < today;
-                  const daysUntilDue = hasDue ? Math.ceil((dueDate - today) / 86400000) : null;
-                  const isSoon = hasDue && daysUntilDue >= 0 && daysUntilDue <= 7;
+                  const isOverdue = dueDate !== null && dueDate < today;
+                  const daysUntilDue = dueDate !== null ? Math.ceil((dueDate.getTime() - today.getTime()) / 86400000) : null;
+                  const isSoon = daysUntilDue !== null && daysUntilDue >= 0 && daysUntilDue <= 7;
                   const rowBg = isOverdue ? 'rgba(220,38,38,0.05)' : isSoon ? 'rgba(234,179,8,0.05)' : '';
                   const isPartial = p.status === 'partiallyPaid';
                   return (
@@ -3921,10 +4009,10 @@ export function AccountantReports() {
                       <td style={{ padding: '0.5rem', textAlign: 'right', color: '#16a34a', fontWeight: 600 }}>{p.amountPaid > 0 ? formatMoney(p.amountPaid) : '—'}</td>
                       <td style={{ padding: '0.5rem', textAlign: 'right', fontWeight: 700, color: '#ca8a04' }}>{formatMoney(p.balanceDue)}</td>
                       <td style={{ padding: '0.5rem', color: 'var(--ec-muted)', fontSize: '0.8rem' }}>
-                        {p.paymentChannel ? p.paymentChannel.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) : '—'}
+                        {p.paymentChannel ? p.paymentChannel.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase()) : '—'}
                       </td>
                       <td style={{ padding: '0.5rem', color: isOverdue ? '#dc2626' : isSoon ? '#ca8a04' : 'inherit', fontWeight: hasDue ? 700 : 400 }}>
-                        {hasDue ? dueDate.toLocaleDateString() : '—'}
+                        {dueDate ? dueDate.toLocaleDateString() : '—'}
                       </td>
                       <td style={{ padding: '0.5rem', textAlign: 'center' }}>
                         {isOverdue ? (
@@ -4067,7 +4155,7 @@ export function AccountantReports() {
           {rows.length === 0 ? (
             <p className={ui.empty}>No transactions match these filters.</p>
           ) : (
-            vendorPager.pageSlice.map((entry) => (
+            vendorPager.pageSlice.map((entry: SelectedReportInvoice) => (
               <article key={entry.id} className={ui.accountantVendorRow}>
                 <div className={ui.accountantVendorSupplier}>
                   <span className={ui.accountantVendorAvatar}>{entry.initials}</span>
@@ -4104,7 +4192,7 @@ export function AccountantReports() {
                 </div>
                 <div style={{ fontSize: '0.82rem' }}>
                   {entry.paymentChannel
-                    ? <span style={{ fontWeight: 600 }}>{entry.paymentChannel.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}</span>
+                    ? <span style={{ fontWeight: 600 }}>{entry.paymentChannel.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase())}</span>
                     : <span style={{ color: 'var(--ec-muted)' }}>—</span>}
                 </div>
                 <div style={{ fontSize: '0.82rem' }}>
@@ -4419,7 +4507,7 @@ export function AccountantMessages() {
   return <PortalMessagingHub role="accountant" />;
 }
 
-export function AccountantPlaceholder({ title, body }) {
+export function AccountantPlaceholder({ title, body }: { title: ReactNode; body: ReactNode }) {
   return (
     <div className={ui.panel}>
       <h2 className={ui.panelTitle}>{title}</h2>

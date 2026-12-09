@@ -1,36 +1,48 @@
+import type { ReactNode } from 'react';
 import ui from './DashboardUi.module.css';
 import { useI18n } from '../../i18n/I18nContext.tsx';
 import { describeActivityEntry } from '../../utils/activityLabels.ts';
+import type { ActivityEntry } from '../../types/portal.ts';
 
-export function formatDate(value) {
+/** Anything `new Date()` accepts; empty values render as a dash. */
+export type DateInput = string | number | Date | null | undefined;
+
+export function formatDate(value: DateInput): string {
   if (!value) return '—';
   return new Date(value).toLocaleDateString();
 }
 
-export function formatDateTime(value) {
+export function formatDateTime(value: DateInput): string {
   if (!value) return '—';
   return new Date(value).toLocaleString();
 }
 
-export function formatCompactDateTime(value) {
+export function formatCompactDateTime(value: DateInput): string {
   if (!value) return '—';
   const d = new Date(value);
   return `${d.getMonth() + 1}/${d.getDate()}–${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
-export function formatIsoDateOnly(value) {
+export function formatIsoDateOnly(value: DateInput): string {
   if (!value) return '';
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return '';
   return d.toISOString().slice(0, 10);
 }
 
-export function formatMoney(value, currency = 'RWF') {
+export function formatMoney(value: unknown, currency = 'RWF'): string {
   if (value == null || Number.isNaN(Number(value))) return '—';
   return `${Number(value).toLocaleString()}\u00A0${currency}`;
 }
 
-export function MoneyFigure({ value, currency = 'RWF', amountClassName, currencyClassName }) {
+interface MoneyFigureProps {
+  value: unknown;
+  currency?: string;
+  amountClassName?: string;
+  currencyClassName?: string;
+}
+
+export function MoneyFigure({ value, currency = 'RWF', amountClassName, currencyClassName }: MoneyFigureProps) {
   if (value == null || Number.isNaN(Number(value))) return '—';
   return (
     <>
@@ -40,15 +52,15 @@ export function MoneyFigure({ value, currency = 'RWF', amountClassName, currency
   );
 }
 
-export function stockStatus(item) {
+export function stockStatus(item: { quantity?: unknown; minThreshold?: unknown } | null | undefined): string {
   if (!item) return 'Unknown';
   if (Number(item.quantity) <= 0) return 'Out of stock';
   if (Number(item.quantity) <= Number(item.minThreshold || 0)) return 'Low stock';
   return 'In stock';
 }
 
-export function workflowLabel(status) {
-  const labels = {
+export function workflowLabel(status: string | null | undefined): string {
+  const labels: Record<string, string> = {
     submitted: 'Submitted',
     rejected: 'Rejected',
     sentToSupplier: 'Sent to supplier',
@@ -63,10 +75,10 @@ export function workflowLabel(status) {
     deliveryNoteAttached: 'Delivery note attached',
     closed: 'Closed',
   };
-  return labels[status] || status || 'Unknown';
+  return (status && labels[status]) || status || 'Unknown';
 }
 
-export function StatusBadge({ status }) {
+export function StatusBadge({ status }: { status: ReactNode }) {
   const normalized = String(status || '').toLowerCase();
   let cls = ui.badgeNeutral;
   if (
@@ -91,7 +103,14 @@ export function StatusBadge({ status }) {
   return <span className={`${ui.badge} ${cls}`}>{status}</span>;
 }
 
-export function PageIntro({ eyebrow, title, description, children }) {
+interface PageIntroProps {
+  eyebrow?: ReactNode;
+  title: ReactNode;
+  description?: ReactNode;
+  children?: ReactNode;
+}
+
+export function PageIntro({ eyebrow, title, description, children }: PageIntroProps) {
   return (
     <div className={ui.pageIntro}>
       <div>
@@ -104,7 +123,12 @@ export function PageIntro({ eyebrow, title, description, children }) {
   );
 }
 
-export function ActivityFeed({ logs, emptyText = 'No activity yet.' }) {
+interface ActivityFeedProps {
+  logs: readonly ActivityEntry[] | null | undefined;
+  emptyText?: ReactNode;
+}
+
+export function ActivityFeed({ logs, emptyText = 'No activity yet.' }: ActivityFeedProps) {
   const { t } = useI18n();
   if (!logs?.length) return <p className={ui.empty}>{emptyText}</p>;
   return (
@@ -122,7 +146,13 @@ export function ActivityFeed({ logs, emptyText = 'No activity yet.' }) {
 }
 
 /** Icon-only reset for filter toolbars; pass translated `title` for `aria-label` / tooltip. */
-export function ClearFiltersIconButton({ onClick, title, className = '' }) {
+interface ClearFiltersIconButtonProps {
+  onClick: () => void;
+  title: string;
+  className?: string;
+}
+
+export function ClearFiltersIconButton({ onClick, title, className = '' }: ClearFiltersIconButtonProps) {
   return (
     <button
       type="button"

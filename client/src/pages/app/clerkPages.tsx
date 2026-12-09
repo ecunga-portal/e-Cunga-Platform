@@ -1,6 +1,16 @@
 import { ConfirmModal } from '../../components/ConfirmModal.tsx';
 import { EditDraftRequisitionModal } from '../../components/EditDraftRequisitionModal.tsx';
-import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+  type ReactNode,
+  type SVGProps,
+} from 'react';
 import * as XLSX from 'xlsx';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.tsx';
@@ -23,37 +33,50 @@ import {
   isInitialConsumption,
   isAdjustmentConsumption,
   isRealUsageConsumption,
-  isBillConsumptionEntry,
-  isUsageConsumptionEntry,
+  type ConsumptionLike,
 } from '../../utils/inventoryMovement.ts';
 import { REQUISITION_AFTER_SUPERVISOR_APPROVAL } from '../../utils/requisitionWorkflow.ts';
 import { filterMasterRecommendations } from '../../utils/filterMasterRecommendations.ts';
 import { SearchIcon, TrashIcon, CheckIcon, CloseIcon, DownloadIcon } from '../../components/Icons.tsx';
 import { RequisitionPdfModal, downloadRequisitionPdf } from '../../components/RequisitionPdfModal.tsx';
 import { DocumentViewerModal, resolvePortalDocumentUrl } from '../../components/InvoiceDocumentActions.tsx';
-import { downloadAoAAsXlsx, buildExcelHeader } from '../../utils/downloadXlsx.ts';
+import { downloadAoAAsXlsx, buildExcelHeader, type XlsxCell } from '../../utils/downloadXlsx.ts';
 import { createPdf } from '../../utils/buildPdf.ts';
 import { InventoryFilterSelect } from '../../components/InventoryFilterSelect.tsx';
 import PortalMessagingHub from './messaging/PortalMessagingHub.tsx';
 import { useFlash } from '../../context/FlashContext.tsx';
 import { apiUploadMedia } from '../../api/client.ts';
-import jsPDF from 'jspdf';
 import ui from './DashboardUi.module.css';
 import {
-  ActivityFeed,
   ClearFiltersIconButton,
-  PageIntro,
-  StatusBadge,
-  formatCompactDateTime,
   formatDate,
   formatDateTime,
   formatIsoDateOnly,
-  formatMoney,
   stockStatus,
   workflowLabel,
+  type DateInput,
 } from './roleUi.tsx';
+import type { Translate } from '../../i18n/I18nContext.tsx';
+import type { PortalWorkspaceState, RequisitionLineInput } from '../../context/PortalStateContext.tsx';
+import type { OrgScoped } from '../../utils/orgScope.ts';
+import type { SessionUser } from '../../types/user.ts';
+import type {
+  Consumption,
+  Invoice,
+  PortalNotification,
+  PortalUser,
+  Requisition,
+  RequisitionPriority,
+  StockItem,
+} from '../../types/portal.ts';
 
-function useClerkActor(state, user) {
+/** Requisitions as read here; older rows may still carry `_id` / `createdAt`. */
+type ClerkRequisition = Requisition & { _id?: string; createdAt?: string };
+
+/** Consumption rows as read here; some sources also stamp `updatedAt`. */
+type ClerkConsumption = Consumption & { updatedAt?: string };
+
+function useClerkActor(state: PortalWorkspaceState, user: SessionUser | null) {
   return useMemo(
     () => state.users.find((entry) => entry.email === user?.email) || state.users.find((entry) => entry.role === 'clerk'),
     [state.users, user?.email]
@@ -61,27 +84,27 @@ function useClerkActor(state, user) {
 }
 
 /** @deprecated use normalizeOrgScopePart from utils/orgScope.js */
-function normalizeMembershipScope(value) {
+function normalizeMembershipScope(value: unknown) {
   return normalizeOrgScopePart(value);
 }
 
-function clerkVisibleRecords(records, actor) {
+function clerkVisibleRecords<T extends OrgScoped>(records: readonly T[] | null | undefined, actor: OrgScoped | null | undefined) {
   return getClerkVisibleRecords(records, actor);
 }
 
-function clerkVisibleStockItems(state, actor) {
+function clerkVisibleStockItems(state: PortalWorkspaceState, actor: OrgScoped | null | undefined) {
   return clerkVisibleRecords(state.stockItems, actor);
 }
 
 /** Chargeable billing entries use this prefix in `purpose` (legacy) or `consumptionKind === 'bill'`. */
 const BILL_PURPOSE_PREFIX = 'Bill:';
 
-function isBillConsumption(c) {
+function isBillConsumption(c: ConsumptionLike | null | undefined) {
   if (c?.consumptionKind === 'bill') return true;
   return String(c?.purpose || '').startsWith(BILL_PURPOSE_PREFIX);
 }
 
-function parseBillPurpose(purpose) {
+function parseBillPurpose(purpose: unknown) {
   const p = String(purpose || '');
   if (!p.startsWith(BILL_PURPOSE_PREFIX)) {
     return { recipient: '—', detail: p || '—' };
@@ -92,7 +115,7 @@ function parseBillPurpose(purpose) {
   return { recipient: rest.slice(0, sep).trim() || '—', detail: rest.slice(sep + 3).trim() || '—' };
 }
 
-function categoryForLineDescription(description, stockItems) {
+function categoryForLineDescription(description: unknown, stockItems: readonly { name?: string; category?: string }[]) {
   const d = String(description || '').trim().toLowerCase();
   if (!d) return '';
   const lowerItems = stockItems.map((i) => ({
@@ -105,7 +128,7 @@ function categoryForLineDescription(description, stockItems) {
   return hit?.category || '';
 }
 
-function requisitionRequestedInMonth(req, monthKey) {
+function requisitionRequestedInMonth(req: ClerkRequisition, monthKey: string) {
   if (!monthKey) return true;
   const raw = req.requestedAt || req.createdAt;
   if (!raw) return false;
@@ -115,15 +138,27 @@ function requisitionRequestedInMonth(req, monthKey) {
   return key === monthKey;
 }
 
+interface ClerkMaterialsRailExportProps {
+  t: Translate;
+  companyName?: string;
+  stockItems: readonly StockItem[];
+  requisitions: readonly ClerkRequisition[];
+  exportMonth: string;
+  setExportMonth: (value: string) => void;
+  exportCategory: string;
+  setExportCategory: (value: string) => void;
+}
+
 function ClerkMaterialsRailExport({
   t,
+  companyName,
   stockItems,
   requisitions,
   exportMonth,
   setExportMonth,
   exportCategory,
   setExportCategory,
-}) {
+}: ClerkMaterialsRailExportProps) {
   const categories = useMemo(
     () => [...new Set(stockItems.map((i) => i.category).filter(Boolean))].sort(),
     [stockItems]
@@ -142,8 +177,8 @@ function ClerkMaterialsRailExport({
 
   function downloadHistoryExcel() {
     const mine = requisitions || [];
-    const hdr  = buildExcelHeader({ title: 'My Requisition Lines', companyName: state.company?.name, period: exportMonth || 'All months' });
-    const aoa  = [
+    const hdr  = buildExcelHeader({ title: 'My Requisition Lines', companyName, period: exportMonth || 'All months' });
+    const aoa: XlsxCell[][] = [
       ...hdr,
       [
         t('app.clerk.materialsExportColReqId'),
@@ -214,8 +249,13 @@ function ClerkMaterialsRailExport({
   );
 }
 
-function ClerkIcon({ kind }) {
-  const common = { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': true };
+/** Shared props for the small inline SVG icons on this page. */
+function iconProps(size: number): SVGProps<SVGSVGElement> {
+  return { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': true };
+}
+
+function ClerkIcon({ kind }: { kind: string }) {
+  const common = iconProps(18);
   if (kind === 'inventory') {
     return (
       <svg {...common}>
@@ -239,28 +279,33 @@ function ClerkIcon({ kind }) {
   );
 }
 
-function daysUntil(dateValue) {
+function daysUntil(dateValue: DateInput) {
   if (!dateValue) return null;
   const diff = new Date(dateValue).getTime() - Date.now();
   return Math.ceil(diff / 86400000);
 }
 
-function shortMonthDay(dateValue) {
+function shortMonthDay(dateValue: DateInput) {
   if (!dateValue) return '—';
   return new Date(dateValue).toLocaleDateString([], { day: '2-digit', month: 'short' });
 }
 
-function usageRows(consumptions) {
+function usageRows(consumptions: readonly Consumption[]) {
   const grouped = consumptions.filter(isRealUsageConsumption).reduce((map, entry) => {
     map.set(entry.itemName, (map.get(entry.itemName) || 0) + Math.abs(Number(entry.quantity || 0)));
     return map;
-  }, new Map());
+  }, new Map<string, number>());
   return [...grouped.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
 }
 
 const ANALYTICS_SLICE_COLORS = ['#692751', '#2563eb', '#16a34a', '#d97706', '#7c3aed', '#64748b'];
 
-function analyticsConicStops(slices) {
+interface AnalyticsSlice {
+  value: number;
+  color: string;
+}
+
+function analyticsConicStops(slices: readonly AnalyticsSlice[]) {
   const total = slices.reduce((s, x) => s + Number(x.value || 0), 0) || 1;
   let acc = 0;
   return slices
@@ -274,20 +319,37 @@ function analyticsConicStops(slices) {
     .join(', ');
 }
 
-function overviewName(actor) {
+function overviewName(actor: Pick<PortalUser, 'team' | 'location'> | null | undefined) {
   if (actor?.team === 'Warehouse A') return 'Warehouse Alpha';
   if (actor?.team === 'Warehouse B') return 'Warehouse Beta';
   return actor?.team || actor?.location || 'Warehouse Alpha';
 }
 
-function startOfLocalDay(d) {
+function startOfLocalDay(d: Date) {
   const x = new Date(d);
   x.setHours(0, 0, 0, 0);
   return x.getTime();
 }
 
+interface ChartSlot {
+  id: string;
+  added: number;
+  billed: number;
+  usage: number;
+  balance: number;
+  units: number;
+  label: string;
+  startMs: number;
+  endMs: number;
+}
+
 /** Group daily totals into slots (e.g. 3-day buckets for a 30-day view) to keep SVG point count manageable. */
-function chartSeriesFromConsumptions(consumptions, totalDaysInput = 30, maxSlots = 12, stockItems = []) {
+function chartSeriesFromConsumptions(
+  consumptions: readonly ClerkConsumption[],
+  totalDaysInput: number | string = 30,
+  maxSlots = 12,
+  stockItems: readonly StockItem[] = [],
+) {
   const now = new Date();
   let totalDays = Number(totalDaysInput);
 
@@ -304,12 +366,12 @@ function chartSeriesFromConsumptions(consumptions, totalDaysInput = 30, maxSlots
     }
   }
 
-  const dailyBuckets = [];
+  const dailyBuckets: { key: number; date: Date; added: number; billed: number; usage: number; total: number; balance: number }[] = [];
   for (let i = totalDays - 1; i >= 0; i -= 1) {
     const d = new Date(now);
     d.setDate(d.getDate() - i);
     const key = startOfLocalDay(d);
-    dailyBuckets.push({ key, date: d, added: 0, billed: 0, usage: 0, total: 0 });
+    dailyBuckets.push({ key, date: d, added: 0, billed: 0, usage: 0, total: 0, balance: 0 });
   }
 
   const byKey = new Map(dailyBuckets.map((b) => [b.key, b]));
@@ -349,7 +411,7 @@ function chartSeriesFromConsumptions(consumptions, totalDaysInput = 30, maxSlots
   // We need to walk backwards from today's bucket to the oldest.
   // dailyBuckets is oldest -> newest, so we reverse it for the calculation loop.
   const reversedBuckets = [...dailyBuckets].reverse();
-  reversedBuckets.forEach((b, idx) => {
+  reversedBuckets.forEach((b) => {
     // b.balance is the balance AT THE END of that day.
     b.balance = rollingBalance;
     // For the NEXT iteration (which is the previous day), we subtract today's net change.
@@ -358,7 +420,7 @@ function chartSeriesFromConsumptions(consumptions, totalDaysInput = 30, maxSlots
   });
 
   const slotSize = Math.ceil(totalDays / maxSlots);
-  const slots = [];
+  const slots: ChartSlot[] = [];
   for (let i = 0; i < dailyBuckets.length; i += slotSize) {
     const chunk = dailyBuckets.slice(i, i + slotSize);
     const first = chunk[0];
@@ -388,7 +450,7 @@ function chartSeriesFromConsumptions(consumptions, totalDaysInput = 30, maxSlots
 }
 
 /** Compare units consumed last 7 days vs the previous 7 days. */
-function consumptionWeekOverWeekDelta(consumptions) {
+function consumptionWeekOverWeekDelta(consumptions: readonly Consumption[]) {
   const now = Date.now();
   const ms7 = 7 * 86400000;
   let recent = 0;
@@ -416,8 +478,32 @@ function consumptionWeekOverWeekDelta(consumptions) {
   };
 }
 
-function movementFeed({ requisitions, consumptions, nearExpiryItems, alerts }) {
-  const events = [];
+interface MovementFeedEvent {
+  sortTime: number;
+  id: string;
+  kind: string;
+  time: string;
+  title: string;
+  meta: string;
+  tag: string;
+  tone: string;
+}
+
+/** Stock row annotated with days until its expiry date. */
+type ExpiringStockItem = StockItem & { daysLeft: number | null };
+
+function movementFeed({
+  requisitions,
+  consumptions,
+  nearExpiryItems,
+  alerts,
+}: {
+  requisitions: readonly Requisition[];
+  consumptions: readonly Consumption[];
+  nearExpiryItems: readonly ExpiringStockItem[];
+  alerts: readonly PortalNotification[];
+}) {
+  const events: MovementFeedEvent[] = [];
 
   requisitions.forEach((entry) => {
     events.push({
@@ -490,12 +576,12 @@ function movementFeed({ requisitions, consumptions, nearExpiryItems, alerts }) {
   });
 
   events.sort((a, b) => b.sortTime - a.sortTime);
-  const seen = new Set();
+  const seen = new Set<string>();
   return events.filter((e) => (seen.has(e.id) ? false : seen.add(e.id))).slice(0, 4);
 }
 
-function StatCardIcon({ kind }) {
-  const common = { width: 15, height: 15, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': true };
+function StatCardIcon({ kind }: { kind: string }) {
+  const common = iconProps(15);
   if (kind === 'stock') {
     return (
       <svg {...common}>
@@ -521,32 +607,6 @@ function StatCardIcon({ kind }) {
   );
 }
 
-function MovementIcon({ kind }) {
-  const common = { width: 14, height: 14, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': true };
-  if (kind === 'request') {
-    return (
-      <svg {...common}>
-        <path d="M6 4h9l3 3v13H6z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-        <path d="M9 12h6M9 16h4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-      </svg>
-    );
-  }
-  if (kind === 'usage') {
-    return (
-      <svg {...common}>
-        <path d="M12 5v14M7 10l5-5 5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    );
-  }
-  return (
-    <svg {...common}>
-      <path d="M12 4 20 19H4L12 4Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-      <path d="M12 9v4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-      <circle cx="12" cy="16" r="1" fill="currentColor" />
-    </svg>
-  );
-}
-
 function EyeLineIcon() {
   return (
     <svg viewBox="0 0 24 24" width={14} height={14} fill="none" aria-hidden>
@@ -567,17 +627,7 @@ function PencilIcon() {
 
 
 
-function niceCeilAxisMax(n) {
-  const x = Number(n);
-  if (!Number.isFinite(x) || x <= 0) return 1;
-  const exp = Math.floor(Math.log10(x));
-  const base = 10 ** exp;
-  const f = x / base;
-  const nf = f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10;
-  return nf * base;
-}
-
-function niceTickStepCounts(axisMax, maxTicks = 5) {
+function niceTickStepCounts(axisMax: number, maxTicks = 5) {
   if (axisMax <= 0) return 1;
   // Use fixed 500 interval for inventory dashboard as requested
   if (axisMax <= 5000) return 500;
@@ -588,10 +638,10 @@ function niceTickStepCounts(axisMax, maxTicks = 5) {
   return nice * pow10;
 }
 
-function buildCountAxisTicks(axisMax, yBottom, valueSpan) {
+function buildCountAxisTicks(axisMax: number, yBottom: number, valueSpan: number) {
   const max = Math.max(1, Number(axisMax) || 1);
   const step = niceTickStepCounts(max, 5);
-  const values = [];
+  const values: number[] = [];
   for (let v = 0; v < max; v += step) values.push(v);
   if (values.length === 0 || values[values.length - 1] !== max) values.push(max);
   return values.map((value) => ({
@@ -600,16 +650,32 @@ function buildCountAxisTicks(axisMax, yBottom, valueSpan) {
   }));
 }
 
-function linearPathFromPoints(points) {
+/** A chart point; some series position by `plotX` instead of `x`. */
+interface PlotPoint {
+  x?: number;
+  plotX?: number;
+  y: number;
+}
+
+function linearPathFromPoints(points: readonly PlotPoint[]) {
   if (points.length < 2) return '';
-  const xAt = (p) => p.x ?? p.plotX;
-  const yAt = (p) => p.y;
+  const xAt = (p: PlotPoint) => p.x ?? p.plotX;
+  const yAt = (p: PlotPoint) => p.y;
   let d = `M ${xAt(points[0])} ${yAt(points[0])}`;
   for (let i = 1; i < points.length; i += 1) {
     d += ` L ${xAt(points[i])} ${yAt(points[i])}`;
   }
   return d;
 }
+
+/** A point on the inventory-trend chart, in SVG viewBox units plus percent-of-width. */
+interface CurvePoint {
+  plotX: number;
+  pctX: number;
+  y: number;
+}
+
+type HoveredChartPoint = CurvePoint & ChartSlot & { idx: number; tooltipTopPx: number | null };
 
 const CLERK_VELOCITY_PAD_X = 40; 
 const CLERK_VELOCITY_Y_TOP = 10;
@@ -620,10 +686,9 @@ export const ClerkDashboard = React.memo(function ClerkDashboard() {
   const { state } = usePortalData();
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { showFlash } = useFlash();
-  const [timeRange, setTimeRange] = useState('all');
-  const [hoveredPoint, setHoveredPoint] = useState(null);
-  const clerkVelocitySvgRef = useRef(null);
+  const [timeRange, setTimeRange] = useState<number | 'all'>('all');
+  const [hoveredPoint, setHoveredPoint] = useState<HoveredChartPoint | null>(null);
+  const clerkVelocitySvgRef = useRef<SVGSVGElement | null>(null);
   const actor = useClerkActor(state, user);
 
   // scopeComplete is true when the clerk profile has both location AND department set.
@@ -635,7 +700,6 @@ export const ClerkDashboard = React.memo(function ClerkDashboard() {
   );
 
   const dashboardMetrics = useMemo(() => {
-    const clerkId = actor?.id;
     const items = clerkVisibleStockItems(state, actor);
     const requisitions = clerkVisibleRecords(state.requisitions, actor);
     const alerts = notificationsForRole(state, 'clerk', user?.id);
@@ -649,17 +713,8 @@ export const ClerkDashboard = React.memo(function ClerkDashboard() {
       .filter((item) => item.expiryDate)
       .map((item) => ({ ...item, daysLeft: daysUntil(item.expiryDate) }))
       .filter((item) => item.daysLeft != null && item.daysLeft <= 30)
-      .sort((a, b) => a.daysLeft - b.daysLeft);
+      .sort((a, b) => (a.daysLeft ?? 0) - (b.daysLeft ?? 0));
     const activeRequests = requisitions.filter((entry) => entry.status !== 'closed');
-    const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
-    const monthlyRequests = requisitions.filter(
-      (entry) => new Date(entry.requestedAt || entry.createdAt || entry.updatedAt || Date.now()).getTime() >= monthStart
-    );
-    const monthlyRequestedMaterials = monthlyRequests.reduce(
-      (sum, entry) => sum + entry.lines.reduce((lineSum, line) => lineSum + Number(line.quantity || 0), 0),
-      0
-    );
-    const monthLabel = new Date().toLocaleDateString([], { month: 'long' });
     const totalUnitsOnHand = items.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
     const lowStockOrOutCount = low + out;
     const usageWow = consumptionWeekOverWeekDelta(usageForTrends);
@@ -675,9 +730,6 @@ export const ClerkDashboard = React.memo(function ClerkDashboard() {
       out,
       nearExpiryItems,
       activeRequests,
-      monthlyRequests,
-      monthlyRequestedMaterials,
-      monthLabel,
       totalUnitsOnHand,
       lowStockOrOutCount,
       usageWow,
@@ -696,9 +748,6 @@ export const ClerkDashboard = React.memo(function ClerkDashboard() {
     out,
     nearExpiryItems,
     activeRequests,
-    monthlyRequests,
-    monthlyRequestedMaterials,
-    monthLabel,
     totalUnitsOnHand,
     lowStockOrOutCount,
     usageWow,
@@ -733,11 +782,11 @@ export const ClerkDashboard = React.memo(function ClerkDashboard() {
   const CLERK_VELOCITY_Y_BOTTOM = CLERK_VELOCITY_VB_H - 10;
   const CLERK_VELOCITY_Y_SPAN = CLERK_VELOCITY_Y_BOTTOM - CLERK_VELOCITY_Y_TOP;
 
-  const getCurveData = (key) => {
+  const getCurveData = (key: string): CurvePoint[] => {
     const n = chartBars.length;
     if (!n) return [];
     const denom = n > 1 ? n - 1 : 1;
-    return chartBars.map((b, i) => {
+    return chartBars.map((_bar, i) => {
       const units = key === 'balance' ? trendBalance[i] : key === 'billed' ? trendBilled[i] : trendAdded[i];
       const norm = clerkVelocityAxisMax > 0 ? units / clerkVelocityAxisMax : 0;
       const innerW = CLERK_VELOCITY_VB_W - CLERK_VELOCITY_PAD_X * 2;
@@ -764,7 +813,7 @@ export const ClerkDashboard = React.memo(function ClerkDashboard() {
     [clerkVelocityAxisMax, CLERK_VELOCITY_Y_BOTTOM, CLERK_VELOCITY_Y_SPAN]
   );
 
-  const getAreaPath = (curveData) => {
+  const getAreaPath = (curveData: readonly CurvePoint[]) => {
     if (curveData.length < 2) return '';
     const firstX = curveData[0].plotX;
     const lastX = curveData[curveData.length - 1].plotX;
@@ -858,7 +907,7 @@ export const ClerkDashboard = React.memo(function ClerkDashboard() {
                   onClick={() => navigate('/app/clerk/inventory')}
                   title="View Inventory"
                 >
-                  <EyeLineIcon size={16} />
+                  <EyeLineIcon />
                 </button>
               </div>
               <div className={ui.clerkStatMain}>
@@ -951,7 +1000,7 @@ export const ClerkDashboard = React.memo(function ClerkDashboard() {
                 </p>
               </div>
               <div className={ui.clerkRangePills}>
-                {[7, 30, 90, 'all'].map((d) => (
+                {([7, 30, 90, 'all'] as const).map((d) => (
                   <button 
                     key={d}
                     type="button" 
@@ -1301,7 +1350,10 @@ export const ClerkDashboard = React.memo(function ClerkDashboard() {
 });
 
 /** Row + filter label: prefer subcategory; healthcare companies use canonical category buckets. */
-function inventoryCategoryLabel(item, company) {
+function inventoryCategoryLabel(
+  item: Pick<StockItem, 'category' | 'subcategory'>,
+  company: Parameters<typeof categoryFilterOptionLabel>[1],
+) {
   const c = String(item.category || '').trim();
   const catLabel = c ? categoryFilterOptionLabel(c, company) : 'Uncategorized';
   const sub = String(item.subcategory || '').trim();
@@ -1311,8 +1363,20 @@ function inventoryCategoryLabel(item, company) {
 
 
 
-export function ClerkBillItemModal({ isOpen, onClose }) {
-  const { t } = useI18n();
+/** Stock row as shown in the billing picker; legacy rows may carry a unit `price`. */
+type PricedStockItem = StockItem & { price?: number };
+
+interface BasketEntry {
+  itemId: string;
+  name: string;
+  unit: string;
+  /** '' while the quantity input is being edited. */
+  quantity: number | '';
+  price: number;
+  max: number;
+}
+
+export function ClerkBillItemModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const { state, consumeStockItem } = usePortalData();
   const { user } = useAuth();
   const actor = useClerkActor(state, user);
@@ -1325,12 +1389,12 @@ export function ClerkBillItemModal({ isOpen, onClose }) {
 
   const [activeCategory, setActiveCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
-  const [basket, setBasket] = useState([]); // { itemId, quantity, name, unit, price, max }
+  const [basket, setBasket] = useState<BasketEntry[]>([]);
   const [saving, setSaving] = useState(false);
-  const [saveResult, setSaveResult] = useState(null); // 'ok' | 'err' | null
+  const [saveResult, setSaveResult] = useState<'ok' | 'err' | null>(null);
   const [error, setError] = useState('');
 
-  const stockItems = useMemo(() => {
+  const stockItems = useMemo<PricedStockItem[]>(() => {
     return clerkVisibleStockItems(state, actor);
   }, [state.stockItems, state.users, actor?.id, actor?.location, actor?.department, actor?.team]);
 
@@ -1359,7 +1423,7 @@ export function ClerkBillItemModal({ isOpen, onClose }) {
     });
   }, [stockItems, activeCategory, searchQuery, categories, useHealthcare]);
 
-  function addToBasket(item) {
+  function addToBasket(item: PricedStockItem) {
     setBasket((prev) => {
       const exists = prev.find((i) => i.itemId === item.id);
       if (exists) return prev;
@@ -1374,17 +1438,17 @@ export function ClerkBillItemModal({ isOpen, onClose }) {
     });
   }
 
-  function updateQty(itemId, delta) {
+  function updateQty(itemId: string, delta: number) {
     setBasket((prev) => prev.map((i) => {
       if (i.itemId === itemId) {
-        const next = Math.max(1, Math.min(i.max, i.quantity + delta));
+        const next = Math.max(1, Math.min(i.max, Number(i.quantity) + delta));
         return { ...i, quantity: next };
       }
       return i;
     }));
   }
 
-  function removeFromBasket(itemId) {
+  function removeFromBasket(itemId: string) {
     setBasket((prev) => prev.filter((i) => i.itemId !== itemId));
   }
 
@@ -1397,10 +1461,10 @@ export function ClerkBillItemModal({ isOpen, onClose }) {
       for (const entry of basket) {
         await consumeStockItem({
           itemId: entry.itemId,
-          quantity: entry.quantity,
+          quantity: Number(entry.quantity),
           purpose: 'Billed to patient/procedure',
           consumptionKind: 'bill',
-        }, actor.id);
+        }, actor?.id);
       }
       setSaveResult('ok');
       setBasket([]);
@@ -1409,7 +1473,7 @@ export function ClerkBillItemModal({ isOpen, onClose }) {
         onClose();
       }, 1500);
     } catch (ex) {
-      setError(ex.message);
+      setError(ex instanceof Error ? ex.message : '');
       setSaveResult('err');
     } finally {
       setSaving(false);
@@ -1562,14 +1626,14 @@ export const ClerkInventory = React.memo(function ClerkInventory() {
   const [filter, setFilter] = useState(initialFilter);
   const [query, setQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
-  const [selectedIds, setSelectedIds] = useState(() => new Set());
-  const [selectedDetailItem, setSelectedDetailItem] = useState(null);
+  const [selectedIds, setSelectedIds] = useState(() => new Set<string>());
+  const [selectedDetailItem, setSelectedDetailItem] = useState<StockItem | null>(null);
   const [insightDismissed, setInsightDismissed] = useState(false);
-  const [deleteBusyId, setDeleteBusyId] = useState('');
+  const [deleteBusyId] = useState('');
   const [deleteError, setDeleteError] = useState('');
-  const [deletingItem, setDeletingItem] = useState(null);
+  const [deletingItem, setDeletingItem] = useState<StockItem | null>(null);
   const shellSearch = useShellSearchQuery();
-  const selectAllRef = useRef(null);
+  const selectAllRef = useRef<HTMLInputElement | null>(null);
 
   const RECOMMENDATIONS_PAGE = 9;
   const recommendationIdsKey = useMemo(
@@ -1678,7 +1742,7 @@ export const ClerkInventory = React.memo(function ClerkInventory() {
     }
   }
 
-  function toggleRow(id) {
+  function toggleRow(id: string) {
     setSelectedIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -1687,7 +1751,7 @@ export const ClerkInventory = React.memo(function ClerkInventory() {
     });
   }
 
-  function rowsToSheetObjects(list) {
+  function rowsToSheetObjects(list: readonly StockItem[]) {
     return list.map((item) => ({
       'Item name': item.name,
       Category: inventoryCategoryLabel(item, state.company),
@@ -1700,7 +1764,7 @@ export const ClerkInventory = React.memo(function ClerkInventory() {
     }));
   }
 
-  function downloadXlsx(list) {
+  function downloadXlsx(list: readonly StockItem[]) {
     const sheetRows = rowsToSheetObjects(list);
     const ws = XLSX.utils.json_to_sheet(sheetRows);
     const wb = XLSX.utils.book_new();
@@ -1727,7 +1791,7 @@ export const ClerkInventory = React.memo(function ClerkInventory() {
     navigate('/app/clerk/materials', { state: { prefillReqLines: lines } });
   }
 
-  function handleDeleteItem(item) {
+  function handleDeleteItem(item: StockItem | null | undefined) {
     if (!item?.id) return;
     setDeletingItem(item);
   }
@@ -1740,6 +1804,7 @@ export const ClerkInventory = React.memo(function ClerkInventory() {
         message={`Delete "${deletingItem?.name}"? This cannot be undone.`}
         confirmText="Delete"
         onConfirm={async () => {
+          if (!deletingItem) return; // the modal is only open while an item is set
           setDeleteError('');
           try {
             await deleteStockItem(deletingItem.id);
@@ -1750,7 +1815,7 @@ export const ClerkInventory = React.memo(function ClerkInventory() {
             });
             if (selectedDetailItem?.id === deletingItem.id) setSelectedDetailItem(null);
           } catch (e) {
-            setDeleteError(e?.message || 'Failed to delete item.');
+            setDeleteError((e instanceof Error && e.message) || 'Failed to delete item.');
             throw e;
           }
         }}
@@ -1848,7 +1913,7 @@ export const ClerkInventory = React.memo(function ClerkInventory() {
               (r) => r.stockItemId === item.id && r.status === 'pending'
             );
             const itemCreatedAt = item.createdAt || item.updatedAt || new Date();
-            const isOlderThan24h = (new Date() - new Date(itemCreatedAt)) > 24 * 60 * 60 * 1000;
+            const isOlderThan24h = (Date.now() - new Date(itemCreatedAt).getTime()) > 24 * 60 * 60 * 1000;
 
             return (
               <article key={item.id} className={ui.inventoryRow}>
@@ -2070,7 +2135,17 @@ export const ClerkInventory = React.memo(function ClerkInventory() {
   );
 });
 
-function newMaterialReqLine() {
+/** One editable row of the requisition form; quantities hold raw input text while editing. */
+interface MaterialReqLine {
+  id: string;
+  description: string;
+  dateValue: string;
+  quantityRequested: number | string;
+  quantityReceived: number | string;
+  unit: string;
+}
+
+function newMaterialReqLine(): MaterialReqLine {
   return {
     id: `ln_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
     description: '',
@@ -2081,7 +2156,7 @@ function newMaterialReqLine() {
   };
 }
 
-function requestStatusBucket(status) {
+function requestStatusBucket(status: string) {
   if (status === 'closed') return 'Closed';
   if (status === 'rejected') return 'Rejected';
   if (status === 'draft') return 'Draft';
@@ -2106,7 +2181,10 @@ function requestStatusBucket(status) {
   return 'Pending';
 }
 
-function requestStockState(requisition, stockItems) {
+function requestStockState(
+  requisition: Pick<Requisition, 'lines'> | null | undefined,
+  stockItems: readonly Pick<StockItem, 'name' | 'quantity'>[],
+) {
   const lines = Array.isArray(requisition?.lines) ? requisition.lines : [];
   if (!lines.length) return 'Check stock';
   let matched = 0;
@@ -2129,7 +2207,7 @@ function requestStockState(requisition, stockItems) {
   return 'Partially in stock';
 }
 
-function clerkSafeDocUrl(url) {
+function clerkSafeDocUrl(url: unknown) {
   if (!url || typeof url !== 'string') return '';
   const t = url.trim();
   if (!t) return '';
@@ -2137,12 +2215,15 @@ function clerkSafeDocUrl(url) {
   return t.startsWith('/') ? t : `/${t}`;
 }
 
-function clerkResolveDocUrl(url) {
+function clerkResolveDocUrl(url: unknown) {
   return resolvePortalDocumentUrl(url) || clerkSafeDocUrl(url);
 }
 
 /** After payment, credit release, or external final invoice: clerk may upload delivery note. */
-function invoiceForClerkDeliveryNoteUpload(invoices, requisitionId) {
+/** Invoices as read here; older rows link to their requisition via `stockRequestId`. */
+type ClerkInvoice = Invoice & { stockRequestId?: string };
+
+function invoiceForClerkDeliveryNoteUpload(invoices: readonly ClerkInvoice[] | null | undefined, requisitionId: string) {
   return (invoices || []).find(
     (i) =>
       i.requisitionId === requisitionId &&
@@ -2151,7 +2232,7 @@ function invoiceForClerkDeliveryNoteUpload(invoices, requisitionId) {
   );
 }
 
-function deliveryNoteUrlForClerkRequisition(invoices, requisitionId) {
+function deliveryNoteUrlForClerkRequisition(invoices: readonly ClerkInvoice[] | null | undefined, requisitionId: unknown) {
   const rid = String(requisitionId || '').trim();
   if (!rid) return '';
   const inv = (invoices || []).find((i) => {
@@ -2162,7 +2243,7 @@ function deliveryNoteUrlForClerkRequisition(invoices, requisitionId) {
 }
 
 /** Supplier official invoice URL for this requisition (same invoice row is updated from proforma → final on the server). */
-function proformaUrlForClerkRequisition(invoices, requisitionId) {
+function proformaUrlForClerkRequisition(invoices: readonly ClerkInvoice[] | null | undefined, requisitionId: unknown) {
   const rid = String(requisitionId || '').trim();
   if (!rid) return '';
   for (const inv of invoices || []) {
@@ -2174,7 +2255,7 @@ function proformaUrlForClerkRequisition(invoices, requisitionId) {
   return '';
 }
 
-function finalInvoiceUrlForClerkRequisition(invoices, requisitionId) {
+function finalInvoiceUrlForClerkRequisition(invoices: readonly ClerkInvoice[] | null | undefined, requisitionId: unknown) {
   const rid = String(requisitionId || '').trim();
   if (!rid) return '';
   for (const inv of invoices || []) {
@@ -2186,7 +2267,20 @@ function finalInvoiceUrlForClerkRequisition(invoices, requisitionId) {
   return '';
 }
 
-export function ClerkMaterials({ setRailSlot }) {
+/** Requisition opened in the external-document upload modal, with the kind of document to upload. */
+type ExternalUploadTarget = ClerkRequisition & { uploadType?: 'proforma' | 'final' };
+
+interface DocPreview {
+  url: string;
+  title: string;
+}
+
+/** Lets a dashboard page render extra content in the app shell's right rail. */
+interface RailSlotProps {
+  setRailSlot?: (slot: ReactNode) => void;
+}
+
+export function ClerkMaterials({ setRailSlot }: RailSlotProps) {
   const { t } = useI18n();
   const { showFlash } = useFlash();
   const {
@@ -2204,6 +2298,7 @@ export function ClerkMaterials({ setRailSlot }) {
   const navigate = useNavigate();
   const location = useLocation();
   const actor = useClerkActor(state, user);
+  const invoices: readonly ClerkInvoice[] = state.invoices || [];
 
   // Force a fresh fetch on mount so the clerk always sees the latest proforma / requisition status
   // without waiting for the 15-second polling interval.
@@ -2227,18 +2322,18 @@ export function ClerkMaterials({ setRailSlot }) {
   const [deliveryNote, setDeliveryNote] = useState('');
   const [reqLines, setReqLines] = useState(() => [newMaterialReqLine()]);
   const [prefillApplied, setPrefillApplied] = useState(false);
-  const [form, setForm] = useState({ priority: 'low', reason: '' });
+  const [form, setForm] = useState<{ priority: string; reason: string }>({ priority: 'low', reason: '' });
   const [exportMonth, setExportMonth] = useState('');
   const [exportCategory, setExportCategory] = useState('all');
   const [reqFilter, setReqFilter] = useState('all');
   const [reqSearch, setReqSearch] = useState('');
-  const [selectedReqForPdf, setSelectedReqForPdf] = useState(null);
-  const [selectedReqForEdit, setSelectedReqForEdit] = useState(null);
-  const [clerkDocPreview, setClerkDocPreview] = useState(null);
-  const [externalUploadReq, setExternalUploadReq] = useState(null);
-  const deliveryNoteInputRef = useRef(null);
-  const deliveryNoteTargetReqIdRef = useRef(null);
-  const [deliveryNoteUploadingReqId, setDeliveryNoteUploadingReqId] = useState(null);
+  const [selectedReqForPdf, setSelectedReqForPdf] = useState<ClerkRequisition | null>(null);
+  const [selectedReqForEdit, setSelectedReqForEdit] = useState<ClerkRequisition | null>(null);
+  const [clerkDocPreview, setClerkDocPreview] = useState<DocPreview | null>(null);
+  const [externalUploadReq, setExternalUploadReq] = useState<ExternalUploadTarget | null>(null);
+  const deliveryNoteInputRef = useRef<HTMLInputElement | null>(null);
+  const deliveryNoteTargetReqIdRef = useRef<string | null>(null);
+  const [deliveryNoteUploadingReqId, setDeliveryNoteUploadingReqId] = useState<string | null>(null);
   const preferredDepartment = String(actor?.department || user?.department || actor?.team || user?.team || 'Operation').trim();
 
   useEffect(() => {
@@ -2264,10 +2359,10 @@ export function ClerkMaterials({ setRailSlot }) {
       Math.round((Number(selectedItem?.quantity || 0) / Math.max(1, Number(selectedItem?.maxThreshold || 1500))) * 100)
     )
   );
-  const priorityMap = { low: 'low', medium: 'normal', high: 'high', urgent: 'critical' };
+  const priorityMap: Record<string, RequisitionPriority> = { low: 'low', medium: 'normal', high: 'high', urgent: 'critical' };
   const priorityCopy = priorityMeta.find((p) => p.id === form.priority)?.copy || '';
   const filteredMyRequisitions = useMemo(() => {
-    let list = clerkVisibleRecords(state.requisitions, actor);
+    let list = clerkVisibleRecords<ClerkRequisition>(state.requisitions, actor);
     if (reqFilter !== 'all') {
       list = list.filter((r) => requestStatusBucket(r.status).toLowerCase() === reqFilter.toLowerCase());
     }
@@ -2280,7 +2375,7 @@ export function ClerkMaterials({ setRailSlot }) {
           (r.lines || []).some((l) => String(l.description || '').toLowerCase().includes(q))
       );
     }
-    return list.sort((a, b) => new Date(b.requestedAt || b.updatedAt || 0) - new Date(a.requestedAt || a.updatedAt || 0));
+    return list.sort((a, b) => new Date(b.requestedAt || b.updatedAt || 0).getTime() - new Date(a.requestedAt || a.updatedAt || 0).getTime());
   }, [state.requisitions, actor?.id, actor?.location, actor?.department, actor?.team, reqFilter, reqSearch]);
 
   useEffect(() => {
@@ -2288,6 +2383,7 @@ export function ClerkMaterials({ setRailSlot }) {
     setRailSlot(
       <ClerkMaterialsRailExport
         t={t}
+        companyName={state.company?.name}
         stockItems={items}
         requisitions={clerkVisibleRecords(state.requisitions, actor)}
         exportMonth={exportMonth}
@@ -2297,9 +2393,9 @@ export function ClerkMaterials({ setRailSlot }) {
       />
     );
     return () => setRailSlot(null);
-  }, [setRailSlot, t, items, state.requisitions, actor?.id, exportMonth, exportCategory]);
+  }, [setRailSlot, t, state.company?.name, items, state.requisitions, actor?.id, exportMonth, exportCategory]);
 
-  function updateLine(id, patch) {
+  function updateLine(id: string, patch: Partial<MaterialReqLine>) {
     setReqLines((rows) => rows.map((r) => (r.id === id ? { ...r, ...patch } : r)));
     setSubmitted(false);
   }
@@ -2309,12 +2405,12 @@ export function ClerkMaterials({ setRailSlot }) {
     setSubmitted(false);
   }
 
-  function openClerkDeliveryNotePicker(requisitionId) {
+  function openClerkDeliveryNotePicker(requisitionId: string) {
     deliveryNoteTargetReqIdRef.current = requisitionId;
     deliveryNoteInputRef.current?.click();
   }
 
-  async function onClerkDeliveryNoteFileChange(ev) {
+  async function onClerkDeliveryNoteFileChange(ev: ChangeEvent<HTMLInputElement>) {
     const file = ev.target.files?.[0];
     const reqId = deliveryNoteTargetReqIdRef.current;
     ev.target.value = '';
@@ -2339,47 +2435,16 @@ export function ClerkMaterials({ setRailSlot }) {
       const resp = await apiUploadMedia(file);
       const url = resp?.secure_url || resp?.url;
       if (!url) throw new Error('Upload did not return a file URL.');
-      await attachDeliveryNote(inv.id, url, actor?.id);
+      await attachDeliveryNote(inv.id, url);
       showFlash(t('app.clerk.deliveryNoteToastSuccess'), 'ok');
     } catch (e) {
-      showFlash(e.message || t('app.clerk.deliveryNoteToastError'), 'error');
+      showFlash((e instanceof Error && e.message) || t('app.clerk.deliveryNoteToastError'), 'error');
     } finally {
       setDeliveryNoteUploadingReqId(null);
     }
   }
 
-  function downloadSpecificRequisitionExcel(req) {
-    const header = [
-      [t('app.clerk.requisitionFormTitle')],
-      [t('app.clerk.requisitionFormSubtitle')],
-      [''],
-      ['Request ID', req.id],
-      [t('app.clerk.requisitionDepartmentLabel'), req.requestingDepartment || '—'],
-      [t('app.clerk.requisitionDeliveryNoteLabel'), req.deliveryNote || '—'],
-      [t('app.clerk.requisitionDateLabel'), formatDateTime(req.requestedAt || req.createdAt)],
-      [t('app.clerk.requisitionInternalNotesLabel'), req.clerkJustification || '—'],
-      [''],
-      [
-        t('app.clerk.requisitionColNo'),
-        t('app.clerk.requisitionColDescription'),
-        t('app.clerk.requisitionColDateValue'),
-        t('app.clerk.requisitionColQtyRequested'),
-        t('app.clerk.requisitionColQtyReceived'),
-        t('app.clerk.requisitionColUnit'),
-      ],
-      ...(req.lines || []).map((row, i) => [
-        i + 1,
-        row.description || '',
-        row.dateValue || '',
-        row.quantity || 0,
-        0,
-        row.unit || 'units',
-      ]),
-    ];
-    downloadAoAAsXlsx(`requisition-${req.id}`, header, 'Requisition');
-  }
-
-  function removeLine(id) {
+  function removeLine(id: string) {
     setReqLines((rows) => (rows.length <= 1 ? rows : rows.filter((r) => r.id !== id)));
     setSubmitted(false);
   }
@@ -2418,7 +2483,7 @@ export function ClerkMaterials({ setRailSlot }) {
     downloadAoAAsXlsx(`requisition-form-${new Date().toISOString().slice(0, 10)}`, header, 'Requisition');
   }
 
-  async function submitRequest(event) {
+  async function submitRequest(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const validLines = reqLines
       .map((row) => ({
@@ -2436,7 +2501,7 @@ export function ClerkMaterials({ setRailSlot }) {
     }
     const dept = department.trim() || actor?.team || actor?.location || 'General';
     const title = t('app.clerk.requisitionTitleSubmit', { department: dept });
-    const linesPayload = validLines.map((line) => ({
+    const linesPayload: RequisitionLineInput[] = validLines.map((line) => ({
       description: line.description,
       dateValue: line.dateValue,
       quantity: line.quantity,
@@ -2455,7 +2520,6 @@ export function ClerkMaterials({ setRailSlot }) {
           deliveryNote: deliveryNote.trim(),
           clerkJustification: form.reason.trim(),
         },
-        actor?.id
       );
       setReqLines([newMaterialReqLine()]);
       setDepartment('');
@@ -2465,9 +2529,10 @@ export function ClerkMaterials({ setRailSlot }) {
       setSubmitted(true);
       showFlash(t('app.clerk.requisitionToastSuccess'), 'ok');
     } catch (ex) {
-      setErr(ex.message);
+      const message = ex instanceof Error ? ex.message : '';
+      setErr(message);
       setSubmitted(false);
-      showFlash(ex.message || t('app.clerk.requisitionToastError'), 'error');
+      showFlash(message || t('app.clerk.requisitionToastError'), 'error');
     } finally {
       setReqSubmitting(false);
     }
@@ -2731,12 +2796,12 @@ export function ClerkMaterials({ setRailSlot }) {
                     const qtyRequested = (req.lines || []).reduce((sum, line) => sum + Number(line.quantity || 0), 0);
                     const reqIdNorm = String(req.id || '').trim();
                     const proforma =
-                      (state.invoices || []).find(
+                      invoices.find(
                         (inv) =>
                           String(inv.requisitionId || inv.stockRequestId || '').trim() === reqIdNorm &&
                           inv.type === 'proforma'
                       ) ||
-                      (state.invoices || []).find(
+                      invoices.find(
                         (inv) =>
                           String(inv.requisitionId || inv.stockRequestId || '').trim() === reqIdNorm &&
                           inv.type === 'final' &&
@@ -2804,7 +2869,7 @@ export function ClerkMaterials({ setRailSlot }) {
                                       await cancelAutoDraft(req.id);
                                       showFlash('Requisition deleted successfully.', 'ok');
                                     } catch (err) {
-                                      showFlash(err.message || 'Failed to delete requisition.', 'error');
+                                      showFlash((err instanceof Error && err.message) || 'Failed to delete requisition.', 'error');
                                     }
                                   }
                                 }}
@@ -2836,14 +2901,14 @@ export function ClerkMaterials({ setRailSlot }) {
                         <td className={ui.materialsProformaCell}>
                           {proformaUrl || proforma ? (
                             <div className={ui.materialsActionRow}>
-                              {proformaUrl || proforma.attachmentUrl ? (
+                              {proformaUrl || proforma?.attachmentUrl ? (
                                 <button
                                   type="button"
                                   className={ui.invoiceDocBtn}
                                   title="Proforma"
                                   onClick={() =>
                                     setClerkDocPreview({
-                                      url: clerkResolveDocUrl(proformaUrl || proforma.attachmentUrl),
+                                      url: clerkResolveDocUrl(proformaUrl || proforma?.attachmentUrl),
                                       title: 'Proforma',
                                     })
                                   }
@@ -2864,7 +2929,7 @@ export function ClerkMaterials({ setRailSlot }) {
                                         await clerkProformaReview(req.id, 'accepted', 'Clerk accepted proforma');
                                         showFlash(t('app.clerk.proformaToastAccepted'), 'ok');
                                       } catch (e) {
-                                        showFlash(e.message || t('app.clerk.proformaToastError'), 'error');
+                                        showFlash((e instanceof Error && e.message) || t('app.clerk.proformaToastError'), 'error');
                                       }
                                     }}
                                     title="Accept proforma"
@@ -2880,7 +2945,7 @@ export function ClerkMaterials({ setRailSlot }) {
                                         await clerkProformaReview(req.id, 'rejected', 'Clerk declined proforma');
                                         showFlash(t('app.clerk.proformaToastDeclined'), 'warn');
                                       } catch (e) {
-                                        showFlash(e.message || t('app.clerk.proformaToastError'), 'error');
+                                        showFlash((e instanceof Error && e.message) || t('app.clerk.proformaToastError'), 'error');
                                       }
                                     }}
                                     title="Decline proforma"
@@ -3010,7 +3075,7 @@ export function ClerkMaterials({ setRailSlot }) {
                 showFlash('Proforma uploaded — finance can review it next.', 'ok');
               }
             } catch (err) {
-              showFlash(err.message || 'Failed to upload document.', 'error');
+              showFlash((err instanceof Error && err.message) || 'Failed to upload document.', 'error');
               throw err;
             }
           }}
@@ -3095,10 +3160,11 @@ export function ClerkExpiry() {
   const actor = useClerkActor(state, user);
   const items = clerkVisibleStockItems(state, actor)
     .filter((item) => item.expiryDate)
-    .map((item) => ({ ...item, daysLeft: daysUntil(item.expiryDate) }))
+    // expiryDate is set here, so daysUntil never returns null; ?? 0 only satisfies the type.
+    .map((item) => ({ ...item, daysLeft: daysUntil(item.expiryDate) ?? 0 }))
     .sort((a, b) => a.daysLeft - b.daysLeft);
   const [filter, setFilter] = useState('all');
-  const [salvageMarked, setSalvageMarked] = useState([]);
+  const [salvageMarked, setSalvageMarked] = useState<string[]>([]);
   const [expCat, setExpCat] = useState('all');
   const [expQ, setExpQ] = useState('');
 
@@ -3170,7 +3236,7 @@ export function ClerkExpiry() {
     downloadAoAAsXlsx('clerk-expiry-report', aoa, 'Expiry Status Log');
   }
 
-  function toggleSalvage(itemId) {
+  function toggleSalvage(itemId: string) {
     setSalvageMarked((current) => (current.includes(itemId) ? current.filter((id) => id !== itemId) : [...current, itemId]));
   }
 
@@ -3469,6 +3535,16 @@ export function ClerkExpiry() {
   );
 }
 
+interface AnomalyRow {
+  id: string;
+  time: string;
+  code: string;
+  location: string;
+  delta: string;
+  status: string;
+  tone: 'bad' | 'warn' | 'ok';
+}
+
 export function ClerkReports() {
   const { t } = useI18n();
   const chartGradId = useId().replace(/:/g, '');
@@ -3512,7 +3588,7 @@ export function ClerkReports() {
     const b = getClerkRangeBounds(range);
     if (b) return b;
     // For 'all', find the earliest activity in the system
-    const all = [...state.consumptions, ...items];
+    const all: readonly (ClerkConsumption | StockItem)[] = [...state.consumptions, ...items];
     const first = all.reduce((acc, c) => {
       const t = new Date(c.createdAt || c.updatedAt || Date.now()).getTime();
       return (t > 0 && t < acc) ? t : acc;
@@ -3594,15 +3670,15 @@ export function ClerkReports() {
     return chartSeriesFromConsumptions(consumptionsMine, rangeKey, maxSlots, itemsScoped);
   }, [consumptionsMine, range, granularity, itemsScoped]);
 
-  const [hoveredTrendIdx, setHoveredTrendIdx] = useState(null);
-  const trendSvgRef = useRef(null);
+  const [hoveredTrendIdx, setHoveredTrendIdx] = useState<number | null>(null);
+  const trendSvgRef = useRef<SVGSVGElement | null>(null);
 
   // Real anomaly rows derived from actual data:
   // - Items with quantity at or below zero (stockout)
   // - Items expiring within 14 days
   // - Consumptions with unusually high qty (> 3x the item average in the period)
   const anomalyRows = useMemo(() => {
-    const rows = [];
+    const rows: AnomalyRow[] = [];
 
     // 1. Stockout / critically low items visible to this clerk
     items.forEach((item) => {
@@ -3660,10 +3736,11 @@ export function ClerkReports() {
     });
 
     // 3. High-consumption anomalies: usage > 3× that item's average per consumption
-    const itemAvgMap = new Map();
+    const itemAvgMap = new Map<string, number[]>();
     consumptionsMine.forEach((c) => {
-      if (!itemAvgMap.has(c.itemId)) itemAvgMap.set(c.itemId, []);
-      itemAvgMap.get(c.itemId).push(Number(c.quantity || 0));
+      const vals = itemAvgMap.get(c.itemId) ?? [];
+      vals.push(Number(c.quantity || 0));
+      itemAvgMap.set(c.itemId, vals);
     });
     consumptionsMine.forEach((c) => {
       const vals = itemAvgMap.get(c.itemId) || [];
@@ -3685,7 +3762,7 @@ export function ClerkReports() {
     });
 
     // Sort: bad first, then warn, then ok; within each group by most recent
-    const toneOrder = { bad: 0, warn: 1, ok: 2 };
+    const toneOrder: Record<AnomalyRow['tone'], number> = { bad: 0, warn: 1, ok: 2 };
     return rows
       .sort((a, b) => (toneOrder[a.tone] ?? 3) - (toneOrder[b.tone] ?? 3))
       .slice(0, 50); // cap for performance
@@ -3877,7 +3954,7 @@ export function ClerkReports() {
       : `${range} days`;
     const clerkName = actor?.fullName || 'Unknown Clerk';
 
-    const sorted = [...consumptionsScoped].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+    const sorted = [...consumptionsScoped].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
     const aoa = [
       ['e-Cunga Clerk Consumption History Report'],
       [''],
@@ -4069,7 +4146,7 @@ export function ClerkReports() {
       // ── Recent Consumption History ──────────────────────────────────────
       pdf.section('Recent Consumption History (last 20)');
       const sortedC = [...consumptionsScoped]
-        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
         .slice(0, 20);
       pdf.table(
         ['Date', 'Item', 'Qty', 'Unit', 'Purpose'],
@@ -4226,7 +4303,7 @@ export function ClerkReports() {
       analyticsSubcategory === 'all' ? t('app.clerk.analyticsSubcategoryAll') : analyticsSubcategory;
     const periodFrom = formatDate(new Date(bounds.start).toISOString());
     const periodTo = formatDate(new Date(bounds.end).toISOString());
-    const sorted = [...consumptionsScoped].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+    const sorted = [...consumptionsScoped].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
     const aoa = [
       [t('app.clerk.analyticsTitle')],
       [''],
@@ -5012,7 +5089,6 @@ export function ClerkReports() {
                 {trendTxPoints.map((x, i) => {
                   const slot = trendSlots[i];
                   const isHovered = hoveredTrendIdx === i;
-                  const v = slot.usage + slot.billed;
                   return (
                     <circle
                       key={slot.id || i}
@@ -5362,13 +5438,24 @@ export function ClerkReports() {
   );
 }
 
-function billConsumptionInPeriod(row, periodKey) {
+function billConsumptionInPeriod(row: Pick<Consumption, 'createdAt'>, periodKey: string) {
   if (periodKey === 'all') return true;
   const days = Number(periodKey);
   if (!Number.isFinite(days) || days <= 0) return true;
   const t = new Date(row.createdAt).getTime();
   if (Number.isNaN(t)) return false;
   return t >= Date.now() - days * 86400000;
+}
+
+interface ClerkBillingRailExportProps {
+  t: Translate;
+  billHistory: readonly Consumption[];
+  stockItems: readonly StockItem[];
+  company: PortalWorkspaceState['company'];
+  billExportPeriod: string;
+  setBillExportPeriod: (value: string) => void;
+  billExportCategory: string;
+  setBillExportCategory: (value: string) => void;
 }
 
 function ClerkBillingRailExport({
@@ -5380,13 +5467,13 @@ function ClerkBillingRailExport({
   setBillExportPeriod,
   billExportCategory,
   setBillExportCategory,
-}) {
+}: ClerkBillingRailExportProps) {
   const categories = useMemo(() => {
     if (isHealthcareCompany(company)) return HEALTHCARE_STOCK_CATEGORIES;
     return [...new Set(stockItems.map((i) => i.category).filter(Boolean))].sort();
   }, [company, stockItems]);
 
-  function categoryForBillRow(row) {
+  function categoryForBillRow(row: Pick<Consumption, 'itemId'>) {
     const item = stockItems.find((s) => s.id === row.itemId);
     return item?.category || '';
   }
@@ -5401,7 +5488,7 @@ function ClerkBillingRailExport({
       } else if (cat !== billExportCategory) return false;
       return true;
     });
-    const aoa = [
+    const aoa: XlsxCell[][] = [
       [
         t('app.clerk.billingColDateValue'),
         t('app.clerk.billingExportColRecorded'),
@@ -5477,23 +5564,22 @@ function ClerkBillingRailExport({
   );
 }
 
-export function ClerkDocuments({ setRailSlot }) {
+export function ClerkDocuments({ setRailSlot }: RailSlotProps) {
   const { t } = useI18n();
   const { state, consumeStockItem } = usePortalData();
   const { user } = useAuth();
-  const navigate = useNavigate();
   const actor = useClerkActor(state, user);
   const stockItems = useMemo(
     () => clerkVisibleStockItems(state, actor).sort((a, b) => a.name.localeCompare(b.name)),
     [state.stockItems, state.users, actor?.id, actor?.location, actor?.department, actor?.team]
   );
   const [stockSearch, setStockSearch] = useState('');
-  const [lineQtys, setLineQtys] = useState({});
-  const [sessionRecorded, setSessionRecorded] = useState([]);
-  const [recordingItemId, setRecordingItemId] = useState(null);
-  const [recipient, setRecipient] = useState('');
-  const [notes, setNotes] = useState('');
-  const [relatedRequisitionId, setRelatedRequisitionId] = useState('');
+  const [lineQtys, setLineQtys] = useState<Record<string, string>>({});
+  const [, setSessionRecorded] = useState<{ key: string; itemName: string; quantity: number; unit: string }[]>([]);
+  const [recordingItemId, setRecordingItemId] = useState<string | null>(null);
+  const [recipient] = useState('');
+  const [notes] = useState('');
+  const [relatedRequisitionId] = useState('');
   const [formErr, setFormErr] = useState('');
   const [formOk, setFormOk] = useState(false);
   const [histSearch, setHistSearch] = useState('');
@@ -5511,16 +5597,10 @@ export function ClerkDocuments({ setRailSlot }) {
     });
   }, [stockItems, stockSearch]);
 
-  const linkableRequisitions = useMemo(() => {
-    return clerkVisibleRecords(state.requisitions || [], actor)
-      .filter((r) => r.status !== 'rejected')
-      .sort((a, b) => new Date(b.requestedAt || b.updatedAt) - new Date(a.requestedAt || a.updatedAt));
-  }, [state.requisitions, actor?.id, actor?.location, actor?.department, actor?.team]);
-
   const billHistory = useMemo(() => {
     return clerkVisibleRecords(state.consumptions || [], actor)
       .filter((c) => isBillConsumption(c))
-      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }, [state.consumptions, actor?.id, actor?.location, actor?.department, actor?.team]);
 
   useEffect(() => {
@@ -5561,18 +5641,7 @@ export function ClerkDocuments({ setRailSlot }) {
 
   const historyPager = usePagedList(filteredHistory, { resetKey: histSearch, pageSize: 8 });
 
-  const monthStart = useMemo(() => {
-    const d = new Date();
-    d.setDate(1);
-    d.setHours(0, 0, 0, 0);
-    return d.getTime();
-  }, []);
-  const billsThisMonth = billHistory.filter((c) => new Date(c.createdAt).getTime() >= monthStart).length;
-  const qtyThisMonth = billHistory
-    .filter((c) => new Date(c.createdAt).getTime() >= monthStart)
-    .reduce((s, c) => s + Number(c.quantity || 0), 0);
-
-  async function recordBillForItem(item) {
+  async function recordBillForItem(item: StockItem) {
     setFormErr('');
     setFormOk(false);
     const raw = lineQtys[item.id];
@@ -5622,7 +5691,7 @@ export function ClerkDocuments({ setRailSlot }) {
         ].slice(0, 25)
       );
     } catch (ex) {
-      setFormErr(ex.message || t('app.clerk.billingErrorGeneric'));
+      setFormErr((ex instanceof Error && ex.message) || t('app.clerk.billingErrorGeneric'));
     } finally {
       setRecordingItemId(null);
     }
@@ -5800,7 +5869,7 @@ export function ClerkMessages() {
   return <PortalMessagingHub role="clerk" />;
 }
 
-export function ClerkPlaceholder({ title, body }) {
+export function ClerkPlaceholder({ title, body }: { title: ReactNode; body: ReactNode }) {
   return (
     <div className={ui.panel}>
       <h2 className={ui.panelTitle}>{title}</h2>
@@ -5809,7 +5878,13 @@ export function ClerkPlaceholder({ title, body }) {
   );
 }
 
-function StockItemDetailModal({ isOpen, item, onClose }) {
+interface StockItemDetailModalProps {
+  isOpen: boolean;
+  item: StockItem | null;
+  onClose: () => void;
+}
+
+function StockItemDetailModal({ isOpen, item, onClose }: StockItemDetailModalProps) {
   if (!isOpen || !item) return null;
   const levelPct = Math.max(5, Math.min(100, (Number(item.quantity || 0) / Math.max(1, Number(item.maxThreshold || 100))) * 100));
   const isLow = Number(item.quantity || 0) <= Number(item.minThreshold || 0);
@@ -5863,12 +5938,29 @@ function StockItemDetailModal({ isOpen, item, onClose }) {
   );
 }
 
-export function ClerkUploadExternalProformaModal({ isOpen, requisition, onClose, onUpload }) {
+/** A type alias (not an interface) so it stays assignable to the action's plain-object payload. */
+export type ExternalDocumentUpload = {
+  reference: string;
+  amount: number;
+  currency: string;
+  notes: string;
+  attachmentUrl: string;
+  type: 'proforma' | 'final';
+};
+
+interface ClerkUploadExternalProformaModalProps {
+  isOpen: boolean;
+  requisition: ExternalUploadTarget | null;
+  onClose: () => void;
+  onUpload: (requisitionId: string, payload: ExternalDocumentUpload) => Promise<void>;
+}
+
+export function ClerkUploadExternalProformaModal({ isOpen, requisition, onClose, onUpload }: ClerkUploadExternalProformaModalProps) {
   const [reference, setReference] = useState('');
   const [amount, setAmount] = useState('');
   const [currency, setCurrency] = useState('RWF');
   const [notes, setNotes] = useState('');
-  const [file, setFile] = useState(null);
+  const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const uploadType = requisition?.uploadType || 'proforma';
@@ -5886,8 +5978,9 @@ export function ClerkUploadExternalProformaModal({ isOpen, requisition, onClose,
 
   if (!isOpen) return null;
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!requisition) return; // the modal only opens with a requisition
     if (!file) {
       setError('Please select a proforma/invoice PDF file.');
       return;
@@ -5918,7 +6011,7 @@ export function ClerkUploadExternalProformaModal({ isOpen, requisition, onClose,
       });
       onClose();
     } catch (err) {
-      setError(err.message || 'Failed to upload document.');
+      setError((err instanceof Error && err.message) || 'Failed to upload document.');
     } finally {
       setUploading(false);
     }
@@ -5976,7 +6069,7 @@ export function ClerkUploadExternalProformaModal({ isOpen, requisition, onClose,
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
             <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ec-muted)' }}>PDF Document</label>
-            <input type="file" accept=".pdf" onChange={e => setFile(e.target.files?.[0])} required style={{ fontSize: '0.875rem' }} />
+            <input type="file" accept=".pdf" onChange={e => setFile(e.target.files?.[0] ?? null)} required style={{ fontSize: '0.875rem' }} />
           </div>
 
           <div className={ui.modalActions} style={{ marginTop: '1rem' }}>
