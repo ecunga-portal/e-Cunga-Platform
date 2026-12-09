@@ -1,10 +1,10 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { apiFetch, apiUploadMedia } from '../../api/client.js';
-import { useI18n } from '../../i18n/I18nContext.jsx';
-import { useFlash } from '../../context/FlashContext.jsx';
-import { usePortalData } from '../../context/PortalStateContext.jsx';
-import { useAuth } from '../../context/AuthContext.jsx';
-import { usePagedList } from '../../hooks/usePagedList.js';
+import { apiFetch, apiUploadMedia } from '../../api/client.ts';
+import { useI18n } from '../../i18n/I18nContext.tsx';
+import { useFlash } from '../../context/FlashContext.tsx';
+import { usePortalData } from '../../context/PortalStateContext.tsx';
+import { useAuth } from '../../context/AuthContext.tsx';
+import { usePagedList } from '../../hooks/usePagedList.ts';
 import ListPageControls from '../../components/ListPageControls.jsx';
 import { ConfirmModal } from '../../components/ConfirmModal.jsx';
 import ui from './DashboardUi.module.css';

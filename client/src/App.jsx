@@ -1,7 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { AuthProvider } from './context/AuthContext.jsx';
-import { FlashProvider } from './context/FlashContext.jsx';
-import { I18nProvider } from './i18n/I18nContext.jsx';
+import { AuthProvider } from './context/AuthContext.tsx';
+import { FlashProvider } from './context/FlashContext.tsx';
+import { I18nProvider } from './i18n/I18nContext.tsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import RoleHomeRedirect from './components/RoleHomeRedirect.jsx';
 import MainLayout from './layouts/MainLayout.jsx';

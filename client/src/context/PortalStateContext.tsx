@@ -7,9 +7,9 @@ import {
   useRef,
   useState,
 } from 'react';
-import { apiFetch, getToken } from '../api/client.js';
-import { useAuth } from './AuthContext.jsx';
-import { createEmptyPortalState } from '../lib/emptyPortalState.js';
+import { apiFetch, getToken } from '../api/client.ts';
+import { useAuth } from './AuthContext.tsx';
+import { createEmptyPortalState } from '../lib/emptyPortalState.ts';
 /** Supplier catalog always uses the healthcare ecosystem master list (same pool as facility clerks). */
 const SUPPLIER_MASTER_STOCK_SECTOR = 'Healthcare';
 const PORTAL_STATE_CACHE_TTL_MS = 30000;  // 30s — was 15s, reduces server hammering

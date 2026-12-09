@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { LISTING_PAGE_SIZE } from '../constants/listings.js';
+import { LISTING_PAGE_SIZE } from '../constants/listings.ts';
 
 export function computePagerNums(pageCount, safePage) {
   if (pageCount <= 6) return Array.from({ length: pageCount }, (_, i) => i + 1);

@@ -1,11 +1,11 @@
-import { NAV_BY_ROLE, ROLE_LABELS } from '../constants/rbac.js';
+import { NAV_BY_ROLE, ROLE_LABELS } from '../constants/rbac.ts';
 import {
   isAwaitingSupervisorApproval,
   isRejectedRequisition,
   isSentToSupplierWorkflow,
-} from '../utils/requisitionWorkflow.js';
-import { getClerkVisibleRecords, normalizeOrgScopePart } from '../utils/orgScope.js';
-import { countTeamSeats } from '../utils/teamSeats.js';
+} from '../utils/requisitionWorkflow.ts';
+import { getClerkVisibleRecords, normalizeOrgScopePart } from '../utils/orgScope.ts';
+import { countTeamSeats } from '../utils/teamSeats.ts';
 
 function daysUntilExpiry(iso) {
   if (!iso) return 9999;

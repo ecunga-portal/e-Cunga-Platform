@@ -1,5 +1,5 @@
 import { Link, Outlet } from 'react-router-dom';
-import { useI18n } from '../i18n/I18nContext.jsx';
+import { useI18n } from '../i18n/I18nContext.tsx';
 import AuthHeroSocial from '../components/AuthHeroSocial.jsx';
 import { EcungaWordmarkLight } from '../components/EcungaLogo.jsx';
 import HelpWidget from '../components/HelpWidget.jsx';

@@ -16,7 +16,7 @@
  * The `type` field ('IN'|'OUT') carries the direction; formatMovementQty() adds the sign.
  */
 
-import { isoInRange } from './reportFilters.js';
+import { isoInRange } from './reportFilters.ts';
 
 // ── Shared classification helpers (pure functions, no React) ─────────────────
 

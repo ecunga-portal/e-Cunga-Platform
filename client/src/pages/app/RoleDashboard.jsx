@@ -1,6 +1,6 @@
 import { Navigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext.jsx';
-import { allowedSegmentForRole } from '../../constants/rbac.js';
+import { useAuth } from '../../context/AuthContext.tsx';
+import { allowedSegmentForRole } from '../../constants/rbac.ts';
 import {
   ClerkDashboard,
   ClerkInventory,

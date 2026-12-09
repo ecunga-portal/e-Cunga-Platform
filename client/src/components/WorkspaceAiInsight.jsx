@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { useWorkspaceAiInsight } from '../hooks/useWorkspaceAiInsight.js';
-import { useI18n } from '../i18n/I18nContext.jsx';
+import { useWorkspaceAiInsight } from '../hooks/useWorkspaceAiInsight.ts';
+import { useI18n } from '../i18n/I18nContext.tsx';
 import styles from './WorkspaceAiInsight.module.css';
 
 /* ── Section icons keyed by common title keywords ───────────────────────── */

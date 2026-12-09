@@ -1,21 +1,21 @@
 import { ConfirmModal } from '../../components/ConfirmModal.jsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext.jsx';
-import { useI18n } from '../../i18n/I18nContext.jsx';
-import { usePortalData } from '../../context/PortalStateContext.jsx';
-import { apiFetch } from '../../api/client.js';
+import { useAuth } from '../../context/AuthContext.tsx';
+import { useI18n } from '../../i18n/I18nContext.tsx';
+import { usePortalData } from '../../context/PortalStateContext.tsx';
+import { apiFetch } from '../../api/client.ts';
 import ListPageControls from '../../components/ListPageControls.jsx';
-import { usePagedList } from '../../hooks/usePagedList.js';
-import { useShellSearchQuery } from '../../hooks/useShellSearchQuery.js';
+import { usePagedList } from '../../hooks/usePagedList.ts';
+import { useShellSearchQuery } from '../../hooks/useShellSearchQuery.ts';
 import { InventoryFilterSelect } from '../../components/InventoryFilterSelect.jsx';
 import ui from './DashboardUi.module.css';
 import auth from '../auth/AuthForms.module.css';
 import { AdminUserEditModal, AdminDeleteConfirmModal } from './adminPages.jsx';
 import { DocumentViewerModal, InvoiceDocumentButtonGroup } from '../../components/InvoiceDocumentActions.jsx';
 import { workflowLabel } from './roleUi.jsx';
-import { useFlash } from '../../context/FlashContext.jsx';
-import { countTeamSeats, planSeatLimit } from '../../utils/teamSeats.js';
+import { useFlash } from '../../context/FlashContext.tsx';
+import { countTeamSeats, planSeatLimit } from '../../utils/teamSeats.ts';
 
 function useSupervisorActor(state, user) {
   return useMemo(

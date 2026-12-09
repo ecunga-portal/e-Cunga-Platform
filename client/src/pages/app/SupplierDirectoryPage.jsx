@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { apiFetch } from '../../api/client.js';
-import { usePortalData } from '../../context/PortalStateContext.jsx';
-import { useI18n } from '../../i18n/I18nContext.jsx';
+import { apiFetch } from '../../api/client.ts';
+import { usePortalData } from '../../context/PortalStateContext.tsx';
+import { useI18n } from '../../i18n/I18nContext.tsx';
 import { SearchIcon } from '../../components/Icons.jsx';
 import { InventoryFilterSelect } from '../../components/InventoryFilterSelect.jsx';
 import ui from './DashboardUi.module.css';

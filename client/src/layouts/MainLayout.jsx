@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { apiFetch } from '../api/client.js';
+import { apiFetch } from '../api/client.ts';
 import HashSectionLink from '../components/HashSectionLink.jsx';
 import HomeTopLink from '../components/HomeTopLink.jsx';
 import ScrollToTop from '../components/ScrollToTop.jsx';
-import { handleMarketingHomeNavClick } from '../utils/hashNavigation.js';
+import { handleMarketingHomeNavClick } from '../utils/hashNavigation.ts';
 import LangFlag from '../components/LangFlag.jsx';
 import { EcungaWordmarkLight, EcungaWordmarkOnLightSurface } from '../components/EcungaLogo.jsx';
 import HelpWidget from '../components/HelpWidget.jsx';
-import { useI18n } from '../i18n/I18nContext.jsx';
+import { useI18n } from '../i18n/I18nContext.tsx';
 import { useEffect } from 'react';
 import '../theme.css';
 import styles from './MainLayout.module.css';

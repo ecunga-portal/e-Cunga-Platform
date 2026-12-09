@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useI18n } from '../i18n/I18nContext.jsx';
+import { useI18n } from '../i18n/I18nContext.tsx';
 import styles from './HelpWidget.module.css';
 
 function ChatBubbleIcon(props) {

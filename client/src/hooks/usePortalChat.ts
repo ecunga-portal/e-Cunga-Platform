@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { apiFetch, getToken } from '../api/client.js';
+import { apiFetch, getToken } from '../api/client.ts';
 
 export function usePortalChat(enabled) {
   const [threads, setThreads] = useState([]);

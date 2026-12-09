@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { apiFetch } from '../api/client.js';
-import { useI18n } from '../i18n/I18nContext.jsx';
+import { apiFetch } from '../api/client.ts';
+import { useI18n } from '../i18n/I18nContext.tsx';
 import '../theme.css';
 import styles from './MarketingPages.module.css';
 

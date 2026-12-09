@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import EmojiPicker, { EmojiStyle, Theme } from 'emoji-picker-react';
 import ListPageControls from '../../../components/ListPageControls.jsx';
-import { usePagedList } from '../../../hooks/usePagedList.js';
-import { apiFetch, apiUploadMedia } from '../../../api/client.js';
+import { usePagedList } from '../../../hooks/usePagedList.ts';
+import { apiFetch, apiUploadMedia } from '../../../api/client.ts';
 import { CameraIcon, VideoIcon, FileIcon } from '../../../components/Icons.jsx';
 import styles from './PortalMessagingHub.module.css';
 

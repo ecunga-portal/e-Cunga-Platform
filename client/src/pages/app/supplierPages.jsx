@@ -1,25 +1,25 @@
 ﻿import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { jsPDF } from 'jspdf';
-import { createPdf } from '../../utils/buildPdf.js';
+import { createPdf } from '../../utils/buildPdf.ts';
 import { Link, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext.jsx';
-import { messagesForRole, notificationsForRole, usePortalData } from '../../context/PortalStateContext.jsx';
-import { useI18n } from '../../i18n/I18nContext.jsx';
-import { getPeriodBounds, isoInRange } from '../../utils/reportFilters.js';
-import { buildInventoryMovement, formatMovementQty } from '../../utils/inventoryMovement.js';
-import { conicGradientFromSlices, REPORT_SLICE_COLORS } from '../../utils/reportCharts.js';
+import { useAuth } from '../../context/AuthContext.tsx';
+import { messagesForRole, notificationsForRole, usePortalData } from '../../context/PortalStateContext.tsx';
+import { useI18n } from '../../i18n/I18nContext.tsx';
+import { getPeriodBounds, isoInRange } from '../../utils/reportFilters.ts';
+import { buildInventoryMovement, formatMovementQty } from '../../utils/inventoryMovement.ts';
+import { conicGradientFromSlices, REPORT_SLICE_COLORS } from '../../utils/reportCharts.ts';
 import {
   PORTAL_LINE_VB_H,
   PORTAL_LINE_PAD_X,
   PORTAL_LINE_Y_TOP,
   PORTAL_LINE_Y_BOTTOM,
   buildPortalLineCurve,
-} from '../../utils/portalLineChart.js';
-import { downloadAoAAsXlsx, buildExcelHeader } from '../../utils/downloadXlsx.js';
+} from '../../utils/portalLineChart.ts';
+import { downloadAoAAsXlsx, buildExcelHeader } from '../../utils/downloadXlsx.ts';
 import { CheckIcon } from '../../components/Icons.jsx';
 import { IconCompanyEnquiry, IconTalkAccountant, IconTalkRequest } from '../../components/SupplierMessagingQuickIcons.jsx';
-import { useFlash } from '../../context/FlashContext.jsx';
-import { apiUploadMedia } from '../../api/client.js';
+import { useFlash } from '../../context/FlashContext.tsx';
+import { apiUploadMedia } from '../../api/client.ts';
 import ui from './DashboardUi.module.css';
 import { InventoryFilterSelect } from '../../components/InventoryFilterSelect.jsx';
 import {
@@ -34,20 +34,20 @@ import {
   workflowLabel,
 } from './roleUi.jsx';
 import { DocumentViewerModal, resolvePortalDocumentUrl } from '../../components/InvoiceDocumentActions.jsx';
-import { describeActivityEntry } from '../../utils/activityLabels.js';
-import { cleanRemoteLogoUrl } from '../../utils/workspaceBranding.js';
+import { describeActivityEntry } from '../../utils/activityLabels.ts';
+import { cleanRemoteLogoUrl } from '../../utils/workspaceBranding.ts';
 import { PortalNotificationPrefsCard, PortalPasswordChangeForm } from './portalAccountPages.jsx';
 import {
   HEALTHCARE_STOCK_CATEGORIES,
   healthcareSkuPrefix,
   isHealthcareCompany,
   mapMasterStockToHealthcareCategory,
-} from '../../constants/ecosystemCatalog.js';
+} from '../../constants/ecosystemCatalog.ts';
 import { RequisitionPdfModal, downloadRequisitionPdf } from '../../components/RequisitionPdfModal.jsx';
-import { filterMasterRecommendations } from '../../utils/filterMasterRecommendations.js';
+import { filterMasterRecommendations } from '../../utils/filterMasterRecommendations.ts';
 import { UNIT_OPTION_PRESETS, StockModalCombobox } from '../../components/StockManagementModals.jsx';
-import { categoryFilterOptionLabel } from '../../lib/formatters.js';
-import { validatePdfUpload } from '../../utils/uploadValidation.js';
+import { categoryFilterOptionLabel } from '../../lib/formatters.ts';
+import { validatePdfUpload } from '../../utils/uploadValidation.ts';
 import { LoadingButton } from '../../components/LoadingButton.jsx';
 import { UploadProgressBar } from '../../components/UploadProgressBar.jsx';
 

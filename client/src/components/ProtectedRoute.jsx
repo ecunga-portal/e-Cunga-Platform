@@ -1,6 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext.jsx';
-import { PortalStateProvider } from '../context/PortalStateContext.jsx';
+import { useAuth } from '../context/AuthContext.tsx';
+import { PortalStateProvider } from '../context/PortalStateContext.tsx';
 import styles from './ProtectedRoute.module.css';
 
 export default function ProtectedRoute() {

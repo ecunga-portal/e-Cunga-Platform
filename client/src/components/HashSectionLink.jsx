@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { scrollToAnchorById } from '../utils/hashNavigation.js';
+import { scrollToAnchorById } from '../utils/hashNavigation.ts';
 
 export default function HashSectionLink({ to, onClick, ...rest }) {
   const location = useLocation();

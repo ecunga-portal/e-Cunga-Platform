@@ -3,7 +3,7 @@ import {
   isEcosystemCategoryId,
   isHealthcareCompany,
   normalizeToHealthcareCategory,
-} from '../constants/ecosystemCatalog.js';
+} from '../constants/ecosystemCatalog.ts';
 
 /** Display label for a stored category (optional company scopes healthcare normalization). */
 export function categoryFilterOptionLabel(category, company) {

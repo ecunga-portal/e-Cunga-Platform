@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { KinyMaintenanceModal } from './KinyMaintenanceModal.jsx';
-import { TRANSLATIONS } from './translations.jsx';
+import { KinyMaintenanceModal } from './KinyMaintenanceModal.tsx';
+import { TRANSLATIONS } from './translations.ts';
 
 const STORAGE_KEY = 'ecunga-language';
 

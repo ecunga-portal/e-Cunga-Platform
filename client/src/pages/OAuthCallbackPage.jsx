@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { setSession } from '../api/client.js';
+import { setSession } from '../api/client.ts';
 
 /**
  * Google/Microsoft OAuth redirects here with ?token= (see server auth.routes).

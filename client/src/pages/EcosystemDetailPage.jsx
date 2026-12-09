@@ -1,5 +1,5 @@
 import { useParams, Link } from 'react-router-dom';
-import { useI18n } from '../i18n/I18nContext.jsx';
+import { useI18n } from '../i18n/I18nContext.tsx';
 import styles from './MarketingPages.module.css';
 
 export default function EcosystemDetailPage() {

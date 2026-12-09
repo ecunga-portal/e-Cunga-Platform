@@ -3,20 +3,20 @@ import { EditDraftRequisitionModal } from '../../components/EditDraftRequisition
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext.jsx';
-import { categoryFilterOptionLabel } from '../../lib/formatters.js';
+import { useAuth } from '../../context/AuthContext.tsx';
+import { categoryFilterOptionLabel } from '../../lib/formatters.ts';
 import {
   HEALTHCARE_STOCK_CATEGORIES,
   isHealthcareCompany,
   normalizeToHealthcareCategory,
-} from '../../constants/ecosystemCatalog.js';
-import { useI18n } from '../../i18n/I18nContext.jsx';
-import { notificationsForRole, usePortalData } from '../../context/PortalStateContext.jsx';
-import { getClerkVisibleRecords, normalizeOrgScopePart } from '../../utils/orgScope.js';
+} from '../../constants/ecosystemCatalog.ts';
+import { useI18n } from '../../i18n/I18nContext.tsx';
+import { notificationsForRole, usePortalData } from '../../context/PortalStateContext.tsx';
+import { getClerkVisibleRecords, normalizeOrgScopePart } from '../../utils/orgScope.ts';
 import ListPageControls from '../../components/ListPageControls.jsx';
-import { usePagedList } from '../../hooks/usePagedList.js';
-import { useShellSearchQuery } from '../../hooks/useShellSearchQuery.js';
-import { getClerkRangeBounds, isoInRange } from '../../utils/reportFilters.js';
+import { usePagedList } from '../../hooks/usePagedList.ts';
+import { useShellSearchQuery } from '../../hooks/useShellSearchQuery.ts';
+import { getClerkRangeBounds, isoInRange } from '../../utils/reportFilters.ts';
 import {
   buildInventoryMovement,
   formatMovementQty,
@@ -25,18 +25,18 @@ import {
   isRealUsageConsumption,
   isBillConsumptionEntry,
   isUsageConsumptionEntry,
-} from '../../utils/inventoryMovement.js';
-import { REQUISITION_AFTER_SUPERVISOR_APPROVAL } from '../../utils/requisitionWorkflow.js';
-import { filterMasterRecommendations } from '../../utils/filterMasterRecommendations.js';
+} from '../../utils/inventoryMovement.ts';
+import { REQUISITION_AFTER_SUPERVISOR_APPROVAL } from '../../utils/requisitionWorkflow.ts';
+import { filterMasterRecommendations } from '../../utils/filterMasterRecommendations.ts';
 import { SearchIcon, TrashIcon, CheckIcon, CloseIcon, DownloadIcon } from '../../components/Icons.jsx';
 import { RequisitionPdfModal, downloadRequisitionPdf } from '../../components/RequisitionPdfModal.jsx';
 import { DocumentViewerModal, resolvePortalDocumentUrl } from '../../components/InvoiceDocumentActions.jsx';
-import { downloadAoAAsXlsx, buildExcelHeader } from '../../utils/downloadXlsx.js';
-import { createPdf } from '../../utils/buildPdf.js';
+import { downloadAoAAsXlsx, buildExcelHeader } from '../../utils/downloadXlsx.ts';
+import { createPdf } from '../../utils/buildPdf.ts';
 import { InventoryFilterSelect } from '../../components/InventoryFilterSelect.jsx';
 import PortalMessagingHub from './messaging/PortalMessagingHub.jsx';
-import { useFlash } from '../../context/FlashContext.jsx';
-import { apiUploadMedia } from '../../api/client.js';
+import { useFlash } from '../../context/FlashContext.tsx';
+import { apiUploadMedia } from '../../api/client.ts';
 import jsPDF from 'jspdf';
 import ui from './DashboardUi.module.css';
 import {

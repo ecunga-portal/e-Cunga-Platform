@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { useI18n } from '../i18n/I18nContext.jsx';
-import { buildPricingPlans } from '../utils/buildPricingPlans.js';
-import { scrollToAnchorById } from '../utils/hashNavigation.js';
+import { useI18n } from '../i18n/I18nContext.tsx';
+import { buildPricingPlans } from '../utils/buildPricingPlans.ts';
+import { scrollToAnchorById } from '../utils/hashNavigation.ts';
 import '../theme.css';
 import styles from './MarketingPages.module.css';
 

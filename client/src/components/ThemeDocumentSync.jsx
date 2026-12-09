@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { getStoredThemeMode, syncDocumentTheme } from '../utils/documentTheme.js';
+import { getStoredThemeMode, syncDocumentTheme } from '../utils/documentTheme.ts';
 
 /** Marketing site routes: always light so hero/footer tokens match MainLayout (light-surface art). */
 const LANDING_PATHS = new Set(['/', '/pricing', '/contact']);

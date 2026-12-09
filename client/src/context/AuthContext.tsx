@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { apiFetch, getToken, readStoredUser, setSession } from '../api/client.js';
-import { isValidRole } from '../constants/rbac.js';
+import { apiFetch, getToken, readStoredUser, setSession } from '../api/client.ts';
+import { isValidRole } from '../constants/rbac.ts';
 
 const AuthContext = createContext(null);
 

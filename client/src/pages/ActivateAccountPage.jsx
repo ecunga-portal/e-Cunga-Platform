@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext.jsx';
-import { useI18n } from '../i18n/I18nContext.jsx';
-import { apiFetch } from '../api/client.js';
+import { useAuth } from '../context/AuthContext.tsx';
+import { useI18n } from '../i18n/I18nContext.tsx';
+import { apiFetch } from '../api/client.ts';
 import styles from './auth/AuthForms.module.css';
 
 export default function ActivateAccountPage() {

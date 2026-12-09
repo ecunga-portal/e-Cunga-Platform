@@ -1,9 +1,9 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { apiFetch } from '../../api/client.js';
-import { useI18n } from '../../i18n/I18nContext.jsx';
-import { useFlash } from '../../context/FlashContext.jsx';
-import { usePagedList } from '../../hooks/usePagedList.js';
+import { apiFetch } from '../../api/client.ts';
+import { useI18n } from '../../i18n/I18nContext.tsx';
+import { useFlash } from '../../context/FlashContext.tsx';
+import { usePagedList } from '../../hooks/usePagedList.ts';
 import ListPageControls from '../../components/ListPageControls.jsx';
 import { ConfirmModal } from '../../components/ConfirmModal.jsx';
 import ui from './DashboardUi.module.css';

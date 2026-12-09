@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo, useId } from 'react';
 import { createPortal } from 'react-dom';
-import { useI18n } from '../i18n/I18nContext.jsx';
-import { usePortalData } from '../context/PortalStateContext.jsx';
-import { useAuth } from '../context/AuthContext.jsx';
-import { useFlash } from '../context/FlashContext.jsx';
-import { categoryFilterOptionLabel } from '../lib/formatters.js';
+import { useI18n } from '../i18n/I18nContext.tsx';
+import { usePortalData } from '../context/PortalStateContext.tsx';
+import { useAuth } from '../context/AuthContext.tsx';
+import { useFlash } from '../context/FlashContext.tsx';
+import { categoryFilterOptionLabel } from '../lib/formatters.ts';
 import {
   ECOSYSTEM_CATALOG_CATEGORY_IDS,
   ECOSYSTEM_CATEGORY_LABEL_KEYS,
@@ -15,13 +15,13 @@ import {
   mapMasterStockToHealthcareCategory,
   normalizeToHealthcareCategory,
   sectorForEcosystemCategoryId,
-} from '../constants/ecosystemCatalog.js';
+} from '../constants/ecosystemCatalog.ts';
 import ui from '../pages/app/DashboardUi.module.css';
 import {
   companyTeamUsers,
   departmentOptionsFromUsers,
   locationsForDepartment,
-} from '../utils/teamSeats.js';
+} from '../utils/teamSeats.ts';
 
 function useActor(state, user) {
   if (user?.role === 'clerk') {

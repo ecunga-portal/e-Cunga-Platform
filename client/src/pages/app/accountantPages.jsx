@@ -1,14 +1,14 @@
 ﻿import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext.jsx';
-import { usePortalData } from '../../context/PortalStateContext.jsx';
-import { useI18n } from '../../i18n/I18nContext.jsx';
+import { useAuth } from '../../context/AuthContext.tsx';
+import { usePortalData } from '../../context/PortalStateContext.tsx';
+import { useI18n } from '../../i18n/I18nContext.tsx';
 import ListPageControls from '../../components/ListPageControls.jsx';
-import { usePagedList } from '../../hooks/usePagedList.js';
+import { usePagedList } from '../../hooks/usePagedList.ts';
 import PortalMessagingHub from './messaging/PortalMessagingHub.jsx';
-import { useFlash } from '../../context/FlashContext.jsx';
+import { useFlash } from '../../context/FlashContext.tsx';
 import { CheckIcon, CloseIcon, FileIcon } from '../../components/Icons.jsx';
-import { apiUploadMedia, apiFetch } from '../../api/client.js';
+import { apiUploadMedia, apiFetch } from '../../api/client.ts';
 import {
   DocumentHoverPreview,
   DocumentViewerModal,
@@ -17,11 +17,11 @@ import {
 } from '../../components/InvoiceDocumentActions.jsx';
 import { RequisitionPdfModal, downloadRequisitionPdf } from '../../components/RequisitionPdfModal.jsx';
 import ui from './DashboardUi.module.css';
-import { conicGradientFromSlices, REPORT_SLICE_COLORS } from '../../utils/reportCharts.js';
-import { downloadAoAAsXlsx, buildExcelHeader } from '../../utils/downloadXlsx.js';
-import { createPdf } from '../../utils/buildPdf.js';
-import { getPeriodBounds, isoInRange } from '../../utils/reportFilters.js';
-import { buildInventoryMovement, formatMovementQty } from '../../utils/inventoryMovement.js';
+import { conicGradientFromSlices, REPORT_SLICE_COLORS } from '../../utils/reportCharts.ts';
+import { downloadAoAAsXlsx, buildExcelHeader } from '../../utils/downloadXlsx.ts';
+import { createPdf } from '../../utils/buildPdf.ts';
+import { getPeriodBounds, isoInRange } from '../../utils/reportFilters.ts';
+import { buildInventoryMovement, formatMovementQty } from '../../utils/inventoryMovement.ts';
 import { ClearFiltersIconButton, MoneyFigure, StatusBadge, formatDate, formatMoney, workflowLabel } from './roleUi.jsx';
 import jsPDF from 'jspdf';
 import { InventoryFilterSelect } from '../../components/InventoryFilterSelect.jsx';

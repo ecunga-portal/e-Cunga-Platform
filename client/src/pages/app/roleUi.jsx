@@ -1,6 +1,6 @@
 import ui from './DashboardUi.module.css';
-import { useI18n } from '../../i18n/I18nContext.jsx';
-import { describeActivityEntry } from '../../utils/activityLabels.js';
+import { useI18n } from '../../i18n/I18nContext.tsx';
+import { describeActivityEntry } from '../../utils/activityLabels.ts';
 
 export function formatDate(value) {
   if (!value) return '—';

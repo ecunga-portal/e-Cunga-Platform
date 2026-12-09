@@ -2,38 +2,38 @@ import { ConfirmModal } from '../../components/ConfirmModal.jsx';
 import React, { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { jsPDF } from 'jspdf';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext.jsx';
-import { notificationsForRole, usePortalData } from '../../context/PortalStateContext.jsx';
-import { useI18n } from '../../i18n/I18nContext.jsx';
+import { useAuth } from '../../context/AuthContext.tsx';
+import { notificationsForRole, usePortalData } from '../../context/PortalStateContext.tsx';
+import { useI18n } from '../../i18n/I18nContext.tsx';
 import ListPageControls from '../../components/ListPageControls.jsx';
-import { usePagedList } from '../../hooks/usePagedList.js';
-import { useShellSearchQuery } from '../../hooks/useShellSearchQuery.js';
-import { getPeriodBounds, isoInRange } from '../../utils/reportFilters.js';
-import { buildInventoryMovement, formatMovementQty, isInitialConsumption, isAdjustmentConsumption, isBillConsumptionEntry, isUsageConsumptionEntry, isRealUsageConsumption } from '../../utils/inventoryMovement.js';
-import { REQUISITION_AFTER_SUPERVISOR_APPROVAL } from '../../utils/requisitionWorkflow.js';
-import { filterMasterRecommendations } from '../../utils/filterMasterRecommendations.js';
-import { downloadAoAAsXlsx, buildExcelHeader } from '../../utils/downloadXlsx.js';
-import { createPdf } from '../../utils/buildPdf.js';
-import { conicGradientFromSlices, REPORT_SLICE_COLORS } from '../../utils/reportCharts.js';
+import { usePagedList } from '../../hooks/usePagedList.ts';
+import { useShellSearchQuery } from '../../hooks/useShellSearchQuery.ts';
+import { getPeriodBounds, isoInRange } from '../../utils/reportFilters.ts';
+import { buildInventoryMovement, formatMovementQty, isInitialConsumption, isAdjustmentConsumption, isBillConsumptionEntry, isUsageConsumptionEntry, isRealUsageConsumption } from '../../utils/inventoryMovement.ts';
+import { REQUISITION_AFTER_SUPERVISOR_APPROVAL } from '../../utils/requisitionWorkflow.ts';
+import { filterMasterRecommendations } from '../../utils/filterMasterRecommendations.ts';
+import { downloadAoAAsXlsx, buildExcelHeader } from '../../utils/downloadXlsx.ts';
+import { createPdf } from '../../utils/buildPdf.ts';
+import { conicGradientFromSlices, REPORT_SLICE_COLORS } from '../../utils/reportCharts.ts';
 import { RequisitionPdfModal, downloadRequisitionPdf } from '../../components/RequisitionPdfModal.jsx';
 import PortalMessagingHub from './messaging/PortalMessagingHub.jsx';
 import { AddItemModal } from '../../components/StockManagementModals.jsx';
-import { useFlash } from '../../context/FlashContext.jsx';
+import { useFlash } from '../../context/FlashContext.tsx';
 import { AdminUserEditModal, AdminDeleteConfirmModal } from './adminPages.jsx';
 import { SupervisorUserViewModal } from './supervisorWorkspacePages.jsx';
 import ui from './DashboardUi.module.css';
 import { InventoryFilterSelect } from '../../components/InventoryFilterSelect.jsx';
 import { ClearFiltersIconButton, StatusBadge, formatDate, formatMoney, stockStatus, workflowLabel } from './roleUi.jsx';
-import { resolveWorkspaceCompanyName } from '../../utils/workspaceCompanyName.js';
-import { countTeamSeats, planSeatLimit } from '../../utils/teamSeats.js';
-import { categoryFilterOptionLabel } from '../../lib/formatters.js';
+import { resolveWorkspaceCompanyName } from '../../utils/workspaceCompanyName.ts';
+import { countTeamSeats, planSeatLimit } from '../../utils/teamSeats.ts';
+import { categoryFilterOptionLabel } from '../../lib/formatters.ts';
 import {
   HEALTHCARE_STOCK_CATEGORIES,
   isHealthcareCompany,
   normalizeToHealthcareCategory,
-} from '../../constants/ecosystemCatalog.js';
-import { isAwaitingSupervisorApproval, isRejectedRequisition, isSentToSupplierWorkflow } from '../../utils/requisitionWorkflow.js';
-import { describeActivityEntry } from '../../utils/activityLabels.js';
+} from '../../constants/ecosystemCatalog.ts';
+import { isAwaitingSupervisorApproval, isRejectedRequisition, isSentToSupplierWorkflow } from '../../utils/requisitionWorkflow.ts';
+import { describeActivityEntry } from '../../utils/activityLabels.ts';
 import { LoadingButton } from '../../components/LoadingButton.jsx';
 import { resolvePortalDocumentUrl } from '../../components/InvoiceDocumentActions.jsx';
 

@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext.jsx';
-import { useFlash } from '../context/FlashContext.jsx';
-import { resolveApiUrl, setSession } from '../api/client.js';
-import { useI18n } from '../i18n/I18nContext.jsx';
+import { useAuth } from '../context/AuthContext.tsx';
+import { useFlash } from '../context/FlashContext.tsx';
+import { resolveApiUrl, setSession } from '../api/client.ts';
+import { useI18n } from '../i18n/I18nContext.tsx';
 import PasswordEyeIcon from '../components/PasswordEyeIcon.jsx';
 import styles from './auth/AuthForms.module.css';
 

@@ -8,7 +8,6 @@ import {
   userOrgScopeKey,
   portalBroadcastMatchesUser,
 } from '../../src/services/orgScope.service.js';
-// @ts-expect-error -- client/ is still plain JS (no types) until the client migration phase; remove then.
 import * as clientOrg from '../../../client/src/utils/orgScope.js';
 
 function run() {

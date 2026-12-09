@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { apiFetch, getToken } from '../api/client.js';
-import { useAuth } from '../context/AuthContext.jsx';
+import { apiFetch, getToken } from '../api/client.ts';
+import { useAuth } from '../context/AuthContext.tsx';
 
 /**
  * Fetches /api/insights/workspace (auth).

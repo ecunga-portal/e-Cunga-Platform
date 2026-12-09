@@ -1,24 +1,24 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext.jsx';
-import { GlobalFlashBanner } from '../context/FlashContext.jsx';
-import { useI18n } from '../i18n/I18nContext.jsx';
-import { allowedSegmentForRole, NAV_BY_ROLE } from '../constants/rbac.js';
-import { messagesForRole, notificationsForRole, usePortalData } from '../context/PortalStateContext.jsx';
+import { useAuth } from '../context/AuthContext.tsx';
+import { GlobalFlashBanner } from '../context/FlashContext.tsx';
+import { useI18n } from '../i18n/I18nContext.tsx';
+import { allowedSegmentForRole, NAV_BY_ROLE } from '../constants/rbac.ts';
+import { messagesForRole, notificationsForRole, usePortalData } from '../context/PortalStateContext.tsx';
 import '../theme.css';
 import styles from './AppShell.module.css';
 import LangFlag from '../components/LangFlag.jsx';
 import { EcungaSidebarIcon, EcungaWordmarkAdaptive } from '../components/EcungaLogo.jsx';
 import HelpWidget from '../components/HelpWidget.jsx';
 import { getWorkspaceRail } from './workspaceRail.js';
-import { syncDocumentTheme } from '../utils/documentTheme.js';
-import { scrollAppShellContentToTop } from '../utils/hashNavigation.js';
-import { cleanRemoteLogoUrl, workspaceAvatarUrlChain } from '../utils/workspaceBranding.js';
+import { syncDocumentTheme } from '../utils/documentTheme.ts';
+import { scrollAppShellContentToTop } from '../utils/hashNavigation.ts';
+import { cleanRemoteLogoUrl, workspaceAvatarUrlChain } from '../utils/workspaceBranding.ts';
 import { AddItemModal } from '../components/StockManagementModals.jsx';
 import {
   ClerkBillItemModal,
 } from '../pages/app/clerkPages.jsx';
-import { getToken, resolveApiUrl } from '../api/client.js';
+import { getToken, resolveApiUrl } from '../api/client.ts';
 
 /**
  * Nav links that use emphasis styling (`.navItemApprovals`, `.navItemBill`) are shown

@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ListPageControls from '../../../components/ListPageControls.jsx';
-import { usePagedList } from '../../../hooks/usePagedList.js';
-import { messagesForRole, notificationsForRole, usePortalData } from '../../../context/PortalStateContext.jsx';
-import { useAuth } from '../../../context/AuthContext.jsx';
-import { usePortalChat } from '../../../hooks/usePortalChat.js';
-import { apiFetch } from '../../../api/client.js';
-import { DIRECTORY, getPortalAttachments, getPortalThreads } from '../../../data/messagingMock.js';
-import { usersShareClerkMessagingScope } from '../../../utils/orgScope.js';
+import { usePagedList } from '../../../hooks/usePagedList.ts';
+import { messagesForRole, notificationsForRole, usePortalData } from '../../../context/PortalStateContext.tsx';
+import { useAuth } from '../../../context/AuthContext.tsx';
+import { usePortalChat } from '../../../hooks/usePortalChat.ts';
+import { apiFetch } from '../../../api/client.ts';
+import { DIRECTORY, getPortalAttachments, getPortalThreads } from '../../../data/messagingMock.ts';
+import { usersShareClerkMessagingScope } from '../../../utils/orgScope.ts';
 import LiveMessagingPanel from './LiveMessagingPanel.jsx';
 import styles from './PortalMessagingHub.module.css';
-import { useFlash } from '../../../context/FlashContext.jsx';
+import { useFlash } from '../../../context/FlashContext.tsx';
 import { ConfirmModal } from '../../../components/ConfirmModal.jsx';
 import { IconCompanyEnquiry, IconTalkAccountant, IconTalkRequest } from '../../../components/SupplierMessagingQuickIcons.jsx';
 

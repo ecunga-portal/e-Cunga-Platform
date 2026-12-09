@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { apiFetch, getToken, resolveApiUrl } from '../../api/client.js';
-import { useFlash } from '../../context/FlashContext.jsx';
+import { apiFetch, getToken, resolveApiUrl } from '../../api/client.ts';
+import { useFlash } from '../../context/FlashContext.tsx';
 import { ConfirmModal } from '../../components/ConfirmModal.jsx';
 import ui from './DashboardUi.module.css';
 
