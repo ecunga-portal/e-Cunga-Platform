@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import ui from '../pages/app/DashboardUi.module.css';
-import { CloseIcon } from './Icons.jsx';
+import { CloseIcon } from './Icons.tsx';
 
 export function EditDraftRequisitionModal({
   isOpen,

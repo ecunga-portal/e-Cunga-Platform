@@ -1,6 +1,6 @@
 import { Link, Outlet } from 'react-router-dom';
 import { useI18n } from '../i18n/I18nContext.tsx';
-import { EcungaWordmarkAdaptive } from '../components/EcungaLogo.jsx';
+import { EcungaWordmarkAdaptive } from '../components/EcungaLogo.tsx';
 import '../theme.css';
 import styles from './ResetPasswordLayout.module.css';
 

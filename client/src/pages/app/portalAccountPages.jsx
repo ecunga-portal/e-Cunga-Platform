@@ -8,9 +8,9 @@ import { ROLE_LABELS } from '../../constants/rbac.ts';
 import { apiUploadMedia } from '../../api/client.ts';
 import { PageIntro, formatDateTime } from './roleUi.jsx';
 import { cleanRemoteLogoUrl, resolveWorkspaceAvatarUrl } from '../../utils/workspaceBranding.ts';
-import { InventoryFilterSelect } from '../../components/InventoryFilterSelect.jsx';
+import { InventoryFilterSelect } from '../../components/InventoryFilterSelect.tsx';
 import ui from './DashboardUi.module.css';
-import PasswordEyeIcon from '../../components/PasswordEyeIcon.jsx';
+import PasswordEyeIcon from '../../components/PasswordEyeIcon.tsx';
 
 const TIMEZONE_OPTIONS = [
   { value: 'Africa/Kigali', label: 'Rwanda (CAT)' },

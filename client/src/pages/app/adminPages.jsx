@@ -1,7 +1,7 @@
-import { ConfirmModal } from '../../components/ConfirmModal.jsx';
+import { ConfirmModal } from '../../components/ConfirmModal.tsx';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { jsPDF } from 'jspdf';
-import ListPageControls from '../../components/ListPageControls.jsx';
+import ListPageControls from '../../components/ListPageControls.tsx';
 import { usePagedList } from '../../hooks/usePagedList.ts';
 import { useShellSearchQuery } from '../../hooks/useShellSearchQuery.ts';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
@@ -12,7 +12,7 @@ import { getAdminDateBounds, isoInBounds } from '../../utils/reportFilters.ts';
 import { conicGradientFromSlices, REPORT_SLICE_COLORS } from '../../utils/reportCharts.ts';
 import { downloadAoAAsXlsx, buildExcelHeader } from '../../utils/downloadXlsx.ts';
 import { createPdf } from '../../utils/buildPdf.ts';
-import { InventoryFilterSelect } from '../../components/InventoryFilterSelect.jsx';
+import { InventoryFilterSelect } from '../../components/InventoryFilterSelect.tsx';
 import ui from './DashboardUi.module.css';
 import PortalMessagingHub from './messaging/PortalMessagingHub.jsx';
 import { apiUploadMedia, apiFetch } from '../../api/client.ts';

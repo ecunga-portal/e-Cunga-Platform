@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import EmojiPicker, { EmojiStyle, Theme } from 'emoji-picker-react';
-import ListPageControls from '../../../components/ListPageControls.jsx';
+import ListPageControls from '../../../components/ListPageControls.tsx';
 import { usePagedList } from '../../../hooks/usePagedList.ts';
 import { apiFetch, apiUploadMedia } from '../../../api/client.ts';
-import { CameraIcon, VideoIcon, FileIcon } from '../../../components/Icons.jsx';
+import { CameraIcon, VideoIcon, FileIcon } from '../../../components/Icons.tsx';
 import styles from './PortalMessagingHub.module.css';
 
 const EDIT_MS = 15 * 60 * 1000;

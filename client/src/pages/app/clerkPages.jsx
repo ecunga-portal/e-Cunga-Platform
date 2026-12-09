@@ -1,5 +1,5 @@
-import { ConfirmModal } from '../../components/ConfirmModal.jsx';
-import { EditDraftRequisitionModal } from '../../components/EditDraftRequisitionModal.jsx';
+import { ConfirmModal } from '../../components/ConfirmModal.tsx';
+import { EditDraftRequisitionModal } from '../../components/EditDraftRequisitionModal.tsx';
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -13,7 +13,7 @@ import {
 import { useI18n } from '../../i18n/I18nContext.tsx';
 import { notificationsForRole, usePortalData } from '../../context/PortalStateContext.tsx';
 import { getClerkVisibleRecords, normalizeOrgScopePart } from '../../utils/orgScope.ts';
-import ListPageControls from '../../components/ListPageControls.jsx';
+import ListPageControls from '../../components/ListPageControls.tsx';
 import { usePagedList } from '../../hooks/usePagedList.ts';
 import { useShellSearchQuery } from '../../hooks/useShellSearchQuery.ts';
 import { getClerkRangeBounds, isoInRange } from '../../utils/reportFilters.ts';
@@ -28,12 +28,12 @@ import {
 } from '../../utils/inventoryMovement.ts';
 import { REQUISITION_AFTER_SUPERVISOR_APPROVAL } from '../../utils/requisitionWorkflow.ts';
 import { filterMasterRecommendations } from '../../utils/filterMasterRecommendations.ts';
-import { SearchIcon, TrashIcon, CheckIcon, CloseIcon, DownloadIcon } from '../../components/Icons.jsx';
-import { RequisitionPdfModal, downloadRequisitionPdf } from '../../components/RequisitionPdfModal.jsx';
-import { DocumentViewerModal, resolvePortalDocumentUrl } from '../../components/InvoiceDocumentActions.jsx';
+import { SearchIcon, TrashIcon, CheckIcon, CloseIcon, DownloadIcon } from '../../components/Icons.tsx';
+import { RequisitionPdfModal, downloadRequisitionPdf } from '../../components/RequisitionPdfModal.tsx';
+import { DocumentViewerModal, resolvePortalDocumentUrl } from '../../components/InvoiceDocumentActions.tsx';
 import { downloadAoAAsXlsx, buildExcelHeader } from '../../utils/downloadXlsx.ts';
 import { createPdf } from '../../utils/buildPdf.ts';
-import { InventoryFilterSelect } from '../../components/InventoryFilterSelect.jsx';
+import { InventoryFilterSelect } from '../../components/InventoryFilterSelect.tsx';
 import PortalMessagingHub from './messaging/PortalMessagingHub.jsx';
 import { useFlash } from '../../context/FlashContext.tsx';
 import { apiUploadMedia } from '../../api/client.ts';

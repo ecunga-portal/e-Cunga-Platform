@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.tsx';
 import { useI18n } from '../i18n/I18nContext.tsx';
 import { apiFetch } from '../api/client.ts';
-import PasswordEyeIcon from '../components/PasswordEyeIcon.jsx';
+import PasswordEyeIcon from '../components/PasswordEyeIcon.tsx';
 import rp from './ResetPasswordPage.module.css';
 
 function IconLock() {

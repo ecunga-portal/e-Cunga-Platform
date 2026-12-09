@@ -4,7 +4,7 @@
  * Global overflow prevention + card center-alignment
  * for small (≤640px) and medium (≤1024px) screens.
  *
- * Imported once in main.jsx so it applies app-wide.
+ * Imported once in main.tsx so it applies app-wide.
  */
 
 /* =====================================================================

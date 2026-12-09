@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { apiFetch, getToken, resolveApiUrl } from '../../api/client.ts';
 import { useFlash } from '../../context/FlashContext.tsx';
-import { ConfirmModal } from '../../components/ConfirmModal.jsx';
+import { ConfirmModal } from '../../components/ConfirmModal.tsx';
 import ui from './DashboardUi.module.css';
 
 const MAX_ATTACHMENTS = 3;

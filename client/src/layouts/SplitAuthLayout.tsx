@@ -1,8 +1,9 @@
-import { Link, Outlet } from 'react-router-dom';
+import { Outlet, Link } from 'react-router-dom';
 import { useI18n } from '../i18n/I18nContext.tsx';
-import AuthHeroSocial from '../components/AuthHeroSocial.jsx';
-import { EcungaWordmarkLight } from '../components/EcungaLogo.jsx';
-import HelpWidget from '../components/HelpWidget.jsx';
+import AuthHeroSocial from '../components/AuthHeroSocial.tsx';
+import { EcungaWordmarkLight } from '../components/EcungaLogo.tsx';
+import HelpWidget from '../components/HelpWidget.tsx';
+import { GlobalFlashBanner } from '../context/FlashContext.tsx';
 import '../theme.css';
 import styles from './SplitAuthLayout.module.css';
 
@@ -16,11 +17,12 @@ function HelpIcon() {
   );
 }
 
-export default function RegisterLayout() {
+export default function SplitAuthLayout() {
   const { t } = useI18n();
 
   return (
     <div className={styles.page}>
+      <GlobalFlashBanner />
       <div className={styles.shell} role="presentation">
         <div className={styles.hero}>
           <div className={styles.heroInner}>
@@ -32,13 +34,13 @@ export default function RegisterLayout() {
             </header>
             <footer className={styles.heroBottom}>
               <AuthHeroSocial railClass={styles.socialRail} linkClass={styles.socialLink} />
-              <h1 className={`${styles.heroTitle} ${styles.heroTitleWide}`}>Bill, request, report,<br />approve, supplier connection<br />in your workplace</h1>
-              <div className={styles.proofRow}>
-                <div className={styles.proofAvatars} aria-hidden>
+              <h1 className={styles.heroTitle}>Bill, request, report,<br />approve, supplier connection<br />in your workplace</h1>
+              <div className={styles.proofRow} aria-hidden>
+                <div className={styles.proofAvatars}>
                   <span className={styles.proofAvatar} />
                   <span className={styles.proofAvatar} />
                 </div>
-                <p className={styles.proofText}>{t('auth.layoutRegisterLead')}</p>
+                <p className={styles.proofText}>{t('auth.layoutSplitProof')}</p>
               </div>
             </footer>
           </div>

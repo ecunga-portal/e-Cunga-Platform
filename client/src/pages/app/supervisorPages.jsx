@@ -1,11 +1,11 @@
-import { ConfirmModal } from '../../components/ConfirmModal.jsx';
+import { ConfirmModal } from '../../components/ConfirmModal.tsx';
 import React, { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { jsPDF } from 'jspdf';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { notificationsForRole, usePortalData } from '../../context/PortalStateContext.tsx';
 import { useI18n } from '../../i18n/I18nContext.tsx';
-import ListPageControls from '../../components/ListPageControls.jsx';
+import ListPageControls from '../../components/ListPageControls.tsx';
 import { usePagedList } from '../../hooks/usePagedList.ts';
 import { useShellSearchQuery } from '../../hooks/useShellSearchQuery.ts';
 import { getPeriodBounds, isoInRange } from '../../utils/reportFilters.ts';
@@ -15,14 +15,14 @@ import { filterMasterRecommendations } from '../../utils/filterMasterRecommendat
 import { downloadAoAAsXlsx, buildExcelHeader } from '../../utils/downloadXlsx.ts';
 import { createPdf } from '../../utils/buildPdf.ts';
 import { conicGradientFromSlices, REPORT_SLICE_COLORS } from '../../utils/reportCharts.ts';
-import { RequisitionPdfModal, downloadRequisitionPdf } from '../../components/RequisitionPdfModal.jsx';
+import { RequisitionPdfModal, downloadRequisitionPdf } from '../../components/RequisitionPdfModal.tsx';
 import PortalMessagingHub from './messaging/PortalMessagingHub.jsx';
-import { AddItemModal } from '../../components/StockManagementModals.jsx';
+import { AddItemModal } from '../../components/StockManagementModals.tsx';
 import { useFlash } from '../../context/FlashContext.tsx';
 import { AdminUserEditModal, AdminDeleteConfirmModal } from './adminPages.jsx';
 import { SupervisorUserViewModal } from './supervisorWorkspacePages.jsx';
 import ui from './DashboardUi.module.css';
-import { InventoryFilterSelect } from '../../components/InventoryFilterSelect.jsx';
+import { InventoryFilterSelect } from '../../components/InventoryFilterSelect.tsx';
 import { ClearFiltersIconButton, StatusBadge, formatDate, formatMoney, stockStatus, workflowLabel } from './roleUi.jsx';
 import { resolveWorkspaceCompanyName } from '../../utils/workspaceCompanyName.ts';
 import { countTeamSeats, planSeatLimit } from '../../utils/teamSeats.ts';
@@ -34,8 +34,8 @@ import {
 } from '../../constants/ecosystemCatalog.ts';
 import { isAwaitingSupervisorApproval, isRejectedRequisition, isSentToSupplierWorkflow } from '../../utils/requisitionWorkflow.ts';
 import { describeActivityEntry } from '../../utils/activityLabels.ts';
-import { LoadingButton } from '../../components/LoadingButton.jsx';
-import { resolvePortalDocumentUrl } from '../../components/InvoiceDocumentActions.jsx';
+import { LoadingButton } from '../../components/LoadingButton.tsx';
+import { resolvePortalDocumentUrl } from '../../components/InvoiceDocumentActions.tsx';
 
 function isBillConsumptionSupervisor(c) {
   if (c?.consumptionKind === 'bill') return true;

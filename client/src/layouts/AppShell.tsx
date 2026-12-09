@@ -7,14 +7,14 @@ import { allowedSegmentForRole, NAV_BY_ROLE } from '../constants/rbac.ts';
 import { messagesForRole, notificationsForRole, usePortalData } from '../context/PortalStateContext.tsx';
 import '../theme.css';
 import styles from './AppShell.module.css';
-import LangFlag from '../components/LangFlag.jsx';
-import { EcungaSidebarIcon, EcungaWordmarkAdaptive } from '../components/EcungaLogo.jsx';
-import HelpWidget from '../components/HelpWidget.jsx';
-import { getWorkspaceRail } from './workspaceRail.js';
+import LangFlag from '../components/LangFlag.tsx';
+import { EcungaSidebarIcon, EcungaWordmarkAdaptive } from '../components/EcungaLogo.tsx';
+import HelpWidget from '../components/HelpWidget.tsx';
+import { getWorkspaceRail } from './workspaceRail.ts';
 import { syncDocumentTheme } from '../utils/documentTheme.ts';
 import { scrollAppShellContentToTop } from '../utils/hashNavigation.ts';
 import { cleanRemoteLogoUrl, workspaceAvatarUrlChain } from '../utils/workspaceBranding.ts';
-import { AddItemModal } from '../components/StockManagementModals.jsx';
+import { AddItemModal } from '../components/StockManagementModals.tsx';
 import {
   ClerkBillItemModal,
 } from '../pages/app/clerkPages.jsx';

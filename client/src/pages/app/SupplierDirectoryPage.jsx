@@ -3,8 +3,8 @@ import { Link, useParams } from 'react-router-dom';
 import { apiFetch } from '../../api/client.ts';
 import { usePortalData } from '../../context/PortalStateContext.tsx';
 import { useI18n } from '../../i18n/I18nContext.tsx';
-import { SearchIcon } from '../../components/Icons.jsx';
-import { InventoryFilterSelect } from '../../components/InventoryFilterSelect.jsx';
+import { SearchIcon } from '../../components/Icons.tsx';
+import { InventoryFilterSelect } from '../../components/InventoryFilterSelect.tsx';
 import ui from './DashboardUi.module.css';
 
 function IconUserPlus() {

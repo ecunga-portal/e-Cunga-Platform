@@ -16,12 +16,12 @@ import {
   buildPortalLineCurve,
 } from '../../utils/portalLineChart.ts';
 import { downloadAoAAsXlsx, buildExcelHeader } from '../../utils/downloadXlsx.ts';
-import { CheckIcon } from '../../components/Icons.jsx';
-import { IconCompanyEnquiry, IconTalkAccountant, IconTalkRequest } from '../../components/SupplierMessagingQuickIcons.jsx';
+import { CheckIcon } from '../../components/Icons.tsx';
+import { IconCompanyEnquiry, IconTalkAccountant, IconTalkRequest } from '../../components/SupplierMessagingQuickIcons.tsx';
 import { useFlash } from '../../context/FlashContext.tsx';
 import { apiUploadMedia } from '../../api/client.ts';
 import ui from './DashboardUi.module.css';
-import { InventoryFilterSelect } from '../../components/InventoryFilterSelect.jsx';
+import { InventoryFilterSelect } from '../../components/InventoryFilterSelect.tsx';
 import {
   ActivityFeed,
   ClearFiltersIconButton,
@@ -33,7 +33,7 @@ import {
   formatDateTime,
   workflowLabel,
 } from './roleUi.jsx';
-import { DocumentViewerModal, resolvePortalDocumentUrl } from '../../components/InvoiceDocumentActions.jsx';
+import { DocumentViewerModal, resolvePortalDocumentUrl } from '../../components/InvoiceDocumentActions.tsx';
 import { describeActivityEntry } from '../../utils/activityLabels.ts';
 import { cleanRemoteLogoUrl } from '../../utils/workspaceBranding.ts';
 import { PortalNotificationPrefsCard, PortalPasswordChangeForm } from './portalAccountPages.jsx';
@@ -43,13 +43,13 @@ import {
   isHealthcareCompany,
   mapMasterStockToHealthcareCategory,
 } from '../../constants/ecosystemCatalog.ts';
-import { RequisitionPdfModal, downloadRequisitionPdf } from '../../components/RequisitionPdfModal.jsx';
+import { RequisitionPdfModal, downloadRequisitionPdf } from '../../components/RequisitionPdfModal.tsx';
 import { filterMasterRecommendations } from '../../utils/filterMasterRecommendations.ts';
-import { UNIT_OPTION_PRESETS, StockModalCombobox } from '../../components/StockManagementModals.jsx';
+import { UNIT_OPTION_PRESETS, StockModalCombobox } from '../../components/StockManagementModals.tsx';
 import { categoryFilterOptionLabel } from '../../lib/formatters.ts';
 import { validatePdfUpload } from '../../utils/uploadValidation.ts';
-import { LoadingButton } from '../../components/LoadingButton.jsx';
-import { UploadProgressBar } from '../../components/UploadProgressBar.jsx';
+import { LoadingButton } from '../../components/LoadingButton.tsx';
+import { UploadProgressBar } from '../../components/UploadProgressBar.tsx';
 
 async function uploadSupplierPdf(file, { showFlash, onProgress }) {
   if (!validatePdfUpload(file, showFlash)) return null;

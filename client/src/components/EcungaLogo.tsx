@@ -1,4 +1,4 @@
-import EcungaWordmarkSvg from './EcungaWordmarkSvg.jsx';
+import EcungaWordmarkSvg from './EcungaWordmarkSvg.tsx';
 import styles from './EcungaLogo.module.css';
 
 /** Light-on-dark wordmark (sidebar, dark hero panels). */

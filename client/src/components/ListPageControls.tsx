@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
 import { useI18n } from '../i18n/I18nContext.tsx';
-import { ChevronLeftIcon, ChevronRightIcon } from './Icons.jsx';
+import { ChevronLeftIcon, ChevronRightIcon } from './Icons.tsx';
 import styles from './ListPageControls.module.css';
 
 function resolveVariant(variant, showViewMore) {

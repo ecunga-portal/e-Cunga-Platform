@@ -5,8 +5,8 @@ import { useFlash } from '../../context/FlashContext.tsx';
 import { usePortalData } from '../../context/PortalStateContext.tsx';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { usePagedList } from '../../hooks/usePagedList.ts';
-import ListPageControls from '../../components/ListPageControls.jsx';
-import { ConfirmModal } from '../../components/ConfirmModal.jsx';
+import ListPageControls from '../../components/ListPageControls.tsx';
+import { ConfirmModal } from '../../components/ConfirmModal.tsx';
 import ui from './DashboardUi.module.css';
 
 // ─── Rich Text Editor Toolbar ─────────────────────────────────────────────────

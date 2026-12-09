@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import ListPageControls from '../../../components/ListPageControls.jsx';
+import ListPageControls from '../../../components/ListPageControls.tsx';
 import { usePagedList } from '../../../hooks/usePagedList.ts';
 import { messagesForRole, notificationsForRole, usePortalData } from '../../../context/PortalStateContext.tsx';
 import { useAuth } from '../../../context/AuthContext.tsx';
@@ -11,8 +11,8 @@ import { usersShareClerkMessagingScope } from '../../../utils/orgScope.ts';
 import LiveMessagingPanel from './LiveMessagingPanel.jsx';
 import styles from './PortalMessagingHub.module.css';
 import { useFlash } from '../../../context/FlashContext.tsx';
-import { ConfirmModal } from '../../../components/ConfirmModal.jsx';
-import { IconCompanyEnquiry, IconTalkAccountant, IconTalkRequest } from '../../../components/SupplierMessagingQuickIcons.jsx';
+import { ConfirmModal } from '../../../components/ConfirmModal.tsx';
+import { IconCompanyEnquiry, IconTalkAccountant, IconTalkRequest } from '../../../components/SupplierMessagingQuickIcons.tsx';
 
 const ROLE_COPY = {
   clerk: {

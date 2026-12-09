@@ -3,19 +3,19 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { usePortalData } from '../../context/PortalStateContext.tsx';
 import { useI18n } from '../../i18n/I18nContext.tsx';
-import ListPageControls from '../../components/ListPageControls.jsx';
+import ListPageControls from '../../components/ListPageControls.tsx';
 import { usePagedList } from '../../hooks/usePagedList.ts';
 import PortalMessagingHub from './messaging/PortalMessagingHub.jsx';
 import { useFlash } from '../../context/FlashContext.tsx';
-import { CheckIcon, CloseIcon, FileIcon } from '../../components/Icons.jsx';
+import { CheckIcon, CloseIcon, FileIcon } from '../../components/Icons.tsx';
 import { apiUploadMedia, apiFetch } from '../../api/client.ts';
 import {
   DocumentHoverPreview,
   DocumentViewerModal,
   InvoiceDocumentButtonGroup,
   resolvePortalDocumentUrl,
-} from '../../components/InvoiceDocumentActions.jsx';
-import { RequisitionPdfModal, downloadRequisitionPdf } from '../../components/RequisitionPdfModal.jsx';
+} from '../../components/InvoiceDocumentActions.tsx';
+import { RequisitionPdfModal, downloadRequisitionPdf } from '../../components/RequisitionPdfModal.tsx';
 import ui from './DashboardUi.module.css';
 import { conicGradientFromSlices, REPORT_SLICE_COLORS } from '../../utils/reportCharts.ts';
 import { downloadAoAAsXlsx, buildExcelHeader } from '../../utils/downloadXlsx.ts';
@@ -24,7 +24,7 @@ import { getPeriodBounds, isoInRange } from '../../utils/reportFilters.ts';
 import { buildInventoryMovement, formatMovementQty } from '../../utils/inventoryMovement.ts';
 import { ClearFiltersIconButton, MoneyFigure, StatusBadge, formatDate, formatMoney, workflowLabel } from './roleUi.jsx';
 import jsPDF from 'jspdf';
-import { InventoryFilterSelect } from '../../components/InventoryFilterSelect.jsx';
+import { InventoryFilterSelect } from '../../components/InventoryFilterSelect.tsx';
 
 
 function useAccountantActor(state, user) {

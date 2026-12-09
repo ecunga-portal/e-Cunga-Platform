@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { FlashMessage } from '../components/FlashMessage.jsx';
+import { FlashMessage } from '../components/FlashMessage.tsx';
 
 export type FlashTone = 'ok' | 'error' | 'warn' | 'loading';
 

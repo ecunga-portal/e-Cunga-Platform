@@ -4,8 +4,8 @@ import { apiFetch } from '../../api/client.ts';
 import { useI18n } from '../../i18n/I18nContext.tsx';
 import { useFlash } from '../../context/FlashContext.tsx';
 import { usePagedList } from '../../hooks/usePagedList.ts';
-import ListPageControls from '../../components/ListPageControls.jsx';
-import { ConfirmModal } from '../../components/ConfirmModal.jsx';
+import ListPageControls from '../../components/ListPageControls.tsx';
+import { ConfirmModal } from '../../components/ConfirmModal.tsx';
 import ui from './DashboardUi.module.css';
 
 export function AdminNewsletterSubscriptions() {

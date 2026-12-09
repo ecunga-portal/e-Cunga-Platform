@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
-import { DownloadIcon } from './Icons.jsx';
+import { DownloadIcon } from './Icons.tsx';
 import ui from '../pages/app/DashboardUi.module.css';
 
 export const REQUISITION_PDF_CONTENT_ID = 'requisition-pdf-content';

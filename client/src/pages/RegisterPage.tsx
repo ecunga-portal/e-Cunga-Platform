@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.tsx';
 import { useI18n } from '../i18n/I18nContext.tsx';
-import PasswordEyeIcon from '../components/PasswordEyeIcon.jsx';
+import PasswordEyeIcon from '../components/PasswordEyeIcon.tsx';
 import auth from './auth/AuthForms.module.css';
 import rp from './RegisterPage.module.css';
 
