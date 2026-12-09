@@ -6,10 +6,10 @@
   "engines": {
     "node": ">=20"
   },
-  "main": "src/index.js",
+  "main": "dist/index.js",
   "scripts": {
-    "dev": "node --watch src/index.js",
-    "start": "node src/index.js",
+    "dev": "tsx watch src/index.js",
+    "start": "node --enable-source-maps dist/index.js",
     "db:reset": "node scripts/db/resetWorkspaceDb.js",
     "db:seed-demo": "node scripts/db/seedDemoWorkspaceOnce.js",
     "db:inspect": "node scripts/db/inspectDb.js",
@@ -18,7 +18,9 @@
     "db:fix-silverback-mall-label": "node scripts/migrations/fixSilverBackMallTypo.js",
     "db:purge-activity": "node scripts/db/purgeActivityLogs.js",
     "e2e:requisition": "node scripts/tests/e2eRequisitionFlow.js",
-    "test:scope": "node scripts/tests/testOrgScope.js"
+    "test:scope": "node scripts/tests/testOrgScope.js",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc"
   },
   "dependencies": {
     "@azure/msal-node": "^5.1.2",
@@ -38,5 +40,19 @@
     "passport-google-oauth20": "^2.0.0",
     "passport-microsoft": "^2.1.0",
     "sharp": "^0.33.5"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/compression": "^1.8.1",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^4.17.25",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/multer": "^1.4.13",
+    "@types/node": "^20.19.43",
+    "@types/nodemailer": "^6.4.24",
+    "@types/passport": "^1.0.17",
+    "@types/passport-google-oauth20": "^2.0.17",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
   }
 }
