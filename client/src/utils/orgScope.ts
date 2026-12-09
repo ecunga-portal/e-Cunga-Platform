@@ -1,5 +1,16 @@
+/** User, stock row, requisition or any record carrying org-scope fields. */
+export interface OrgScoped {
+  id?: unknown;
+  ownerId?: unknown;
+  clerkId?: unknown;
+  location?: unknown;
+  department?: unknown;
+  team?: unknown;
+  requestingDepartment?: unknown;
+}
+
 /** Match server `orgScope` normalization for UI filtering (messaging directory, etc.). */
-export function normalizeOrgScopePart(value) {
+export function normalizeOrgScopePart(value: unknown): string {
   const v = String(value || '')
     .trim()
     .toLowerCase()
@@ -18,14 +29,17 @@ export function normalizeOrgScopePart(value) {
   return v;
 }
 
-export function userOrgScopeKey(userLike) {
+export function userOrgScopeKey(userLike: OrgScoped | null | undefined): string {
   const location = normalizeOrgScopePart(userLike?.location);
   const department = normalizeOrgScopePart(userLike?.department || userLike?.team);
   if (!location || !department) return '';
   return `${location}::${department}`;
 }
 
-export function usersShareClerkMessagingScope(a, b) {
+export function usersShareClerkMessagingScope(
+  a: OrgScoped | null | undefined,
+  b: OrgScoped | null | undefined,
+): boolean {
   const ka = userOrgScopeKey(a);
   const kb = userOrgScopeKey(b);
   return Boolean(ka && kb && ka === kb);
@@ -34,7 +48,10 @@ export function usersShareClerkMessagingScope(a, b) {
 /**
  * Whether a clerk may view or mutate a stock row (own items or same dept + location, including supervisor-added).
  */
-export function clerkCanAccessStockItem(actor, item) {
+export function clerkCanAccessStockItem(
+  actor: OrgScoped | null | undefined,
+  item: OrgScoped | null | undefined,
+): boolean {
   const actorId = String(actor?.id || '').trim();
   if (!actorId) return false;
 
@@ -52,7 +69,10 @@ export function clerkCanAccessStockItem(actor, item) {
 }
 
 /** Clerks see records they own OR records that match their location + department. */
-export function getClerkVisibleRecords(records, actor) {
+export function getClerkVisibleRecords<T extends OrgScoped>(
+  records: readonly T[] | null | undefined,
+  actor: OrgScoped | null | undefined,
+): T[] {
   const actorId = String(actor?.id || '').trim();
   if (!actorId) return [];
 

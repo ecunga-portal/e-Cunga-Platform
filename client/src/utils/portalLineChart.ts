@@ -8,7 +8,26 @@ export const PORTAL_LINE_Y_BOTTOM = 28;
 export const PORTAL_LINE_Y_SPAN = PORTAL_LINE_Y_BOTTOM - PORTAL_LINE_Y_TOP;
 export const PORTAL_LINE_VB_H = 32;
 
-export function niceCeilAxisMax(n) {
+export interface LinePoint {
+  x?: number;
+  plotX?: number;
+  y: number;
+}
+
+export interface AxisTick {
+  value: number;
+  y: number;
+}
+
+export interface CurvePoint {
+  plotX: number;
+  pctX: number;
+  y: number;
+  label: string;
+  value: number;
+}
+
+export function niceCeilAxisMax(n: unknown): number {
   const x = Number(n);
   if (!Number.isFinite(x) || x <= 0) return 1;
   const exp = Math.floor(Math.log10(x));
@@ -18,7 +37,7 @@ export function niceCeilAxisMax(n) {
   return nf * base;
 }
 
-function niceTickStep(axisMax, maxTicks = 5) {
+function niceTickStep(axisMax: number, maxTicks = 5): number {
   if (axisMax <= 0) return 1;
   const rough = Math.ceil(axisMax / maxTicks);
   const pow10 = 10 ** Math.floor(Math.log10(rough));
@@ -28,10 +47,10 @@ function niceTickStep(axisMax, maxTicks = 5) {
 }
 
 /** Y positions for horizontal grid lines (value → svg y). */
-export function buildNumericAxisTicks(axisMax, yBottom, valueSpan) {
+export function buildNumericAxisTicks(axisMax: unknown, yBottom: number, valueSpan: number): AxisTick[] {
   const max = Math.max(1, Number(axisMax) || 1);
   const step = niceTickStep(max, 5);
-  const values = [];
+  const values: number[] = [];
   for (let v = 0; v < max; v += step) values.push(v);
   if (values.length === 0 || values[values.length - 1] !== max) values.push(max);
   return values.map((value) => ({
@@ -40,10 +59,10 @@ export function buildNumericAxisTicks(axisMax, yBottom, valueSpan) {
   }));
 }
 
-export function linearPathFromPoints(points) {
+export function linearPathFromPoints(points: readonly LinePoint[]): string {
   if (points.length < 2) return '';
-  const xAt = (p) => p.x ?? p.plotX;
-  const yAt = (p) => p.y;
+  const xAt = (p: LinePoint) => p.x ?? p.plotX;
+  const yAt = (p: LinePoint) => p.y;
   let d = `M ${xAt(points[0])} ${yAt(points[0])}`;
   for (let i = 1; i < points.length; i += 1) {
     d += ` L ${xAt(points[i])} ${yAt(points[i])}`;
@@ -51,12 +70,11 @@ export function linearPathFromPoints(points) {
   return d;
 }
 
-/**
- * @param {Array<{ label: string } & Record<string, unknown>>} bars
- * @param {(bar: object) => number} getValue
- */
-export function buildPortalLineCurve(bars, getValue) {
-  const list = Array.isArray(bars) && bars.length ? bars : [];
+export function buildPortalLineCurve<B extends { label: string }>(
+  bars: readonly B[] | null | undefined,
+  getValue: (bar: B) => unknown,
+): { curveData: CurvePoint[]; linePath: string; areaPath: string; axisMax: number; yTicks: AxisTick[] } {
+  const list: readonly B[] = Array.isArray(bars) && bars.length ? bars : [];
   const chartMax = Math.max(0, ...list.map((b) => Number(getValue(b) || 0)));
   const axisMax = niceCeilAxisMax(Math.max(1, chartMax));
   const n = list.length;
@@ -71,7 +89,7 @@ export function buildPortalLineCurve(bars, getValue) {
   }
   const denom = n > 1 ? n - 1 : 1;
   const innerW = Math.max(0.0001, 100 - PORTAL_LINE_PAD_X * 2);
-  const curveData = list.map((b, i) => {
+  const curveData = list.map((b, i): CurvePoint => {
     const v = Number(getValue(b) || 0);
     const norm = axisMax > 0 ? v / axisMax : 0;
     const plotX = PORTAL_LINE_PAD_X + (n > 1 ? (i / denom) * innerW : innerW / 2);

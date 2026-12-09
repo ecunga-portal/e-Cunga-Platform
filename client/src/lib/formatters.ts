@@ -6,7 +6,10 @@ import {
 } from '../constants/ecosystemCatalog.ts';
 
 /** Display label for a stored category (optional company scopes healthcare normalization). */
-export function categoryFilterOptionLabel(category, company) {
+export function categoryFilterOptionLabel(
+  category: unknown,
+  company?: Parameters<typeof isHealthcareCompany>[0],
+): string {
   const c = String(category ?? '').trim();
   if (!c) return '';
   if (company && isHealthcareCompany(company)) {

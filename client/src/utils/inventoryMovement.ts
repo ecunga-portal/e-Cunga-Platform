@@ -18,10 +18,83 @@
 
 import { isoInRange } from './reportFilters.ts';
 
+export type MovementType = 'IN' | 'OUT';
+
+/** Consumption fields read by the classifiers; legacy rows may carry `_id` and any kind string. */
+export interface ConsumptionLike {
+  id?: string;
+  _id?: string;
+  purpose?: string;
+  quantity?: number | string;
+  consumptionKind?: string;
+  clerkId?: string;
+  itemName?: string;
+  unit?: string;
+  location?: string;
+  relatedRequisitionId?: string;
+}
+
+interface ConsumptionRecord extends ConsumptionLike {
+  itemId: string;
+  createdAt: string;
+}
+
+interface StockItemLike {
+  id?: string;
+  _id?: string;
+  name: string;
+  sku: string;
+  category: string;
+  unit: string;
+  location: string;
+}
+
+interface RequisitionLike {
+  id: string;
+  status: string;
+  updatedAt?: string;
+  createdAt?: string;
+  location?: string;
+  title?: string;
+  clerkId?: string;
+  lines?: { description?: string; unit?: string; quantity?: number; suppliedQuantity?: number }[];
+}
+
+export interface MovementEvent {
+  id: string;
+  type: MovementType;
+  subtype: string;
+  productName: string;
+  productSku: string;
+  category: string;
+  quantity: number;
+  unit: string;
+  location: string;
+  date: string;
+  dateMs: number;
+  purpose: string;
+  reference: string;
+  clerkId: string;
+}
+
+export interface MovementSummary {
+  productName: string;
+  productSku: string;
+  category: string;
+  unit: string;
+  totalIn: number;
+  totalOut: number;
+  netMovement: number;
+  eventCount: number;
+  lastMovement: string;
+}
+
+type MaybeConsumption = ConsumptionLike | null | undefined;
+
 // ── Shared classification helpers (pure functions, no React) ─────────────────
 
 /** Returns true if this consumption record is an initial stock registration. */
-export function isInitialConsumption(c) {
+export function isInitialConsumption(c: MaybeConsumption): boolean {
   if (!c) return false;
   return (
     String(c.id || c._id).startsWith('con_initial_') ||
@@ -30,7 +103,7 @@ export function isInitialConsumption(c) {
 }
 
 /** Returns true if this consumption record is a stock adjustment. */
-export function isAdjustmentConsumption(c) {
+export function isAdjustmentConsumption(c: MaybeConsumption): boolean {
   if (!c) return false;
   return (
     String(c.id || c._id).startsWith('con_adjust_') ||
@@ -39,13 +112,13 @@ export function isAdjustmentConsumption(c) {
 }
 
 /** Returns true if this consumption is a billing charge (OUT). */
-export function isBillConsumptionEntry(c) {
+export function isBillConsumptionEntry(c: MaybeConsumption): boolean {
   if (!c) return false;
   return c.consumptionKind === 'bill' || String(c.purpose || '').startsWith('Bill:');
 }
 
 /** Returns true if this consumption is a clinical usage record (OUT). */
-export function isUsageConsumptionEntry(c) {
+export function isUsageConsumptionEntry(c: MaybeConsumption): boolean {
   if (!c) return false;
   return c.consumptionKind === 'usage';
 }
@@ -55,7 +128,7 @@ export function isUsageConsumptionEntry(c) {
  * (i.e., something that left the stock for a patient, procedure, or billed use).
  * Excludes: initial registrations, stock adjustments, restocks/additions.
  */
-export function isRealUsageConsumption(c) {
+export function isRealUsageConsumption(c: MaybeConsumption): boolean {
   if (!c) return false;
   if (isInitialConsumption(c)) return false;
   if (isAdjustmentConsumption(c)) return false;
@@ -74,7 +147,7 @@ export function isRealUsageConsumption(c) {
  * Classify a consumption into { type: 'IN'|'OUT', subtype: string }.
  * rawQty is the raw stored quantity (may be negative for adjustments).
  */
-export function classifyConsumption(c) {
+export function classifyConsumption(c: MaybeConsumption): { type: MovementType; subtype: string } {
   const rawQty = Number(c?.quantity || 0);
   if (isInitialConsumption(c)) {
     return { type: 'IN', subtype: 'Initial Stock' };
@@ -92,26 +165,34 @@ export function classifyConsumption(c) {
 
 /**
  * Build a flat list of inventory movement events for all products or a specific one.
- *
- * @param {object}  opts
- * @param {Array}   opts.consumptions   - state.consumptions
- * @param {Array}   opts.requisitions   - state.requisitions
- * @param {Array}   opts.stockItems     - state.stockItems
- * @param {string}  opts.productSearch  - free-text filter on product name / SKU ('' = all)
- * @param {number}  opts.startMs        - period start in ms
- * @param {number}  opts.endMs          - period end in ms
- * @param {string}  [opts.clerkId]      - optional: restrict consumptions to a single clerk
- * @returns {{ events: MovementEvent[], summary: MovementSummary[], matchedItems: StockItem[] }}
+ * `productSearch` filters on product name / SKU ('' = all); `clerkId` optionally restricts
+ * consumptions to a single clerk.
  */
-export function buildInventoryMovement({ consumptions, requisitions, stockItems, productSearch, startMs, endMs, clerkId }) {
+export function buildInventoryMovement<S extends StockItemLike>({
+  consumptions,
+  requisitions,
+  stockItems,
+  productSearch,
+  startMs,
+  endMs,
+  clerkId,
+}: {
+  consumptions: readonly ConsumptionRecord[];
+  requisitions: readonly RequisitionLike[];
+  stockItems: readonly S[];
+  productSearch?: string;
+  startMs: number;
+  endMs: number;
+  clerkId?: string;
+}): { events: MovementEvent[]; summary: MovementSummary[]; matchedItems: S[] } {
   const q = String(productSearch || '').trim().toLowerCase();
-  const events = [];
+  const events: MovementEvent[] = [];
 
   // ── Map stock items for quick lookup ──────────────────────────────────────
   const itemById = new Map(stockItems.map((i) => [String(i.id || i._id), i]));
   const itemByName = new Map(stockItems.map((i) => [String(i.name || '').toLowerCase(), i]));
 
-  function matchesSearch(name, sku) {
+  function matchesSearch(name: unknown, sku: unknown): boolean {
     if (!q) return true;
     return (
       String(name || '').toLowerCase().includes(q) ||
@@ -158,13 +239,13 @@ export function buildInventoryMovement({ consumptions, requisitions, stockItems,
   // Only requisitions where goods have actually arrived count as IN movement.
   // 'partiallyPaid' uses suppliedQuantity if available; falls back to requested qty
   // but marks as partial so the display can note it.
-  const IN_STATUSES = new Set([
+  const IN_STATUSES = new Set<string>([
     'paid', 'closed', 'deliveryNoteAttached',
     'creditAndPaid', 'partiallyPaid', 'creditPurchase',
   ]);
   for (const req of requisitions) {
     if (!IN_STATUSES.has(req.status)) continue;
-    const dateIso = req.updatedAt || req.createdAt;
+    const dateIso = req.updatedAt || req.createdAt || '';
     if (!isoInRange(dateIso, startMs, endMs)) continue;
 
     const isPartial = req.status === 'partiallyPaid';
@@ -210,10 +291,11 @@ export function buildInventoryMovement({ consumptions, requisitions, stockItems,
   // totalOut = sum of all quantities classified as OUT in this period
   // netMovement = totalIn − totalOut (how much net stock changed in the period)
   // NB: netMovement is NOT the current on-hand balance; that comes from stockItem.quantity
-  const summaryMap = new Map();
+  const summaryMap = new Map<string, Omit<MovementSummary, 'netMovement'>>();
   for (const ev of events) {
-    if (!summaryMap.has(ev.productName)) {
-      summaryMap.set(ev.productName, {
+    let s = summaryMap.get(ev.productName);
+    if (!s) {
+      s = {
         productName: ev.productName,
         productSku: ev.productSku,
         category: ev.category,
@@ -222,16 +304,16 @@ export function buildInventoryMovement({ consumptions, requisitions, stockItems,
         totalOut: 0,
         eventCount: 0,
         lastMovement: ev.date,
-      });
+      };
+      summaryMap.set(ev.productName, s);
     }
-    const s = summaryMap.get(ev.productName);
     s.eventCount += 1;
     if (ev.type === 'IN') s.totalIn += ev.quantity;
     else s.totalOut += ev.quantity;
     if (new Date(ev.date) > new Date(s.lastMovement)) s.lastMovement = ev.date;
   }
 
-  const summary = [...summaryMap.values()].map((s) => ({
+  const summary = [...summaryMap.values()].map((s): MovementSummary => ({
     ...s,
     // Round to avoid floating-point display noise
     totalIn: Math.round(s.totalIn * 100) / 100,
@@ -247,11 +329,9 @@ export function buildInventoryMovement({ consumptions, requisitions, stockItems,
 
 /**
  * Format a movement quantity with direction sign for display.
- * @param {'IN'|'OUT'} type
- * @param {number} qty   - must already be absolute (non-negative)
- * @param {string} unit
+ * `qty` must already be absolute (non-negative).
  */
-export function formatMovementQty(type, qty, unit) {
+export function formatMovementQty(type: MovementType, qty: number, unit: string): string {
   const sign = type === 'IN' ? '+' : '−';
   return `${sign}${Math.abs(Number(qty || 0))} ${unit}`;
 }

@@ -1,17 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
 import { LISTING_PAGE_SIZE } from '../constants/listings.ts';
 
-export function computePagerNums(pageCount, safePage) {
+export function computePagerNums(pageCount: number, safePage: number): number[] {
   if (pageCount <= 6) return Array.from({ length: pageCount }, (_, i) => i + 1);
   const set = new Set([1, pageCount, safePage, safePage - 1, safePage + 1].filter((n) => n >= 1 && n <= pageCount));
   return [...set].sort((a, b) => a - b);
 }
 
-/**
- * @param {unknown[]} items — already sorted with newest / most relevant first
- * @param {{ pageSize?: number, resetKey?: string | number }} [options]
- */
-export function usePagedList(items, options = {}) {
+interface PagedListOptions {
+  pageSize?: number;
+  resetKey?: string | number;
+}
+
+/** `items` should already be sorted with newest / most relevant first. */
+export function usePagedList<T>(items: readonly T[] | null | undefined, options: PagedListOptions = {}) {
   const pageSize = options.pageSize ?? LISTING_PAGE_SIZE;
   const resetKey = options.resetKey ?? '';
   const [page, setPage] = useState(1);

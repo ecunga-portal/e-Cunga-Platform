@@ -1,5 +1,7 @@
+import type { PortalState } from '../types/portal.ts';
+
 /** Empty portal snapshot when the API has not loaded yet (no mock seed data). */
-export function createEmptyPortalState() {
+export function createEmptyPortalState(): PortalState {
   return {
     version: 8,
     companies: [],

@@ -6,13 +6,31 @@ import {
   useMemo,
   useRef,
   useState,
+  type ReactNode,
 } from 'react';
 import { FlashMessage } from '../components/FlashMessage.jsx';
 
-const FlashContext = createContext(null);
+export type FlashTone = 'ok' | 'error' | 'warn' | 'loading';
+
+export interface FlashContextValue {
+  showFlash: (message: unknown, tone?: string) => void;
+  flash: (message: unknown, tone?: string) => void;
+  dismiss: () => void;
+  message: string;
+  tone: FlashTone;
+  /** @deprecated Mount `<GlobalFlashBanner />` once in AppShell; this is a no-op to avoid duplicate toasts. */
+  FlashBanner: () => null;
+}
+
+interface FlashState {
+  message: string;
+  tone: FlashTone;
+}
+
+const FlashContext = createContext<FlashContextValue | null>(null);
 
 /** Map legacy / alternate tone names to canonical toasts. */
-export function normalizeFlashTone(tone) {
+export function normalizeFlashTone(tone: unknown): FlashTone {
   const t = String(tone || 'ok').toLowerCase();
   if (t === 'bad' || t === 'danger' || t === 'failed' || t === 'failure') return 'error';
   if (t === 'success') return 'ok';
@@ -21,9 +39,9 @@ export function normalizeFlashTone(tone) {
   return 'ok';
 }
 
-export function FlashProvider({ children }) {
-  const [state, setState] = useState({ message: '', tone: 'ok' });
-  const timerRef = useRef(null);
+export function FlashProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<FlashState>({ message: '', tone: 'ok' });
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const dismiss = useCallback(() => {
     if (timerRef.current) clearTimeout(timerRef.current);
@@ -31,7 +49,7 @@ export function FlashProvider({ children }) {
     setState({ message: '', tone: 'ok' });
   }, []);
 
-  const showFlash = useCallback((message, tone = 'ok') => {
+  const showFlash = useCallback((message: unknown, tone = 'ok') => {
     const normalized = normalizeFlashTone(tone);
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = null;
@@ -47,7 +65,7 @@ export function FlashProvider({ children }) {
     };
   }, [state.message, state.tone, dismiss]);
 
-  const value = useMemo(
+  const value = useMemo<FlashContextValue>(
     () => ({
       showFlash,
       flash: showFlash,
@@ -65,7 +83,7 @@ export function FlashProvider({ children }) {
   return <FlashContext.Provider value={value}>{children}</FlashContext.Provider>;
 }
 
-export function useFlash() {
+export function useFlash(): FlashContextValue {
   const ctx = useContext(FlashContext);
   if (!ctx) {
     if (import.meta.env?.DEV) {

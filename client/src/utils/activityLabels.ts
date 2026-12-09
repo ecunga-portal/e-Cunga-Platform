@@ -2,7 +2,9 @@
  * Maps server ActivityLog.action values to user-facing sentences (with i18n).
  */
 
-function metaLine(meta, ...keys) {
+import type { Translate } from '../i18n/I18nContext.tsx';
+
+function metaLine(meta: Record<string, unknown>, ...keys: string[]): string {
   if (!meta || typeof meta !== 'object') return '';
   for (const k of keys) {
     const v = meta[k];
@@ -11,21 +13,22 @@ function metaLine(meta, ...keys) {
   return '';
 }
 
-function roleLabel(role) {
+function roleLabel(role: unknown): string {
   const r = String(role || '').toLowerCase();
   if (!r) return 'team member';
   return r.charAt(0).toUpperCase() + r.slice(1);
 }
 
-/**
- * @param {{ action?: string; meta?: object }} entry
- * @param {(key: string, vars?: object) => string} t — useI18n().t
- */
-export function describeActivityEntry(entry, t) {
+/** @param t — useI18n().t */
+export function describeActivityEntry(
+  entry: { action?: unknown; meta?: unknown } | null | undefined,
+  t: Translate,
+): string {
   const action = String(entry?.action || '');
-  const meta = entry?.meta && typeof entry.meta === 'object' ? entry.meta : {};
+  const meta: Record<string, unknown> =
+    entry?.meta && typeof entry.meta === 'object' ? (entry.meta as Record<string, unknown>) : {};
   const itemHint = metaLine(meta, 'name', 'itemName', 'sku');
-  const withItem = (key) => {
+  const withItem = (key: string) => {
     const base = t(key);
     return itemHint ? `${base} (${itemHint})` : base;
   };

@@ -1,7 +1,16 @@
-/** URL segment per role — must match server `User.role` values. */
-export const ROLES = ['clerk', 'supervisor', 'accountant', 'admin', 'supplier'];
+import type { SessionUser } from '../types/user.ts';
 
-export const ROLE_LABELS = {
+/** URL segment per role — must match server `User.role` values. */
+export const ROLES = ['clerk', 'supervisor', 'accountant', 'admin', 'supplier'] as const;
+
+export type Role = (typeof ROLES)[number];
+
+export interface NavItem {
+  segment: string;
+  label: string;
+}
+
+export const ROLE_LABELS: Record<Role, string> = {
   clerk: 'Inventory clerk',
   supervisor: 'Supervisor',
   accountant: 'Accountant',
@@ -10,7 +19,7 @@ export const ROLE_LABELS = {
 };
 
 /** Sidebar navigation aligned with design board (per role). */
-export const NAV_BY_ROLE = {
+export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
   clerk: [
     { segment: 'dashboard', label: 'Dashboard' },
     { segment: 'inventory', label: 'Inventory list' },
@@ -72,7 +81,7 @@ export const NAV_BY_ROLE = {
   ],
 };
 
-const EXTRA_SEGMENTS_BY_ROLE = {
+const EXTRA_SEGMENTS_BY_ROLE: Record<Role, string[]> = {
   /**
    * Not shown in the left nav (messages/notifications use the top bar); routes stay valid.
    */
@@ -84,17 +93,21 @@ const EXTRA_SEGMENTS_BY_ROLE = {
   supplier: ['history', 'product-edit', 'messages', 'profile', 'account-settings', 'notifications'],
 };
 
-export function isValidRole(role) {
-  return ROLES.includes(role);
+export function isValidRole(role: unknown): role is Role {
+  return (ROLES as readonly unknown[]).includes(role);
 }
 
-export function allowedSegmentForRole(role, segment, user) {
+export function allowedSegmentForRole(
+  role: string,
+  segment: string,
+  user: Pick<SessionUser, 'canApproveRegistrations' | 'permissions'> | null | undefined
+) {
   if (role === 'admin' && segment === 'company-registrations' && user?.canApproveRegistrations) {
     return true;
   }
 
-  const nav = NAV_BY_ROLE[role];
-  const extra = EXTRA_SEGMENTS_BY_ROLE[role] || [];
+  const nav = isValidRole(role) ? NAV_BY_ROLE[role] : undefined;
+  const extra = isValidRole(role) ? EXTRA_SEGMENTS_BY_ROLE[role] : [];
   if (!nav) return extra.includes(segment);
   const inNav = nav.some((item) => item.segment === segment) || extra.includes(segment);
   if (!inNav) return false;

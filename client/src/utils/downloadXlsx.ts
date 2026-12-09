@@ -2,7 +2,15 @@ import * as XLSX from 'xlsx';
 
 const SHEET_NAME_MAX = 31;
 
-function safeSheetName(name) {
+export type XlsxCell = string | number | boolean | null | undefined;
+
+interface ExcelHeaderOptions {
+  title: string;
+  companyName?: string;
+  period?: string;
+}
+
+function safeSheetName(name: string): string {
   const raw = String(name || 'Export')
     .replace(/[:\\/?*[\]]/g, '_')
     .replace(/\s+/g, ' ')
@@ -13,11 +21,10 @@ function safeSheetName(name) {
 
 /**
  * Save tabular data as an Excel workbook (.xlsx).
- * @param {string} filename - with or without .xlsx
- * @param {(string|number|boolean|null|undefined)[][]} aoa - rows; first row is usually headers. Empty rows may be [].
- * @param {string} [sheetName]
+ * @param filename - with or without .xlsx
+ * @param aoa - rows; first row is usually headers. Empty rows may be [].
  */
-export function downloadAoAAsXlsx(filename, aoa, sheetName = 'Export') {
+export function downloadAoAAsXlsx(filename: string, aoa: XlsxCell[][], sheetName = 'Export'): void {
   const data = aoa.length
     ? aoa.map((row) => (Array.isArray(row) && row.length ? row : ['']))
     : [['(no data)']];
@@ -31,17 +38,14 @@ export function downloadAoAAsXlsx(filename, aoa, sheetName = 'Export') {
 /**
  * Build standard header rows for an Excel report.
  * Returns an AoA prefix: [title], [company label], [generated date], [period?], [].
- *
- * @param {{ title: string, companyName?: string, period?: string }} opts
- * @returns {(string|null)[][]}
  */
-export function buildExcelHeader({ title, companyName = '', period = '' }) {
+export function buildExcelHeader({ title, companyName = '', period = '' }: ExcelHeaderOptions): string[][] {
   const rows = [
     [`e-Cunga Portal — ${title}`],
     companyName ? ['Company', companyName] : null,
     ['Generated', new Date().toLocaleString()],
     period ? ['Period', period] : null,
     [],
-  ].filter(Boolean);
+  ].filter((row): row is string[] => row !== null);
   return rows;
 }

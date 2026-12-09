@@ -3,15 +3,15 @@
  * With MongoDB, messaging uses LiveMessagingPanel and workspace users from the API.
  */
 
-export function getPortalThreads() {
+export function getPortalThreads(): never[] {
   return [];
 }
 
-export function getPortalAttachments() {
+export function getPortalAttachments(): never[] {
   return [];
 }
 
-export const DIRECTORY = {
+export const DIRECTORY: Record<'supervisors' | 'clerks' | 'accountants' | 'suppliers', never[]> = {
   supervisors: [],
   clerks: [],
   accountants: [],

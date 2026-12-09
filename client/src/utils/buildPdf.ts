@@ -46,20 +46,45 @@ const PAGE_H = 297;
 const MARGIN = 14;
 const CONTENT_W = PAGE_W - MARGIN * 2;
 
+// ─── Types ─────────────────────────────────────────────────────────────────
+export interface PdfOptions {
+  title: string;
+  companyName?: string;
+  logoUrl?: string;
+  subtitle?: string;
+  period?: string;
+}
+
+export interface KpiCard {
+  label: string | number;
+  value?: string | number | null;
+  sub?: string | number;
+  color?: string;
+  bg?: string;
+}
+
+export type PdfCell = string | number | null | undefined;
+
+export interface TableOptions {
+  colWidths?: number[];
+  headerBg?: string;
+  highlight?: (row: PdfCell[], index: number) => boolean;
+}
+
+type CalloutType = 'info' | 'warn' | 'danger' | 'success';
+
+type Rgb = [number, number, number];
+
 // ─── Helpers ───────────────────────────────────────────────────────────────
-function hex(h) {
+function hex(h: string): Rgb {
   const s = h.replace('#', '');
   return [parseInt(s.slice(0,2),16), parseInt(s.slice(2,4),16), parseInt(s.slice(4,6),16)];
 }
 
-function darken(h, amt = 20) {
-  return hex(h).map((v) => Math.max(0, v - amt));
-}
-
 // Fetch cross-origin image → base64 data URL
-async function toDataUrl(src, ms = 7000) {
+async function toDataUrl(src: string | null | undefined, ms = 7000): Promise<string | null> {
   if (!src || src.startsWith('data:') || src.startsWith('blob:')) return src || null;
-  return new Promise((resolve) => {
+  return new Promise<string | null>((resolve) => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
     const t = setTimeout(() => { img.onload = img.onerror = null; resolve(null); }, ms);
@@ -83,12 +108,8 @@ async function toDataUrl(src, ms = 7000) {
 /**
  * Create a fully branded PDF document.
  * Returns a rich helper object with layout methods.
- *
- * @param {{ title: string, companyName?: string, logoUrl?: string,
- *           subtitle?: string, period?: string }} opts
- * @returns {Promise<object>}
  */
-export async function createPdf({ title, companyName = '', logoUrl = '', subtitle = '', period = '' }) {
+export async function createPdf({ title, companyName = '', logoUrl = '', subtitle = '', period = '' }: PdfOptions) {
   const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
   let y = 0;
 
@@ -230,7 +251,7 @@ export async function createPdf({ title, companyName = '', logoUrl = '', subtitl
   }
 
   // ── Section heading with left accent bar ────────────────────────────────
-  function section(text, opts = {}) {
+  function section(text: string, opts: { topSpace?: number; count?: string | number | null } = {}) {
     spacer(opts.topSpace ?? 4);
     guard(14);
     // Left accent bar
@@ -259,7 +280,7 @@ export async function createPdf({ title, companyName = '', logoUrl = '', subtitl
 
   // ── KPI highlight card row (up to 4 per row) ────────────────────────────
   // Each card: { label, value, sub?, color? }
-  function kpiRow(cards) {
+  function kpiRow(cards: KpiCard[]) {
     guard(22);
     const n    = Math.min(cards.length, 4);
     const gap  = 3;
@@ -300,7 +321,7 @@ export async function createPdf({ title, companyName = '', logoUrl = '', subtitl
   }
 
   // ── Full grid table ──────────────────────────────────────────────────────
-  function table(headers, rows, opts = {}) {
+  function table(headers: string[], rows: PdfCell[][], opts: TableOptions = {}) {
     if (!headers.length && !rows.length) return;
     guard(16);
 
@@ -354,7 +375,7 @@ export async function createPdf({ title, companyName = '', logoUrl = '', subtitl
 
         // Colour-coded status chips for common status strings
         const lower = raw.toLowerCase();
-        let chipColor = null;
+        let chipColor: string | null = null;
         if (['critical','rejected','expired','out of stock','overdue'].includes(lower))
           chipColor = C.red;
         else if (['warning','pending','low stock','partial','draft'].includes(lower))
@@ -399,7 +420,7 @@ export async function createPdf({ title, companyName = '', logoUrl = '', subtitl
   }
 
   // ── Key / Value line ─────────────────────────────────────────────────────
-  function kv(label, value, opts = {}) {
+  function kv(label: string | number, value: unknown, opts: { shaded?: boolean; valueColor?: string } = {}) {
     guard(7);
     // Light row bg
     if (opts.shaded) {
@@ -417,9 +438,9 @@ export async function createPdf({ title, companyName = '', logoUrl = '', subtitl
   }
 
   // ── Alert / callout box ──────────────────────────────────────────────────
-  function callout(text, type = 'info') {
+  function callout(text: string, type: CalloutType = 'info') {
     guard(14);
-    const colors = {
+    const colors: Record<CalloutType, { bg: string; border: string; text: string }> = {
       info:    { bg: C.blueLight,  border: C.blue,  text: C.blue  },
       warn:    { bg: C.amberLight, border: C.amber, text: C.amber },
       danger:  { bg: C.redLight,   border: C.red,   text: C.red   },
@@ -434,7 +455,7 @@ export async function createPdf({ title, companyName = '', logoUrl = '', subtitl
     doc.setFontSize(8);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(...hex(col.text));
-    const lines = doc.splitTextToSize(text, CONTENT_W - 12);
+    const lines: string[] = doc.splitTextToSize(text, CONTENT_W - 12);
     doc.text(lines[0] || '', MARGIN + 6, y + 6.5);
     y += h + 3;
     doc.setFont('helvetica', 'normal');
@@ -443,12 +464,12 @@ export async function createPdf({ title, companyName = '', logoUrl = '', subtitl
   }
 
   // ── Plain paragraph ──────────────────────────────────────────────────────
-  function para(text, opts = {}) {
+  function para(text: string | number, opts: { size?: number; bold?: boolean; color?: string } = {}) {
     guard(8);
     doc.setFontSize(opts.size || 8.5);
     doc.setFont('helvetica', opts.bold ? 'bold' : 'normal');
     doc.setTextColor(...hex(opts.color || C.ink2));
-    const lines = doc.splitTextToSize(String(text), CONTENT_W);
+    const lines: string[] = doc.splitTextToSize(String(text), CONTENT_W);
     lines.forEach((line) => {
       guard(6);
       doc.text(line, MARGIN, y);
@@ -489,7 +510,7 @@ export async function createPdf({ title, companyName = '', logoUrl = '', subtitl
   }
 
   // ── Save ─────────────────────────────────────────────────────────────────
-  function save(filename) {
+  function save(filename: string) {
     applyFooter();
     const out = /\.pdf$/i.test(filename) ? filename : `${filename}.pdf`;
     doc.save(out);
@@ -508,8 +529,10 @@ export async function createPdf({ title, companyName = '', logoUrl = '', subtitl
     save,
     footer: applyFooter,
     get y() { return y; },
-    set y(v) { y = v; },
+    set y(v: number) { y = v; },
   };
 }
+
+export type PdfBuilder = Awaited<ReturnType<typeof createPdf>>;
 
 export { toDataUrl as fetchLogoDataUrl };

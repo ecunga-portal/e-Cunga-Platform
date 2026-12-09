@@ -12,8 +12,10 @@ export const REPORT_SLICE_COLORS = [
  * Build `conic-gradient()` stop string from slices with numeric weight.
  * Each slice: `{ value?: number, count?: number, color?: string }`
  */
-export function conicGradientFromSlices(slices) {
-  const total = slices.reduce((s, x) => s + Number(x.value ?? x.count ?? 0), 0) || 1;
+export function conicGradientFromSlices(
+  slices: readonly { value?: unknown; count?: unknown; color?: string }[],
+): string {
+  const total = slices.reduce((s: number, x) => s + Number(x.value ?? x.count ?? 0), 0) || 1;
   let acc = 0;
   return slices
     .map((sl) => {

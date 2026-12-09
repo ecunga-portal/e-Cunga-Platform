@@ -1,24 +1,45 @@
 import { useCallback, useEffect, useState } from 'react';
-import { apiFetch, getToken } from '../api/client.ts';
+import { ApiError, apiFetch, getToken } from '../api/client.ts';
 import { useAuth } from '../context/AuthContext.tsx';
+
+/** Mirrors `InsightSection` in the server's aiInsights service. */
+export interface InsightSection {
+  title: string;
+  points?: string[];
+}
+
+export type InsightMetrics = Record<string, unknown>;
+
+interface WorkspaceInsightResponse {
+  body?: string | null;
+  sections?: unknown;
+  source?: string;
+  refreshedAt?: string;
+  cached?: boolean;
+  metrics?: unknown;
+}
+
+function asMetrics(value: unknown): InsightMetrics | null {
+  return value && typeof value === 'object' ? (value as InsightMetrics) : null;
+}
 
 /**
  * Fetches /api/insights/workspace (auth).
  * Returns structured sections (array) when Gemini returns JSON, plus a flat body string for fallback.
  * Empty body + source "disabled" when GEMINI_API_KEY is not set server-side.
  */
-export function useWorkspaceAiInsight(scope, language) {
+export function useWorkspaceAiInsight(scope: string | null | undefined, language: string) {
   const { user, bootstrapping } = useAuth();
   const [loading, setLoading] = useState(true);
-  const [body, setBody] = useState(null);
-  const [sections, setSections] = useState(null);
-  const [source, setSource] = useState(null);
-  const [error, setError] = useState(null);
-  const [refreshedAt, setRefreshedAt] = useState(null);
+  const [body, setBody] = useState<string | null>(null);
+  const [sections, setSections] = useState<InsightSection[] | null>(null);
+  const [source, setSource] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [refreshedAt, setRefreshedAt] = useState<string | null>(null);
   const [cached, setCached] = useState(false);
-  const [metrics, setMetrics] = useState(null);
+  const [metrics, setMetrics] = useState<InsightMetrics | null>(null);
 
-  const load = useCallback(async (opts = {}) => {
+  const load = useCallback(async (opts: { refresh?: boolean } = {}) => {
     const bust = Boolean(opts.refresh);
     setLoading(true);
     setError(null);
@@ -28,21 +49,21 @@ export function useWorkspaceAiInsight(scope, language) {
         language: language === 'kiny' ? 'kiny' : 'eng',
       });
       if (bust) q.set('refresh', '1');
-      const data = await apiFetch(`/insights/workspace?${q}`);
-      setBody(data.body || null);
-      setSections(Array.isArray(data.sections) ? data.sections : null);
-      setSource(data.source || null);
-      setRefreshedAt(data.refreshedAt || null);
-      setCached(Boolean(data.cached));
-      setMetrics(data.metrics && typeof data.metrics === 'object' ? data.metrics : null);
+      const data = await apiFetch<WorkspaceInsightResponse | null>(`/insights/workspace?${q}`);
+      setBody(data?.body || null);
+      setSections(Array.isArray(data?.sections) ? (data.sections as InsightSection[]) : null);
+      setSource(data?.source || null);
+      setRefreshedAt(data?.refreshedAt || null);
+      setCached(Boolean(data?.cached));
+      setMetrics(asMetrics(data?.metrics));
     } catch (e) {
       setBody(null);
       setSections(null);
       setSource('error');
-      setError(e?.message || 'Failed');
+      setError((e instanceof Error && e.message) || 'Failed');
       setRefreshedAt(null);
       setCached(false);
-      setMetrics(e?.body?.metrics && typeof e.body.metrics === 'object' ? e.body.metrics : null);
+      setMetrics(e instanceof ApiError ? asMetrics(e.body?.metrics) : null);
     } finally {
       setLoading(false);
     }

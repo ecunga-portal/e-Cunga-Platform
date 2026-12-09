@@ -6,18 +6,198 @@ import {
   useMemo,
   useRef,
   useState,
+  type ReactNode,
 } from 'react';
-import { apiFetch, getToken } from '../api/client.ts';
+import { ApiError, apiFetch, getToken } from '../api/client.ts';
 import { useAuth } from './AuthContext.tsx';
 import { createEmptyPortalState } from '../lib/emptyPortalState.ts';
+import type {
+  Consumption,
+  MasterStockItem,
+  PortalCompany,
+  PortalMessage,
+  PortalNotification,
+  PortalState,
+  RequisitionLine,
+  RequisitionPriority,
+  SupplierCatalogItem,
+} from '../types/portal.ts';
 /** Supplier catalog always uses the healthcare ecosystem master list (same pool as facility clerks). */
 const SUPPLIER_MASTER_STOCK_SECTOR = 'Healthcare';
 const PORTAL_STATE_CACHE_TTL_MS = 30000;  // 30s — was 15s, reduces server hammering
 const MASTER_STOCK_CACHE_TTL_MS = 120000; // 2 min — was 60s
 
-const PortalStateContext = createContext(null);
+/** Portal state scoped to the active company; `company` is a stub when no company row is loaded. */
+export type PortalWorkspaceState = Omit<PortalState, 'company'> & {
+  company: Partial<PortalCompany> & Pick<PortalCompany, 'name'>;
+};
 
-function requireApiWorkspace(portalUsesLive) {
+type JsonPatch = Record<string, unknown>;
+
+interface MasterCatalogInput {
+  name: string;
+  category: string;
+  unit?: string;
+  sector?: string;
+  description?: string;
+  suggestedMin?: number;
+  suggestedMax?: number;
+}
+
+interface ConsumeStockInput {
+  itemId: string;
+  quantity: number;
+  purpose?: string;
+  consumptionKind?: Consumption['consumptionKind'];
+  relatedRequisitionId?: string;
+}
+
+interface RequisitionInput {
+  title: string;
+  lines?: RequisitionLine[];
+  priority?: RequisitionPriority;
+  location?: string;
+  requestingDepartment?: string;
+  deliveryNote?: string;
+  clerkJustification?: string;
+}
+
+interface InvoicePaymentInput {
+  paymentChannel?: string;
+  paymentProofUrl?: string;
+  dueDate?: string;
+  paymentDeadline?: string;
+}
+
+interface SupplierProformaInput {
+  reference?: string;
+  amount?: number | string;
+  attachmentUrl?: string;
+  notes?: string;
+  currency?: string;
+  lines?: unknown[];
+}
+
+type CatalogItemInput = Partial<SupplierCatalogItem> & {
+  batchNumber?: string;
+  expiryDate?: string;
+  department?: string;
+  imageUrl?: string;
+};
+
+interface InviteUserInput {
+  email: string;
+  fullName: string;
+  role: string;
+  jobTitle?: string;
+  team?: string;
+  phone?: string;
+  location?: string;
+  department?: string;
+  companyName?: string;
+  logoUrl?: string;
+}
+
+type CompanySettingsPatch = Partial<
+  Pick<
+    PortalCompany,
+    | 'name'
+    | 'type'
+    | 'language'
+    | 'currency'
+    | 'industry'
+    | 'legalName'
+    | 'taxId'
+    | 'address'
+    | 'lowStockThreshold'
+    | 'anomalyDetection'
+    | 'auditRetention'
+    | 'sessionTimeout'
+    | 'logoUrl'
+  >
+> & { usersLimit?: number | string | null };
+
+interface PortalMessageInput {
+  toRole: string;
+  title?: string;
+  body?: string;
+}
+
+export interface PortalActions {
+  refreshPortalState: (options?: { force?: boolean }) => Promise<void>;
+  addStockItem: (payload: JsonPatch, actorId?: string) => Promise<void>;
+  addMasterCatalogItem: (payload: MasterCatalogInput) => Promise<void>;
+  updateStockItem: (itemId: string, payload: JsonPatch) => Promise<unknown>;
+  deleteStockItem: (itemId: string) => Promise<void>;
+  consumeStockItem: (input: ConsumeStockInput, actorId?: string) => Promise<void>;
+  createRequisition: (payload: RequisitionInput) => Promise<void>;
+  reviewRequisition: (requisitionId: string, decision: string, note?: string, supplierId?: string) => Promise<void>;
+  clerkProformaReview: (requisitionId: string, decision: string, note?: string) => Promise<void>;
+  clerkUploadExternalProforma: (requisitionId: string, payload: JsonPatch) => Promise<void>;
+  approveStockEditRequest: (requestId: string, reviewerNote?: string) => Promise<void>;
+  rejectStockEditRequest: (requestId: string, reviewerNote?: string) => Promise<void>;
+  accountantReviewInvoice: (invoiceId: string, decision: string, notes?: string) => Promise<void>;
+  markInvoicePaid: (invoiceId: string, payload?: InvoicePaymentInput) => Promise<void>;
+  markInvoiceCreditPurchase: (invoiceId: string, payload?: InvoicePaymentInput) => Promise<void>;
+  attachPaymentProof: (invoiceId: string, paymentProofUrl: string) => Promise<void>;
+  submitSupplierProforma: (requisitionId: string, payload: SupplierProformaInput) => Promise<void>;
+  submitAutoDraft: (requisitionId: string) => Promise<void>;
+  updateAutoDraftLines: (requisitionId: string, payload: JsonPatch) => Promise<void>;
+  cancelAutoDraft: (requisitionId: string) => Promise<void>;
+  attachDeliveryNote: (invoiceId: string, deliveryNoteUrl?: string) => Promise<void>;
+  attachFinalInvoice: (invoiceId: string, finalInvoiceUrl?: string) => Promise<void>;
+  upsertSupplierCatalogItem: (payload: CatalogItemInput) => Promise<void>;
+  inviteWorkspaceUser: (payload: InviteUserInput) => Promise<unknown>;
+  toggleWorkspaceUserActive: (userId: string) => Promise<unknown>;
+  updateWorkspaceUser: (userId: string, patch: JsonPatch) => Promise<void>;
+  deleteWorkspaceUser: (userId: string) => Promise<void>;
+  patchCompanySettings: (patch: CompanySettingsPatch) => Promise<void>;
+  sendPortalMessage: (message: PortalMessageInput) => Promise<void>;
+  updateMyProfile: (patch: JsonPatch) => Promise<void>;
+  switchCompany: () => Promise<void>;
+  markNotificationRead: (notificationId: string) => Promise<void>;
+  deleteNotification: (notificationId: string) => Promise<void>;
+  markMessageRead: (messageId: string) => Promise<void>;
+  deleteMessage: (messageId: string) => Promise<void>;
+}
+
+export interface PortalStateContextValue extends PortalActions {
+  state: PortalWorkspaceState;
+  apiMode: boolean | null;
+  clerkUsesApi: boolean;
+  supervisorUsesApi: boolean;
+  accountantUsesApi: boolean;
+  supplierUsesApi: boolean;
+  adminUsesApi: boolean;
+  portalUsesLive: boolean;
+  portalLoading: boolean;
+  portalError: boolean;
+  portalErrorMessage: string | null;
+  databaseUnavailable: boolean;
+}
+
+/** GET /portal/state always sends the full company row. */
+type PortalStateResponse = Omit<PortalState, 'company'> & { company: PortalCompany };
+
+interface CachedPortalState {
+  data: PortalState;
+  fetchedAt: number;
+}
+
+interface CachedMasterStock {
+  rows: MasterStockItem[];
+  fetchedAt: number;
+}
+
+/** Shape persisted under `ec_portal_state_cache` in localStorage. */
+interface StoredPortalCache {
+  uid?: string;
+  data?: PortalState;
+}
+
+const PortalStateContext = createContext<PortalStateContextValue | null>(null);
+
+function requireApiWorkspace(portalUsesLive: boolean) {
   if (!getToken()) {
     throw new Error('Sign in to continue.');
   }
@@ -28,14 +208,14 @@ function requireApiWorkspace(portalUsesLive) {
   }
 }
 
-export function PortalStateProvider({ children }) {
+export function PortalStateProvider({ children }: { children: ReactNode }) {
   const { user, bootstrapping, logout } = useAuth();
-  const [apiMode, setApiMode] = useState(null);
-  const [liveState, setLiveState] = useState(() => {
+  const [apiMode, setApiMode] = useState<boolean | null>(null);
+  const [liveState, setLiveState] = useState<PortalState | null>(() => {
     try {
       const stored = localStorage.getItem('ec_portal_state_cache');
       if (stored) {
-        const parsed = JSON.parse(stored);
+        const parsed = JSON.parse(stored) as StoredPortalCache;
         // Basic check to ensure it's for the same user/role
         const uid = user?.id ? String(user.id).trim() : '';
         if (parsed.uid === uid && parsed.data) return parsed.data;
@@ -46,16 +226,16 @@ export function PortalStateProvider({ children }) {
     return null;
   });
   const [fetching, setFetching] = useState(false);
-  const [fetchError, setFetchError] = useState(null);
-  const portalCacheRef = useRef(new Map());
-  const masterStockCacheRef = useRef(new Map());
+  const [fetchError, setFetchError] = useState<string | null>(null);
+  const portalCacheRef = useRef(new Map<string, CachedPortalState>());
+  const masterStockCacheRef = useRef(new Map<string, CachedMasterStock>());
 
   /** All workspace roles use the same MongoDB-backed API — no client mock. */
   const portalUsesLive = Boolean(user) && apiMode === true;
 
   useEffect(() => {
     let cancelled = false;
-    apiFetch('/health')
+    apiFetch<{ mode?: string } | null>('/health')
       .then((h) => {
         if (!cancelled) setApiMode(h?.mode === 'database');
       })
@@ -77,7 +257,7 @@ export function PortalStateProvider({ children }) {
     }
   }, [user]);
 
-  const refreshPortalState = useCallback(async ({ force = false } = {}) => {
+  const refreshPortalState = useCallback<PortalActions['refreshPortalState']>(async ({ force = false } = {}) => {
     if (!getToken() || !portalUsesLive) return;
     const uid = user?.id != null ? String(user.id).trim() : '';
     const userCompanyId = user?.companyId != null ? String(user.companyId).trim() : '';
@@ -101,7 +281,7 @@ export function PortalStateProvider({ children }) {
     }
     setFetchError(null);
     try {
-      const data = await apiFetch('/portal/state');
+      const data = await apiFetch<PortalStateResponse>('/portal/state');
       const isSupplier = role === 'supplier';
       const catalogSector = isSupplier
         ? SUPPLIER_MASTER_STOCK_SECTOR
@@ -111,20 +291,20 @@ export function PortalStateProvider({ children }) {
         ? `/master-stock/trending?sector=${sector}&days=120`
         : `/master-stock?sector=${sector}`;
 
-      let masterStock = data?.masterStock;
+      let masterStock: MasterStockItem[] | undefined = data?.masterStock;
       if (!masterStock) {
         const cachedMasterStock = !force ? masterStockCacheRef.current.get(msPath) : null;
         if (cachedMasterStock && now - cachedMasterStock.fetchedAt <= MASTER_STOCK_CACHE_TTL_MS) {
           masterStock = cachedMasterStock.rows;
         } else {
-          const msData = await apiFetch(msPath);
+          const msData = await apiFetch<{ masterStock?: MasterStockItem[] } | null>(msPath);
           masterStock = msData?.masterStock || [];
           masterStockCacheRef.current.set(msPath, { rows: masterStock, fetchedAt: Date.now() });
         }
       } else {
         masterStockCacheRef.current.set(msPath, { rows: masterStock, fetchedAt: Date.now() });
       }
-      const merged = { ...data, masterStock };
+      const merged: PortalState = { ...data, masterStock };
       portalCacheRef.current.set(cacheKey, { data: merged, fetchedAt: Date.now() });
       setLiveState(merged);
 
@@ -140,7 +320,7 @@ export function PortalStateProvider({ children }) {
         console.warn('Failed to persist portal state', err);
       }
     } catch (e) {
-      if (e.status === 401 && getToken()) {
+      if (e instanceof ApiError && e.status === 401 && getToken()) {
         setLiveState(null);
         setFetchError(null);
         portalCacheRef.current.clear();
@@ -151,7 +331,7 @@ export function PortalStateProvider({ children }) {
       if (hasShownCached) {
         console.warn('Background portal state revalidation failed:', e);
       } else {
-        setFetchError(e.message || 'Failed to load workspace data.');
+        setFetchError((e instanceof Error && e.message) || 'Failed to load workspace data.');
         setLiveState(null);
       }
     } finally {
@@ -166,7 +346,7 @@ export function PortalStateProvider({ children }) {
 
   useEffect(() => {
     if (bootstrapping || !portalUsesLive) return;
-    let debounce;
+    let debounce: ReturnType<typeof setTimeout> | undefined;
     const onVisibility = () => {
       if (document.visibilityState !== 'visible') return;
       clearTimeout(debounce);
@@ -189,17 +369,18 @@ export function PortalStateProvider({ children }) {
     };
   }, [bootstrapping, portalUsesLive, refreshPortalState]);
 
-  const state = useMemo(() => {
+  const state = useMemo<PortalWorkspaceState>(() => {
     const raw = portalUsesLive ? liveState : null;
     if (!raw) return createEmptyPortalState();
-    const company = raw.companies?.find((c) => c.id === raw.selectedCompanyId) || raw.companies?.[0] || { name: 'Unknown' };
+    const company: PortalWorkspaceState['company'] =
+      raw.companies?.find((c) => c.id === raw.selectedCompanyId) || raw.companies?.[0] || { name: 'Unknown' };
     const cid = company.id;
     const uid = user?.id != null ? String(user.id).trim() : '';
     const uCo = user?.companyId != null ? String(user.companyId).trim() : '';
     const role = user?.role || '';
     const isSupplier = role === 'supplier';
 
-    function supplierAssigneeMatches(rowSupplierId) {
+    function supplierAssigneeMatches(rowSupplierId: string | null | undefined) {
       const sid = rowSupplierId != null ? String(rowSupplierId).trim() : '';
       if (!sid) return false;
       return (uid && sid === uid) || (uCo && sid === uCo);
@@ -231,7 +412,7 @@ export function PortalStateProvider({ children }) {
     };
   }, [portalUsesLive, liveState, user?.id, user?.companyId, user?.role]);
 
-  const switchCompany = useCallback(async () => {
+  const switchCompany = useCallback<PortalActions['switchCompany']>(async () => {
     /* Multi-company switch not exposed in API yet */
   }, []);
 
@@ -244,7 +425,7 @@ export function PortalStateProvider({ children }) {
       : null;
   const portalError = Boolean(portalErrorMessage);
 
-  const addStockItem = useCallback(
+  const addStockItem = useCallback<PortalActions['addStockItem']>(
     async (payload, actorId) => {
       requireApiWorkspace(portalUsesLive);
       await apiFetch('/stock', {
@@ -256,7 +437,7 @@ export function PortalStateProvider({ children }) {
     [portalUsesLive, refreshPortalState]
   );
 
-  const addMasterCatalogItem = useCallback(
+  const addMasterCatalogItem = useCallback<PortalActions['addMasterCatalogItem']>(
     async (payload) => {
       requireApiWorkspace(portalUsesLive);
       await apiFetch('/master-stock', {
@@ -276,7 +457,7 @@ export function PortalStateProvider({ children }) {
     [portalUsesLive, refreshPortalState]
   );
 
-  const updateStockItem = useCallback(
+  const updateStockItem = useCallback<PortalActions['updateStockItem']>(
     async (itemId, payload) => {
       requireApiWorkspace(portalUsesLive);
       const res = await apiFetch(`/stock/${encodeURIComponent(itemId)}`, {
@@ -289,7 +470,7 @@ export function PortalStateProvider({ children }) {
     [portalUsesLive, refreshPortalState]
   );
 
-  const deleteStockItem = useCallback(
+  const deleteStockItem = useCallback<PortalActions['deleteStockItem']>(
     async (itemId) => {
       requireApiWorkspace(portalUsesLive);
       await apiFetch(`/stock/${encodeURIComponent(itemId)}`, {
@@ -300,7 +481,7 @@ export function PortalStateProvider({ children }) {
     [portalUsesLive, refreshPortalState]
   );
 
-  const consumeStockItem = useCallback(
+  const consumeStockItem = useCallback<PortalActions['consumeStockItem']>(
     async ({ itemId, quantity, purpose, consumptionKind, relatedRequisitionId }, _actorId) => {
       requireApiWorkspace(portalUsesLive);
       await apiFetch(`/stock/${encodeURIComponent(itemId)}/consume`, {
@@ -312,7 +493,7 @@ export function PortalStateProvider({ children }) {
     [portalUsesLive, refreshPortalState]
   );
 
-  const createRequisition = useCallback(
+  const createRequisition = useCallback<PortalActions['createRequisition']>(
     async (payload) => {
       requireApiWorkspace(portalUsesLive);
       const lines = Array.isArray(payload.lines) ? payload.lines : [];
@@ -339,11 +520,11 @@ export function PortalStateProvider({ children }) {
     [portalUsesLive, refreshPortalState]
   );
 
-  const reviewRequisition = useCallback(
+  const reviewRequisition = useCallback<PortalActions['reviewRequisition']>(
     async (requisitionId, decision, note, supplierId) => {
       requireApiWorkspace(portalUsesLive);
       const apiDecision = decision === 'rejected' ? 'rejected' : 'approved';
-      const body = { decision: apiDecision, note: note || '' };
+      const body: { decision: string; note: string; supplierId?: string } = { decision: apiDecision, note: note || '' };
       if (apiDecision === 'approved' && supplierId) body.supplierId = supplierId;
       await apiFetch(`/requisitions/${encodeURIComponent(requisitionId)}/review`, {
         method: 'PATCH',
@@ -354,7 +535,7 @@ export function PortalStateProvider({ children }) {
     [portalUsesLive, refreshPortalState]
   );
 
-  const clerkProformaReview = useCallback(
+  const clerkProformaReview = useCallback<PortalActions['clerkProformaReview']>(
     async (requisitionId, decision, note) => {
       requireApiWorkspace(portalUsesLive);
       await apiFetch(`/requisitions/${encodeURIComponent(requisitionId)}/clerk-proforma-review`, {
@@ -369,7 +550,7 @@ export function PortalStateProvider({ children }) {
     [portalUsesLive, refreshPortalState]
   );
 
-  const clerkUploadExternalProforma = useCallback(
+  const clerkUploadExternalProforma = useCallback<PortalActions['clerkUploadExternalProforma']>(
     async (requisitionId, payload) => {
       requireApiWorkspace(portalUsesLive);
       await apiFetch(`/requisitions/${encodeURIComponent(requisitionId)}/clerk-upload-external`, {
@@ -381,7 +562,7 @@ export function PortalStateProvider({ children }) {
     [portalUsesLive, refreshPortalState]
   );
 
-  const approveStockEditRequest = useCallback(
+  const approveStockEditRequest = useCallback<PortalActions['approveStockEditRequest']>(
     async (requestId, reviewerNote) => {
       requireApiWorkspace(portalUsesLive);
       await apiFetch(`/stock/stock-edit-requests/${encodeURIComponent(requestId)}/review`, {
@@ -393,7 +574,7 @@ export function PortalStateProvider({ children }) {
     [portalUsesLive, refreshPortalState]
   );
 
-  const rejectStockEditRequest = useCallback(
+  const rejectStockEditRequest = useCallback<PortalActions['rejectStockEditRequest']>(
     async (requestId, reviewerNote) => {
       requireApiWorkspace(portalUsesLive);
       await apiFetch(`/stock/stock-edit-requests/${encodeURIComponent(requestId)}/review`, {
@@ -406,7 +587,7 @@ export function PortalStateProvider({ children }) {
   );
 
 
-  const accountantReviewInvoice = useCallback(
+  const accountantReviewInvoice = useCallback<PortalActions['accountantReviewInvoice']>(
     async (invoiceId, decision, notes) => {
       requireApiWorkspace(portalUsesLive);
       const apiDecision = decision === 'rejected' ? 'rejected' : 'approved';
@@ -419,7 +600,7 @@ export function PortalStateProvider({ children }) {
     [portalUsesLive, refreshPortalState]
   );
 
-  const markInvoicePaid = useCallback(
+  const markInvoicePaid = useCallback<PortalActions['markInvoicePaid']>(
     async (invoiceId, payload = {}) => {
       requireApiWorkspace(portalUsesLive);
       await apiFetch(`/invoices/${encodeURIComponent(invoiceId)}/mark-paid`, {
@@ -436,7 +617,7 @@ export function PortalStateProvider({ children }) {
     [portalUsesLive, refreshPortalState]
   );
 
-  const markInvoiceCreditPurchase = useCallback(
+  const markInvoiceCreditPurchase = useCallback<PortalActions['markInvoiceCreditPurchase']>(
     async (invoiceId, payload = {}) => {
       requireApiWorkspace(portalUsesLive);
       await apiFetch(`/invoices/${encodeURIComponent(invoiceId)}/mark-credit-purchase`, {
@@ -452,7 +633,7 @@ export function PortalStateProvider({ children }) {
   );
 
   const recordPartialPayment = useCallback(
-    async (invoiceId, amountPaid) => {
+    async (invoiceId: string, amountPaid: number | string) => {
       requireApiWorkspace(portalUsesLive);
       await apiFetch(`/invoices/${encodeURIComponent(invoiceId)}/partial-payment`, {
         method: 'POST',
@@ -463,7 +644,7 @@ export function PortalStateProvider({ children }) {
     [portalUsesLive, refreshPortalState]
   );
 
-  const attachPaymentProof = useCallback(
+  const attachPaymentProof = useCallback<PortalActions['attachPaymentProof']>(
     async (invoiceId, paymentProofUrl) => {
       requireApiWorkspace(portalUsesLive);
       await apiFetch(`/invoices/${encodeURIComponent(invoiceId)}/attach-payment-proof`, {
@@ -475,7 +656,7 @@ export function PortalStateProvider({ children }) {
     [portalUsesLive, refreshPortalState]
   );
 
-  const submitSupplierProforma = useCallback(
+  const submitSupplierProforma = useCallback<PortalActions['submitSupplierProforma']>(
     async (requisitionId, payload) => {
       requireApiWorkspace(portalUsesLive);
       await apiFetch(`/requisitions/${encodeURIComponent(requisitionId)}/supplier-proforma`, {
@@ -494,7 +675,7 @@ export function PortalStateProvider({ children }) {
     [portalUsesLive, refreshPortalState]
   );
 
-  const submitAutoDraft = useCallback(
+  const submitAutoDraft = useCallback<PortalActions['submitAutoDraft']>(
     async (requisitionId) => {
       requireApiWorkspace(portalUsesLive);
       await apiFetch(`/requisitions/${encodeURIComponent(requisitionId)}/submit-draft`, {
@@ -506,7 +687,7 @@ export function PortalStateProvider({ children }) {
     [portalUsesLive, refreshPortalState]
   );
 
-  const updateAutoDraftLines = useCallback(
+  const updateAutoDraftLines = useCallback<PortalActions['updateAutoDraftLines']>(
     async (requisitionId, payload) => {
       requireApiWorkspace(portalUsesLive);
       await apiFetch(`/requisitions/${encodeURIComponent(requisitionId)}/draft`, {
@@ -518,7 +699,7 @@ export function PortalStateProvider({ children }) {
     [portalUsesLive, refreshPortalState]
   );
 
-  const cancelAutoDraft = useCallback(
+  const cancelAutoDraft = useCallback<PortalActions['cancelAutoDraft']>(
     async (requisitionId) => {
       requireApiWorkspace(portalUsesLive);
       await apiFetch(`/requisitions/${encodeURIComponent(requisitionId)}/draft`, {
@@ -529,7 +710,7 @@ export function PortalStateProvider({ children }) {
     [portalUsesLive, refreshPortalState]
   );
 
-  const attachDeliveryNote = useCallback(
+  const attachDeliveryNote = useCallback<PortalActions['attachDeliveryNote']>(
     async (invoiceId, deliveryNoteUrl) => {
       requireApiWorkspace(portalUsesLive);
       await apiFetch(`/invoices/${encodeURIComponent(invoiceId)}/delivery-note`, {
@@ -541,7 +722,7 @@ export function PortalStateProvider({ children }) {
     [portalUsesLive, refreshPortalState]
   );
 
-  const attachFinalInvoice = useCallback(
+  const attachFinalInvoice = useCallback<PortalActions['attachFinalInvoice']>(
     async (invoiceId, finalInvoiceUrl) => {
       requireApiWorkspace(portalUsesLive);
       await apiFetch(`/invoices/${encodeURIComponent(invoiceId)}/final-invoice`, {
@@ -553,7 +734,7 @@ export function PortalStateProvider({ children }) {
     [portalUsesLive, refreshPortalState]
   );
 
-  const upsertSupplierCatalogItem = useCallback(
+  const upsertSupplierCatalogItem = useCallback<PortalActions['upsertSupplierCatalogItem']>(
     async (payload) => {
       requireApiWorkspace(portalUsesLive);
       await apiFetch('/catalog', {
@@ -582,7 +763,7 @@ export function PortalStateProvider({ children }) {
     [portalUsesLive, refreshPortalState]
   );
 
-  const inviteWorkspaceUser = useCallback(
+  const inviteWorkspaceUser = useCallback<PortalActions['inviteWorkspaceUser']>(
     async (payload) => {
       requireApiWorkspace(portalUsesLive);
       const data = await apiFetch('/workspace/users/invite', {
@@ -606,7 +787,7 @@ export function PortalStateProvider({ children }) {
     [portalUsesLive, refreshPortalState]
   );
 
-  const toggleWorkspaceUserActive = useCallback(
+  const toggleWorkspaceUserActive = useCallback<PortalActions['toggleWorkspaceUserActive']>(
     async (userId) => {
       requireApiWorkspace(portalUsesLive);
       const data = await apiFetch(`/workspace/users/${encodeURIComponent(userId)}/toggle-active`, {
@@ -618,7 +799,7 @@ export function PortalStateProvider({ children }) {
     [portalUsesLive, refreshPortalState]
   );
 
-  const updateWorkspaceUser = useCallback(
+  const updateWorkspaceUser = useCallback<PortalActions['updateWorkspaceUser']>(
     async (userId, patch) => {
       requireApiWorkspace(portalUsesLive);
       await apiFetch(`/workspace/users/${encodeURIComponent(userId)}`, {
@@ -630,7 +811,7 @@ export function PortalStateProvider({ children }) {
     [portalUsesLive, refreshPortalState]
   );
 
-  const updateMyProfile = useCallback(
+  const updateMyProfile = useCallback<PortalActions['updateMyProfile']>(
     async (patch) => {
       requireApiWorkspace(portalUsesLive);
       await apiFetch('/auth/me', {
@@ -642,7 +823,7 @@ export function PortalStateProvider({ children }) {
     [portalUsesLive, refreshPortalState]
   );
 
-  const deleteWorkspaceUser = useCallback(
+  const deleteWorkspaceUser = useCallback<PortalActions['deleteWorkspaceUser']>(
     async (userId) => {
       requireApiWorkspace(portalUsesLive);
       await apiFetch(`/workspace/users/${encodeURIComponent(userId)}`, {
@@ -653,7 +834,7 @@ export function PortalStateProvider({ children }) {
     [portalUsesLive, refreshPortalState]
   );
 
-  const patchCompanySettings = useCallback(
+  const patchCompanySettings = useCallback<PortalActions['patchCompanySettings']>(
     async (patch) => {
       requireApiWorkspace(portalUsesLive);
       await apiFetch('/company', {
@@ -680,7 +861,7 @@ export function PortalStateProvider({ children }) {
     [portalUsesLive, refreshPortalState]
   );
 
-  const sendPortalMessage = useCallback(
+  const sendPortalMessage = useCallback<PortalActions['sendPortalMessage']>(
     async ({ toRole, title, body }) => {
       requireApiWorkspace(portalUsesLive);
       await apiFetch('/messages', {
@@ -696,7 +877,7 @@ export function PortalStateProvider({ children }) {
     [portalUsesLive, refreshPortalState]
   );
 
-  const markNotificationRead = useCallback(
+  const markNotificationRead = useCallback<PortalActions['markNotificationRead']>(
     async (notificationId) => {
       requireApiWorkspace(portalUsesLive);
       await apiFetch(`/notifications/${encodeURIComponent(notificationId)}/read`, {
@@ -707,7 +888,7 @@ export function PortalStateProvider({ children }) {
     [portalUsesLive, refreshPortalState]
   );
 
-  const deleteNotification = useCallback(
+  const deleteNotification = useCallback<PortalActions['deleteNotification']>(
     async (notificationId) => {
       requireApiWorkspace(portalUsesLive);
       await apiFetch(`/notifications/${encodeURIComponent(notificationId)}`, {
@@ -718,7 +899,7 @@ export function PortalStateProvider({ children }) {
     [portalUsesLive, refreshPortalState]
   );
 
-  const markMessageRead = useCallback(
+  const markMessageRead = useCallback<PortalActions['markMessageRead']>(
     async (messageId) => {
       requireApiWorkspace(portalUsesLive);
       await apiFetch(`/messages/${encodeURIComponent(messageId)}/read`, {
@@ -729,7 +910,7 @@ export function PortalStateProvider({ children }) {
     [portalUsesLive, refreshPortalState]
   );
 
-  const deleteMessage = useCallback(
+  const deleteMessage = useCallback<PortalActions['deleteMessage']>(
     async (messageId) => {
       requireApiWorkspace(portalUsesLive);
       await apiFetch(`/messages/${encodeURIComponent(messageId)}`, {
@@ -746,7 +927,7 @@ export function PortalStateProvider({ children }) {
   const supplierUsesApi = portalUsesLive && user?.role === 'supplier';
   const adminUsesApi = portalUsesLive && user?.role === 'admin';
 
-  const value = useMemo(
+  const value = useMemo<PortalStateContextValue>(
     () => ({
       state,
       apiMode,
@@ -851,13 +1032,17 @@ export function PortalStateProvider({ children }) {
   return <PortalStateContext.Provider value={value}>{children}</PortalStateContext.Provider>;
 }
 
-export function usePortalData() {
+export function usePortalData(): PortalStateContextValue {
   const ctx = useContext(PortalStateContext);
   if (!ctx) throw new Error('usePortalData must be used within PortalStateProvider');
   return ctx;
 }
 
-export function notificationsForRole(state, role, userId) {
+export function notificationsForRole(
+  state: { notifications?: PortalNotification[] } | null | undefined,
+  role: string,
+  userId: string | null | undefined
+): PortalNotification[] {
   const uid = userId != null ? String(userId).trim() : '';
   return (state?.notifications || []).filter((n) => {
     const nid = n.userId != null ? String(n.userId).trim() : '';
@@ -866,7 +1051,11 @@ export function notificationsForRole(state, role, userId) {
   });
 }
 
-export function messagesForRole(state, role, userId) {
+export function messagesForRole(
+  state: { messages?: PortalMessage[] } | null | undefined,
+  role: string,
+  userId: string | null | undefined
+): PortalMessage[] {
   const uid = userId != null ? String(userId).trim() : '';
   return (state?.messages || []).filter((m) => {
     const mid = m.userId != null ? String(m.userId).trim() : '';

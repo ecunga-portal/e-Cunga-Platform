@@ -1,11 +1,63 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { apiFetch, getToken, readStoredUser, setSession } from '../api/client.ts';
 import { isValidRole } from '../constants/rbac.ts';
+import type { SessionUser } from '../types/user.ts';
 
-const AuthContext = createContext(null);
+interface AuthResponse {
+  token?: string;
+  user?: SessionUser;
+}
 
-export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => readStoredUser());
+export interface PendingRegistration {
+  pendingApproval: true;
+  message?: string;
+  companyName?: string;
+  email?: string;
+  role?: string;
+}
+
+type RegisterResponse = AuthResponse & Partial<Omit<PendingRegistration, 'pendingApproval'>> & {
+  pendingApproval?: boolean;
+};
+
+/** Fields sent to `POST /auth/register`; a `File` logo switches the request to multipart. */
+export type RegisterPayload = Record<string, string | File | null | undefined>;
+
+export interface ProfilePatch {
+  fullName?: string;
+  logoUrl?: string;
+  [key: string]: unknown;
+}
+
+interface PasswordChange {
+  currentPassword: string;
+  newPassword: string;
+}
+
+export interface PasswordOtpResponse {
+  message?: string;
+  sent?: boolean;
+}
+
+export interface AuthContextValue {
+  user: SessionUser | null;
+  bootstrapping: boolean;
+  login: (credentials: { email: string; password: string }) => Promise<SessionUser>;
+  register: (payload: RegisterPayload) => Promise<SessionUser | PendingRegistration>;
+  logout: () => void;
+  updateProfile: (patch: ProfilePatch) => Promise<SessionUser>;
+  changePassword: (change: PasswordChange & { otp: string }) => Promise<void>;
+  requestPasswordOtp: (change: PasswordChange) => Promise<PasswordOtpResponse | null>;
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+function normalizeUser(user: SessionUser): SessionUser {
+  return { ...user, canApproveRegistrations: Boolean(user.canApproveRegistrations) };
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<SessionUser | null>(() => readStoredUser());
   const [bootstrapping, setBootstrapping] = useState(() => Boolean(getToken()));
 
   useEffect(() => {
@@ -23,10 +75,10 @@ export function AuthProvider({ children }) {
     (async () => {
       setBootstrapping(true);
       try {
-        const data = await apiFetch('/auth/me');
+        const data = await apiFetch<AuthResponse | null>('/auth/me');
         if (cancelled) return;
         if (data?.user && isValidRole(data.user.role)) {
-          const next = { ...data.user, canApproveRegistrations: Boolean(data.user.canApproveRegistrations) };
+          const next = normalizeUser(data.user);
           setUser(next);
           setSession(token, next);
         } else {
@@ -47,37 +99,38 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
-  const login = useCallback(async ({ email, password }) => {
-    const data = await apiFetch('/auth/login', {
+  const login = useCallback<AuthContextValue['login']>(async ({ email, password }) => {
+    const data = await apiFetch<AuthResponse | null>('/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     });
     if (!data?.token || !data?.user) throw new Error('Invalid login response');
-    const next = { ...data.user, canApproveRegistrations: Boolean(data.user.canApproveRegistrations) };
+    const next = normalizeUser(data.user);
     setSession(data.token, next);
     setUser(next);
     return next;
   }, []);
 
-  const register = useCallback(async (payload) => {
+  const register = useCallback<AuthContextValue['register']>(async (payload) => {
     const isFile = payload.logo instanceof File;
-    let body;
-    let headers = {};
+    let body: FormData | string;
+    const headers: Record<string, string> = {};
 
     if (isFile) {
-      body = new FormData();
-      Object.keys(payload).forEach((key) => {
-        if (payload[key] !== undefined && payload[key] !== null) {
-          body.append(key, payload[key]);
+      const form = new FormData();
+      Object.entries(payload).forEach(([key, value]) => {
+        if (value !== undefined && value !== null) {
+          form.append(key, value);
         }
       });
+      body = form;
       // Do NOT set Content-Type header; browser handles boundary
     } else {
       body = JSON.stringify(payload);
       headers['Content-Type'] = 'application/json';
     }
 
-    const data = await apiFetch('/auth/register', {
+    const data = await apiFetch<RegisterResponse | null>('/auth/register', {
       method: 'POST',
       headers,
       body,
@@ -93,7 +146,7 @@ export function AuthProvider({ children }) {
       };
     }
     if (!data?.token || !data?.user) throw new Error('Invalid register response');
-    const next = { ...data.user, canApproveRegistrations: Boolean(data.user.canApproveRegistrations) };
+    const next = normalizeUser(data.user);
     setSession(data.token, next);
     setUser(next);
     return next;
@@ -104,31 +157,31 @@ export function AuthProvider({ children }) {
     setUser(null);
   }, []);
 
-  const updateProfile = useCallback(async (patch) => {
-    const data = await apiFetch('/auth/me', { method: 'PATCH', body: JSON.stringify(patch) });
+  const updateProfile = useCallback<AuthContextValue['updateProfile']>(async (patch) => {
+    const data = await apiFetch<AuthResponse | null>('/auth/me', { method: 'PATCH', body: JSON.stringify(patch) });
     if (!data?.user || !isValidRole(data.user.role)) throw new Error('Invalid profile response');
-    const next = { ...data.user, canApproveRegistrations: Boolean(data.user.canApproveRegistrations) };
+    const next = normalizeUser(data.user);
     const token = getToken();
     if (token) setSession(token, next);
     setUser(next);
     return next;
   }, []);
 
-  const changePassword = useCallback(async ({ currentPassword, newPassword, otp }) => {
+  const changePassword = useCallback<AuthContextValue['changePassword']>(async ({ currentPassword, newPassword, otp }) => {
     await apiFetch('/auth/me/password', {
       method: 'PATCH',
       body: JSON.stringify({ currentPassword, newPassword, otp }),
     });
   }, []);
 
-  const requestPasswordOtp = useCallback(async ({ currentPassword, newPassword }) => {
-    return await apiFetch('/auth/me/password-otp', {
+  const requestPasswordOtp = useCallback<AuthContextValue['requestPasswordOtp']>(async ({ currentPassword, newPassword }) => {
+    return await apiFetch<PasswordOtpResponse | null>('/auth/me/password-otp', {
       method: 'POST',
       body: JSON.stringify({ currentPassword, newPassword }),
     });
   }, []);
 
-  const value = useMemo(
+  const value = useMemo<AuthContextValue>(
     () => ({ user, bootstrapping, login, register, logout, updateProfile, changePassword, requestPasswordOtp }),
     [user, bootstrapping, login, register, logout, updateProfile, changePassword, requestPasswordOtp]
   );
@@ -136,7 +189,7 @@ export function AuthProvider({ children }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-export function useAuth() {
+export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error('useAuth must be used within AuthProvider');
   return ctx;

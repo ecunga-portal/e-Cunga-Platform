@@ -1,13 +1,20 @@
 import { useEffect } from 'react';
+import type { Translate } from './I18nContext.tsx';
 import styles from './KinyMaintenanceModal.module.css';
+
+interface KinyMaintenanceModalProps {
+  open: boolean;
+  onClose: () => void;
+  t: Translate;
+}
 
 /**
  * Shown when the user chooses Kinyarwanda while that locale is still being completed.
  */
-export function KinyMaintenanceModal({ open, onClose, t }) {
+export function KinyMaintenanceModal({ open, onClose, t }: KinyMaintenanceModalProps) {
   useEffect(() => {
     if (!open) return;
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     document.addEventListener('keydown', onKey);

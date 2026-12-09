@@ -1,24 +1,57 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { KinyMaintenanceModal } from './KinyMaintenanceModal.tsx';
 import { TRANSLATIONS } from './translations.ts';
 
 const STORAGE_KEY = 'ecunga-language';
 
-const I18nContext = createContext(null);
+export type Language = keyof typeof TRANSLATIONS;
 
-function getNested(obj, path) {
+export type TranslateVars = Record<string, string | number | null | undefined>;
+
+/** Dotted paths whose translation is a list of strings (e.g. pricing bullet points). */
+type ListKeys<T, Prefix extends string = ''> = {
+  [K in keyof T & string]: T[K] extends readonly string[]
+    ? `${Prefix}${K}`
+    : T[K] extends object
+      ? ListKeys<T[K], `${Prefix}${K}.`>
+      : never;
+}[keyof T & string];
+
+export type TranslationListKey = ListKeys<typeof TRANSLATIONS.eng>;
+
+/** Looks up a dotted key, falling back to English and then to the key itself. */
+export interface Translate {
+  (key: TranslationListKey): string[];
+  (key: string, vars?: TranslateVars): string;
+}
+
+export interface I18nContextValue {
+  language: Language;
+  setLanguage: (next: string) => void;
+  t: Translate;
+}
+
+const I18nContext = createContext<I18nContextValue | null>(null);
+
+function getNested(obj: unknown, path: string): unknown {
   if (!obj || !path) return undefined;
-  return path.split('.').reduce((acc, key) => (acc && acc[key] !== undefined ? acc[key] : undefined), obj);
+  return path.split('.').reduce<unknown>(
+    (acc, key) =>
+      acc && typeof acc === 'object' && (acc as Record<string, unknown>)[key] !== undefined
+        ? (acc as Record<string, unknown>)[key]
+        : undefined,
+    obj
+  );
 }
 
-function interpolate(template, vars) {
+function interpolate(template: unknown, vars?: TranslateVars): unknown {
   if (!vars || typeof template !== 'string') return template;
-  return template.replace(/\{(\w+)\}/g, (_, name) => (vars[name] !== undefined && vars[name] !== null ? String(vars[name]) : ''));
+  return template.replace(/\{(\w+)\}/g, (_, name: string) => (vars[name] !== undefined && vars[name] !== null ? String(vars[name]) : ''));
 }
 
-export function I18nProvider({ children }) {
+export function I18nProvider({ children }: { children: ReactNode }) {
   const [kinyMaintenanceOpen, setKinyMaintenanceOpen] = useState(false);
-  const [language, setLanguageInternal] = useState(() => {
+  const [language, setLanguageInternal] = useState<Language>(() => {
     if (typeof window === 'undefined') return 'eng';
     const stored = window.localStorage.getItem(STORAGE_KEY);
     // Kinyarwanda copy is not complete — default to English (migrate saved `kiny`).
@@ -38,7 +71,7 @@ export function I18nProvider({ children }) {
     }
   }, []);
 
-  const setLanguage = useCallback((next) => {
+  const setLanguage = useCallback((next: string) => {
     if (next === 'kiny') {
       setKinyMaintenanceOpen(true);
       return;
@@ -51,7 +84,8 @@ export function I18nProvider({ children }) {
   const dismissKinyMaintenance = useCallback(() => setKinyMaintenanceOpen(false), []);
 
   const t = useCallback(
-    (key, vars) => {
+    // Translation files are plain data, so the overloads are asserted rather than inferred.
+    ((key: string, vars?: TranslateVars) => {
       const bundle = TRANSLATIONS[language] || TRANSLATIONS.eng;
       let str = getNested(bundle, key);
       if (str === undefined || str === null) {
@@ -59,11 +93,11 @@ export function I18nProvider({ children }) {
       }
       if (str === undefined || str === null) return key;
       return interpolate(str, vars);
-    },
+    }) as Translate,
     [language]
   );
 
-  const value = useMemo(() => ({ language, setLanguage, t }), [language, setLanguage, t]);
+  const value = useMemo<I18nContextValue>(() => ({ language, setLanguage, t }), [language, setLanguage, t]);
   return (
     <I18nContext.Provider value={value}>
       {children}
@@ -72,7 +106,7 @@ export function I18nProvider({ children }) {
   );
 }
 
-export function useI18n() {
+export function useI18n(): I18nContextValue {
   const ctx = useContext(I18nContext);
   if (!ctx) {
     throw new Error('useI18n must be used within I18nProvider');

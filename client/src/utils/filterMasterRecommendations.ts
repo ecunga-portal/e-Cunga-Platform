@@ -1,12 +1,13 @@
-/**
- * Client-side filter for master-catalog recommendation rows (sector grids).
- * @param {unknown[]} masterStock
- * @param {string} query
- * @returns {unknown[]}
- */
-export function filterMasterRecommendations(masterStock, query) {
+/** Loose catalog row: fields are read defensively, so any value is accepted. */
+type RecommendationRow = Partial<Record<'name' | 'category' | 'description' | '_id' | 'id' | 'sector' | 'unit', unknown>>;
+
+/** Client-side filter for master-catalog recommendation rows (sector grids). */
+export function filterMasterRecommendations<T extends RecommendationRow | null | undefined>(
+  masterStock: readonly T[] | null | undefined,
+  query: unknown,
+): readonly T[] {
   const q = String(query ?? '').trim().toLowerCase();
-  const list = Array.isArray(masterStock) ? masterStock : [];
+  const list: readonly T[] = Array.isArray(masterStock) ? masterStock : [];
   if (!q) return list;
   return list.filter((m) => {
     if (!m || typeof m !== 'object') return false;

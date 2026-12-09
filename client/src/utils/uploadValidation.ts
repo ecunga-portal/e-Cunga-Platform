@@ -1,12 +1,10 @@
 /** Client-side PDF upload limits (aligned with server MEDIA_UPLOAD_MAX_BYTES default). */
 export const PDF_UPLOAD_MAX_BYTES = 10 * 1024 * 1024;
 
-/**
- * @param {File | null | undefined} file
- * @param {(message: string, tone?: string) => void} showFlash
- * @returns {boolean}
- */
-export function validatePdfUpload(file, showFlash) {
+export function validatePdfUpload(
+  file: File | null | undefined,
+  showFlash: (message: string, tone?: string) => void,
+): boolean {
   if (!file) return false;
   if (file.type !== 'application/pdf') {
     showFlash('Please upload a PDF file only.', 'error');

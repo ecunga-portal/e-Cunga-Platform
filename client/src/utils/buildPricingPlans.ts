@@ -1,9 +1,24 @@
+import type { Translate } from '../i18n/I18nContext.tsx';
+
+export interface PricingPlan {
+  name: string;
+  amount: string;
+  suffix: string;
+  isCustom: boolean;
+  points: string[];
+  cta: string;
+  link: string;
+  highlight: boolean;
+}
+
 /**
  * Same plan rows as /pricing (Essential, Professional, Enterprise) for reuse on the home page.
- * @param {(key: string) => string} t - i18n `t`
- * @param {'monthly' | 'annual'} billing
+ * @param t - i18n `t`
  */
-export function buildPricingPlans(t, billing) {
+export function buildPricingPlans(
+  t: Translate,
+  billing: 'monthly' | 'annual',
+): PricingPlan[] {
   const essentialPts = t('pricing.essentialPts') || [];
   const proPts = t('pricing.professionalPts') || [];
   const entPts = t('pricing.customPts') || [];

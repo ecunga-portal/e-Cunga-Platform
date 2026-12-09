@@ -2,7 +2,15 @@
  * Ecosystem pillars aligned with HomePage sector cards (`home.card*Title` / `home.sector*`).
  * Stored as stable slugs in masterStock.category when admins publish catalog items.
  */
-export const ECOSYSTEM_CATALOG_CATEGORY_IDS = ['healthcare', 'hospitality', 'retail', 'public'];
+export const ECOSYSTEM_CATALOG_CATEGORY_IDS = ['healthcare', 'hospitality', 'retail', 'public'] as const;
+
+export type EcosystemCategoryId = (typeof ECOSYSTEM_CATALOG_CATEGORY_IDS)[number];
+
+/** Loose master-stock / catalog row: legacy data may carry any value in these fields. */
+interface CategorisedRow {
+  category?: unknown;
+  sector?: unknown;
+}
 
 /**
  * Healthcare workspace stock categories (display + stored value for healthcare companies).
@@ -18,7 +26,7 @@ export const HEALTHCARE_STOCK_CATEGORIES = [
   'Others',
 ];
 
-const HEALTHCARE_SKU_PREFIX = {
+const HEALTHCARE_SKU_PREFIX: Partial<Record<string, string>> = {
   Laboratory: 'LAB',
   'Medical Consumables': 'MCO',
   Medications: 'MED',
@@ -29,23 +37,24 @@ const HEALTHCARE_SKU_PREFIX = {
 };
 
 /** True when the org should use {@link HEALTHCARE_STOCK_CATEGORIES} instead of ecosystem pillars. */
-export function isHealthcareCompany(company) {
+export function isHealthcareCompany(company: { type?: string | null } | null | undefined): boolean {
   const t = String(company?.type ?? 'Healthcare').trim().toLowerCase();
   if (['hospitality', 'retail', 'public', 'institutions'].includes(t)) return false;
   if (t.startsWith('hospitality') || t.startsWith('retail') || t === 'institutions') return false;
   return true;
 }
 
-export function healthcareSkuPrefix(category) {
+export function healthcareSkuPrefix(category: unknown): string {
   const c = String(category || '').trim();
-  if (HEALTHCARE_SKU_PREFIX[c]) return HEALTHCARE_SKU_PREFIX[c];
+  const prefix = HEALTHCARE_SKU_PREFIX[c];
+  if (prefix) return prefix;
   return 'GEN';
 }
 
 /**
  * Map legacy / mixed-case rows to a canonical healthcare bucket (for filters and new defaults).
  */
-export function normalizeToHealthcareCategory(stored) {
+export function normalizeToHealthcareCategory(stored: unknown): string {
   const s0 = String(stored ?? '').trim();
   const hit = HEALTHCARE_STOCK_CATEGORIES.find(c => c.toLowerCase() === s0.toLowerCase());
   if (hit) return hit;
@@ -72,12 +81,12 @@ export function normalizeToHealthcareCategory(stored) {
   return s0 || 'Others';
 }
 
-export function mapMasterStockToHealthcareCategory(m) {
+export function mapMasterStockToHealthcareCategory(m: CategorisedRow | null | undefined): string {
   if (!m) return HEALTHCARE_STOCK_CATEGORIES[0];
   return normalizeToHealthcareCategory(m.category);
 }
 
-export const ECOSYSTEM_CATEGORY_LABEL_KEYS = {
+export const ECOSYSTEM_CATEGORY_LABEL_KEYS: Record<EcosystemCategoryId, string> = {
   healthcare: 'home.cardHealthTitle',
   hospitality: 'home.cardHotelTitle',
   retail: 'home.cardRetailTitle',
@@ -85,26 +94,26 @@ export const ECOSYSTEM_CATEGORY_LABEL_KEYS = {
 };
 
 /** Master-stock `sector` field & API filter strings (English, matches marketing filters). */
-export const ECOSYSTEM_CATEGORY_SECTOR = {
+export const ECOSYSTEM_CATEGORY_SECTOR: Record<EcosystemCategoryId, string> = {
   healthcare: 'Healthcare',
   hospitality: 'Hospitality',
   retail: 'Retail',
   public: 'Institutions',
 };
 
-export function sectorForEcosystemCategoryId(id) {
-  if (!id || typeof id !== 'string') return 'General';
+export function sectorForEcosystemCategoryId(id: unknown): string {
+  if (!isEcosystemCategoryId(id)) return 'General';
   return ECOSYSTEM_CATEGORY_SECTOR[id] || 'General';
 }
 
-export function isEcosystemCategoryId(value) {
-  return ECOSYSTEM_CATALOG_CATEGORY_IDS.includes(value);
+export function isEcosystemCategoryId(value: unknown): value is EcosystemCategoryId {
+  return ECOSYSTEM_CATALOG_CATEGORY_IDS.some((id) => id === value);
 }
 
 /**
  * Master catalog rows may still carry legacy `category` strings; map to a pillar using `sector` when needed.
  */
-export function ecosystemSlugForMasterStockRow(m) {
+export function ecosystemSlugForMasterStockRow(m: CategorisedRow | null | undefined): EcosystemCategoryId {
   if (!m) return ECOSYSTEM_CATALOG_CATEGORY_IDS[0];
   if (isEcosystemCategoryId(m.category)) return m.category;
   const sec = String(m.sector || '').toLowerCase();
