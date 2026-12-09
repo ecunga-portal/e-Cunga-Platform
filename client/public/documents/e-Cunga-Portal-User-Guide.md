@@ -1943,8 +1943,7 @@ all use the active locale tag.
 
 Translations are maintained in:
 ```
-client/src/i18n/translations_temp.js   ← current working file
-client/src/i18n/translations.jsx       ← published file
+client/src/i18n/translations.jsx
 ```
 
 The file exports two objects (`eng` and `kiny`) with matching key structures.

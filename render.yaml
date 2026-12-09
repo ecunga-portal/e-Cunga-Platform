@@ -10,7 +10,8 @@ services:
     region: frankfurt
     plan: free
     rootDir: server
-    buildCommand: npm install
+    # --include=dev: TypeScript is a devDependency and is needed to compile src/ into dist/.
+    buildCommand: npm install --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:
