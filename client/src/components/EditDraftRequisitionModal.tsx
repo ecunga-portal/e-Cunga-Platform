@@ -1,6 +1,24 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, type FormEvent } from 'react';
+import type { PortalActions } from '../context/PortalStateContext.tsx';
+import type { Requisition, RequisitionLine } from '../types/portal.ts';
 import ui from '../pages/app/DashboardUi.module.css';
 import { CloseIcon } from './Icons.tsx';
+
+/** Requisitions may carry a legacy Mongo `_id` on the record and its lines. */
+type EditableRequisition = Omit<Requisition, 'lines'> & { _id?: string; lines: (RequisitionLine & { _id?: string })[] };
+
+interface DraftLine extends RequisitionLine {
+  id: string;
+}
+
+interface EditDraftRequisitionModalProps {
+  isOpen: boolean;
+  requisition: EditableRequisition | null;
+  onClose: () => void;
+  onSave: PortalActions['updateAutoDraftLines'];
+  onSubmit: PortalActions['submitAutoDraft'];
+  onCancel: PortalActions['cancelAutoDraft'];
+}
 
 export function EditDraftRequisitionModal({
   isOpen,
@@ -9,9 +27,9 @@ export function EditDraftRequisitionModal({
   onSave,
   onSubmit,
   onCancel,
-}) {
-  const [lines, setLines] = useState([]);
-  const [priority, setPriority] = useState('low');
+}: EditDraftRequisitionModalProps) {
+  const [lines, setLines] = useState<DraftLine[]>([]);
+  const [priority, setPriority] = useState<string>('low');
   const [clerkJustification, setClerkJustification] = useState('');
   const [requestingDepartment, setRequestingDepartment] = useState('');
   const [error, setError] = useState('');
@@ -20,7 +38,7 @@ export function EditDraftRequisitionModal({
   useEffect(() => {
     if (isOpen && requisition) {
       setLines(
-        (requisition.lines || []).map((l, idx) => ({
+        (requisition.lines || []).map((l, idx): DraftLine => ({
           id: l._id || String(idx),
           description: l.description || '',
           quantity: l.quantity || 1,
@@ -38,7 +56,9 @@ export function EditDraftRequisitionModal({
 
   if (!isOpen || !requisition) return null;
 
-  const handleUpdateLine = (id, field, value) => {
+  const requisitionId = requisition.id || requisition._id || '';
+
+  const handleUpdateLine = <K extends keyof DraftLine>(id: string, field: K, value: DraftLine[K]) => {
     setLines((prev) =>
       prev.map((line) => (line.id === id ? { ...line, [field]: value } : line))
     );
@@ -58,7 +78,7 @@ export function EditDraftRequisitionModal({
     ]);
   };
 
-  const handleRemoveLine = (id) => {
+  const handleRemoveLine = (id: string) => {
     setLines((prev) => prev.filter((line) => line.id !== id));
   };
 
@@ -77,7 +97,7 @@ export function EditDraftRequisitionModal({
     return null;
   };
 
-  const handleSave = async (e) => {
+  const handleSave = async (e?: FormEvent) => {
     if (e) e.preventDefault();
     const validationError = validate();
     if (validationError) {
@@ -99,10 +119,10 @@ export function EditDraftRequisitionModal({
         clerkJustification,
         requestingDepartment,
       };
-      await onSave(requisition.id || requisition._id, payload);
+      await onSave(requisitionId, payload);
       onClose();
     } catch (err) {
-      setError(err.message || 'Failed to save draft changes.');
+      setError((err instanceof Error && err.message) || 'Failed to save draft changes.');
     } finally {
       setBusy(false);
     }
@@ -133,12 +153,12 @@ export function EditDraftRequisitionModal({
         clerkJustification,
         requestingDepartment,
       };
-      await onSave(requisition.id || requisition._id, payload);
+      await onSave(requisitionId, payload);
       // Then submit
-      await onSubmit(requisition.id || requisition._id);
+      await onSubmit(requisitionId);
       onClose();
     } catch (err) {
-      setError(err.message || 'Failed to submit requisition.');
+      setError((err instanceof Error && err.message) || 'Failed to submit requisition.');
     } finally {
       setBusy(false);
     }
@@ -151,10 +171,10 @@ export function EditDraftRequisitionModal({
     setBusy(true);
     setError('');
     try {
-      await onCancel(requisition.id || requisition._id);
+      await onCancel(requisitionId);
       onClose();
     } catch (err) {
-      setError(err.message || 'Failed to cancel draft requisition.');
+      setError((err instanceof Error && err.message) || 'Failed to cancel draft requisition.');
     } finally {
       setBusy(false);
     }
@@ -259,7 +279,7 @@ export function EditDraftRequisitionModal({
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              {lines.map((line, idx) => (
+              {lines.map((line) => (
                 <div
                   key={line.id}
                   style={{

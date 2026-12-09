@@ -1,5 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, type ReactNode } from 'react';
 import ui from '../pages/app/DashboardUi.module.css';
+
+export interface ConfirmModalProps {
+  isOpen: boolean;
+  title: ReactNode;
+  message: ReactNode;
+  confirmText?: ReactNode;
+  cancelText?: ReactNode;
+  onConfirm: () => unknown;
+  onClose: () => void;
+  /** Accepted for API compatibility; the modal currently renders one style. */
+  variant?: string;
+  isBusy?: boolean;
+}
 
 /**
  * A professional confirmation modal to replace window.confirm.
@@ -12,10 +25,9 @@ export function ConfirmModal({
   cancelText = 'Cancel', 
   onConfirm, 
   onClose, 
-  variant = 'danger',
   isBusy = false
-}) {
-  const [saveResult, setSaveResult] = useState(null);
+}: ConfirmModalProps) {
+  const [saveResult, setSaveResult] = useState<'ok' | 'err' | null>(null);
   const [internalBusy, setInternalBusy] = useState(false);
 
   useEffect(() => {

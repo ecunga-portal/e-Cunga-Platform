@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type FormEvent, type SVGProps } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { apiFetch } from '../api/client.ts';
 import HashSectionLink from '../components/HashSectionLink.tsx';
@@ -15,8 +15,10 @@ import styles from './MainLayout.module.css';
 
 const year = new Date().getFullYear();
 
-function FooterIcon({ kind }) {
-  const common = { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': true };
+type IconSvgProps = SVGProps<SVGSVGElement>;
+
+function FooterIcon({ kind }: { kind: string }) {
+  const common: IconSvgProps = { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': true };
   if (kind === 'mail') {
     return (
       <svg {...common}>
@@ -86,7 +88,7 @@ function FooterIcon({ kind }) {
   return null;
 }
 
-function navClass({ isActive }) {
+function navClass({ isActive }: { isActive: boolean }) {
   return isActive ? `${styles.navLink} ${styles.navLinkActive}` : styles.navLink;
 }
 
@@ -109,8 +111,8 @@ function CloseIcon() {
   );
 }
 
-function NavIcon({ kind }) {
-  const common = { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': true, stroke: 'currentColor', strokeWidth: '2', strokeLinecap: 'round', strokeLinejoin: 'round' };
+function NavIcon({ kind }: { kind: string }) {
+  const common: IconSvgProps = { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': true, stroke: 'currentColor', strokeWidth: '2', strokeLinecap: 'round', strokeLinejoin: 'round' };
   if (kind === 'home') {
     return (
       <svg {...common}>
@@ -162,14 +164,14 @@ function NavIcon({ kind }) {
 }
 
 export default function MainLayout() {
-  const { language, setLanguage, t, locale } = useI18n();
+  const { language, setLanguage, t } = useI18n();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [newsletterEmail, setNewsletterEmail] = useState('');
-  const [newsletterStatus, setNewsletterStatus] = useState('idle'); // idle, sending, success, error
+  const [newsletterStatus, setNewsletterStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
   const [newsletterMessage, setNewsletterMessage] = useState('');
 
-  const handleNewsletterSubmit = async (e) => {
+  const handleNewsletterSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!newsletterEmail.trim()) return;
 
@@ -177,7 +179,7 @@ export default function MainLayout() {
     setNewsletterMessage('');
 
     try {
-      const response = await apiFetch('/newsletter/subscribe', {
+      const response = await apiFetch<{ message?: string }>('/newsletter/subscribe', {
         method: 'POST',
         body: JSON.stringify({ email: newsletterEmail.trim() }),
       });
@@ -193,7 +195,7 @@ export default function MainLayout() {
       }, 5000);
     } catch (err) {
       setNewsletterStatus('error');
-      setNewsletterMessage(err?.message || 'Could not subscribe. Please try again.');
+      setNewsletterMessage((err instanceof Error && err.message) || 'Could not subscribe. Please try again.');
       
       // Reset error after 5 seconds
       setTimeout(() => {
@@ -205,14 +207,14 @@ export default function MainLayout() {
 
   useEffect(() => {
     const desc = t('shell.seo.richDescription');
-    const updateMeta = (name, content) => {
+    const updateMeta = (name: string, content: string) => {
       let el = document.querySelector(`meta[name="${name}"]`) || document.querySelector(`meta[property="${name}"]`);
       if (el) el.setAttribute('content', content);
     };
     updateMeta('description', desc);
     updateMeta('og:description', desc);
     updateMeta('twitter:description', desc);
-  }, [t, locale]);
+  }, [t]);
 
   return (
     <div className={styles.page}>

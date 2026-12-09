@@ -1,5 +1,11 @@
 /** Eye / eye-off for password visibility toggles (auth forms). */
-export default function PasswordEyeIcon({ open, size = 18, className = '' }) {
+export interface PasswordEyeIconProps {
+  open: boolean;
+  size?: number;
+  className?: string;
+}
+
+export default function PasswordEyeIcon({ open, size = 18, className = '' }: PasswordEyeIconProps) {
   const dim = { width: size, height: size };
   if (open) {
     return (

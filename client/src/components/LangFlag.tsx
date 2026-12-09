@@ -1,6 +1,11 @@
+import type { Language } from '../i18n/I18nContext.tsx';
 import styles from './LangFlag.module.css';
 
-function FlagUk({ className }) {
+interface FlagProps {
+  className?: string;
+}
+
+function FlagUk({ className }: FlagProps) {
   return (
     <svg
       className={className}
@@ -17,7 +22,7 @@ function FlagUk({ className }) {
   );
 }
 
-function FlagRw({ className }) {
+function FlagRw({ className }: FlagProps) {
   return (
     <svg
       className={className}
@@ -34,7 +39,12 @@ function FlagRw({ className }) {
 }
 
 /** SVG flags for language toggles (UK ≈ English, Rwanda ≈ Kinyarwanda). */
-export default function LangFlag({ lang, className = '' }) {
+export interface LangFlagProps {
+  lang: Language;
+  className?: string;
+}
+
+export default function LangFlag({ lang, className = '' }: LangFlagProps) {
   const Flag = lang === 'eng' ? FlagUk : FlagRw;
   return (
     <span className={[styles.wrap, className].filter(Boolean).join(' ')} aria-hidden>

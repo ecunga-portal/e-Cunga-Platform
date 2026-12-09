@@ -1,14 +1,15 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.tsx';
 import { GlobalFlashBanner } from '../context/FlashContext.tsx';
 import { useI18n } from '../i18n/I18nContext.tsx';
-import { allowedSegmentForRole, NAV_BY_ROLE } from '../constants/rbac.ts';
+import { allowedSegmentForRole, isValidRole, NAV_BY_ROLE, type NavItem } from '../constants/rbac.ts';
 import { messagesForRole, notificationsForRole, usePortalData } from '../context/PortalStateContext.tsx';
 import '../theme.css';
 import styles from './AppShell.module.css';
 import LangFlag from '../components/LangFlag.tsx';
-import { EcungaSidebarIcon, EcungaWordmarkAdaptive } from '../components/EcungaLogo.tsx';
+import { EcungaWordmarkAdaptive } from '../components/EcungaLogo.tsx';
+import { InventoryFilterSelect } from '../components/InventoryFilterSelect.tsx';
 import HelpWidget from '../components/HelpWidget.tsx';
 import { getWorkspaceRail } from './workspaceRail.ts';
 import { syncDocumentTheme } from '../utils/documentTheme.ts';
@@ -19,12 +20,27 @@ import {
   ClerkBillItemModal,
 } from '../pages/app/clerkPages.jsx';
 import { getToken, resolveApiUrl } from '../api/client.ts';
+import type { MasterStockItem, StockItem } from '../types/portal.ts';
+
+declare global {
+  interface WindowEventMap {
+    /** Pages open the shell's add/edit stock modal, optionally for an existing item or a master-catalog row. */
+    'ecunga-open-add-item-modal': CustomEvent<{ item?: StockItem | null; prefillMaster?: MasterStockItem | null } | null>;
+  }
+}
+
+type LogoOwner = { logoUrl?: string | null } | null | undefined;
+
+interface ChatEntry {
+  role: 'user' | 'ai';
+  text: string;
+}
 
 /**
  * Nav links that use emphasis styling (`.navItemApprovals`, `.navItemBill`) are shown
  * after all standard links so the highlighted card sits at the bottom of the list.
  */
-function useWorkspaceAvatarChain(company, user) {
+function useWorkspaceAvatarChain(company: LogoOwner, user: LogoOwner) {
   const chain = useMemo(() => workspaceAvatarUrlChain(company, user), [company?.logoUrl, user?.logoUrl]);
   const [idx, setIdx] = useState(0);
   useEffect(() => {
@@ -41,15 +57,20 @@ function useWorkspaceAvatarChain(company, user) {
  * Full-screen slide-in Cunga AI chat panel.
  * Sends messages to POST /api/insights/chat with the live workspace snapshot as context.
  */
-function CungaAiChat({ role, open, onClose }) {
-  const { user } = useAuth();
+interface CungaAiChatProps {
+  role: string;
+  open: boolean;
+  onClose: () => void;
+}
+
+function CungaAiChat({ role, open, onClose }: CungaAiChatProps) {
   const { language } = useI18n();
-  const [messages, setMessages] = useState([]); // { role: 'user'|'ai', text: string }
+  const [messages, setMessages] = useState<ChatEntry[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const bottomRef = useRef(null);
-  const inputRef = useRef(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   // Scroll to bottom whenever messages change
   useEffect(() => {
@@ -67,12 +88,12 @@ function CungaAiChat({ role, open, onClose }) {
     }
   }, [open]);
 
-  async function sendMessage(text) {
+  async function sendMessage(text?: string) {
     const userText = String(text || input).trim();
     if (!userText) return;
     setInput('');
     setError('');
-    const userMsg = { role: 'user', text: userText };
+    const userMsg: ChatEntry = { role: 'user', text: userText };
     setMessages((prev) => [...prev, userMsg]);
     setLoading(true);
 
@@ -86,22 +107,22 @@ function CungaAiChat({ role, open, onClose }) {
         headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: JSON.stringify({ message: userText, history, scope: role, language }),
       });
-      const data = await res.json();
+      const data = (await res.json()) as { error?: string; reply: string };
       if (!res.ok) throw new Error(data?.error || 'Unable to get a response.');
       setMessages((prev) => [...prev, { role: 'ai', text: data.reply }]);
     } catch (e) {
-      setError(e.message || 'Something went wrong. Try again.');
+      setError((e instanceof Error && e.message) || 'Something went wrong. Try again.');
     } finally {
       setLoading(false);
     }
   }
 
-  function handleSubmit(e) {
+  function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!loading && input.trim()) sendMessage(input);
   }
 
-  const suggestions = {
+  const suggestions: Record<string, string[]> = {
     clerk: ['Show low-stock items', 'What expires this week?', 'My consumption this month'],
     supervisor: ['Approval queue summary', 'Which requisitions are critical?', 'Team activity this week'],
     accountant: ['Overdue invoices', 'Outstanding balance total', 'What should I pay first?'],
@@ -262,9 +283,9 @@ function CungaAiChat({ role, open, onClose }) {
   );
 }
 
-function orderSidebarNavEmphasisLast(role, items) {
-  const emphasized = [];
-  const normal = [];
+function orderSidebarNavEmphasisLast(role: string, items: NavItem[]) {
+  const emphasized: NavItem[] = [];
+  const normal: NavItem[] = [];
   for (const item of items) {
     const isEmphasized =
       item.segment === 'approvals' || (role === 'clerk' && item.segment === 'usage');
@@ -274,7 +295,7 @@ function orderSidebarNavEmphasisLast(role, items) {
   return [...normal, ...emphasized];
 }
 
-function AppIcon({ kind }) {
+function AppIcon({ kind }: { kind: string }) {
   const common = { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': true };
   if (kind === 'dashboard') {
     return (
@@ -496,16 +517,6 @@ function ChevronDownIcon() {
   );
 }
 
-function HelpIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width={14} height={14} fill="none" aria-hidden>
-      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.8" />
-      <path d="M9.6 9.2a2.5 2.5 0 1 1 4.2 2c-.7.58-1.3 1-1.3 2.05" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-      <circle cx="12" cy="16.8" r="1" fill="currentColor" />
-    </svg>
-  );
-}
-
 function SunIcon() {
   return (
     <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -543,7 +554,7 @@ function CloseIcon() {
 }
 
 export default function AppShell() {
-  const { role, segment } = useParams();
+  const { role = '', segment = '' } = useParams();
   const location = useLocation();
   const { user, logout } = useAuth();
   const { language, setLanguage, t } = useI18n();
@@ -570,18 +581,17 @@ export default function AppShell() {
     }
     return raw === 'dark' ? 'dark' : 'light';
   });
-  const [resolvedTheme, setResolvedTheme] = useState('light');
-  const accountMenuRef = useRef(null);
-  const mobileMenuRef = useRef(null);
-  const contentMainRef = useRef(null);
-  const contentRailRef = useRef(null);
+  const accountMenuRef = useRef<HTMLDivElement>(null);
+  const mobileMenuRef = useRef<HTMLElement>(null);
+  const contentMainRef = useRef<HTMLDivElement>(null);
+  const contentRailRef = useRef<HTMLElement>(null);
   const [searchInput, setSearchInput] = useState('');
   const [debouncedShellSearch, setDebouncedShellSearch] = useState('');
-  const [railSlot, setRailSlot] = useState(null);
+  const [railSlot, setRailSlot] = useState<ReactNode>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [clerkAddModalOpen, setClerkAddModalOpen] = useState(false);
-  const [clerkAddModalItem, setClerkAddModalItem] = useState(null);
-  const [clerkAddModalPrefillMaster, setClerkAddModalPrefillMaster] = useState(null);
+  const [clerkAddModalItem, setClerkAddModalItem] = useState<StockItem | null>(null);
+  const [clerkAddModalPrefillMaster, setClerkAddModalPrefillMaster] = useState<MasterStockItem | null>(null);
   const [clerkBillModalOpen, setClerkBillModalOpen] = useState(false);
 
   useEffect(() => {
@@ -609,7 +619,7 @@ export default function AppShell() {
   }, [segment, role]);
 
   useEffect(() => {
-    function onOpenAddItem(e) {
+    function onOpenAddItem(e: WindowEventMap['ecunga-open-add-item-modal']) {
       setClerkAddModalItem(e.detail?.item || null);
       setClerkAddModalPrefillMaster(e.detail?.prefillMaster || null);
       setClerkAddModalOpen(true);
@@ -627,7 +637,7 @@ export default function AppShell() {
 
   const nav = (() => {
     if (!role) return [];
-    let base = [...(NAV_BY_ROLE[role] || [])];
+    let base = [...(isValidRole(role) ? NAV_BY_ROLE[role] : [])];
     if (role === 'admin' && user?.canApproveRegistrations) {
       const idx = base.findIndex((item) => item.segment === 'reports');
       const row = { segment: 'company-registrations', label: 'Company registrations' };
@@ -655,7 +665,7 @@ export default function AppShell() {
   })();
   /** Footer also has a "Settings" shortcut; hide it when Settings is already a main nav item (supplier, admin). */
   const settingsInMainNav = nav.some((item) => item.segment === 'settings');
-  const addItemTarget =
+  const addItemTarget: string =
     role === 'clerk'
       ? 'materials'
       : role === 'admin'
@@ -682,13 +692,13 @@ export default function AppShell() {
     .map((part) => part[0]?.toUpperCase() || '')
     .join('');
 
-  function translateNavItem(item) {
+  function translateNavItem(item: NavItem) {
     const key = `nav.${role}.${item.segment}`;
     const translated = t(key);
     return translated !== key ? translated : item.label;
   }
 
-  function labelForNavSegment(seg) {
+  function labelForNavSegment(seg: string) {
     const item = nav.find((n) => n.segment === seg);
     if (item) return translateNavItem(item);
     const key = `nav.${role}.${seg}`;
@@ -711,22 +721,12 @@ export default function AppShell() {
     [role, segment, language, portalState, user, notificationCount, messageCount, t]
   );
 
-  const insightTarget =
-    role === 'clerk'
-      ? 'alerts'
-      : role === 'supervisor'
-        ? 'reports'
-        : role === 'accountant'
-          ? 'reports'
-          : role === 'supplier'
-            ? 'products'
-            : 'reports';
   const openWorkflowCount =
     role === 'clerk'
       ? portalState.requisitions.filter((entry) => entry.clerkId === portalState.users.find((u) => u.email === user?.email)?.id && entry.status !== 'closed').length
       : notificationCount + messageCount;
 
-  function goTo(segmentName) {
+  function goTo(segmentName: string) {
     navigate(`/app/${role}/${segmentName}`);
     setAccountMenuOpen(false);
   }
@@ -764,16 +764,17 @@ export default function AppShell() {
   }
 
   useEffect(() => {
-    function handlePointer(event) {
-      if (!accountMenuRef.current?.contains(event.target)) {
+    function handlePointer(event: MouseEvent) {
+      const target = event.target instanceof Node ? event.target : null;
+      if (!accountMenuRef.current?.contains(target)) {
         setAccountMenuOpen(false);
       }
-      if (!mobileMenuRef.current?.contains(event.target)) {
+      if (!mobileMenuRef.current?.contains(target)) {
         setMobileMenuOpen(false);
       }
     }
 
-    function handleEscape(event) {
+    function handleEscape(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         setAccountMenuOpen(false);
         setMobileMenuOpen(false);
@@ -790,8 +791,7 @@ export default function AppShell() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
-    const resolved = syncDocumentTheme(themeMode);
-    setResolvedTheme(resolved);
+    syncDocumentTheme(themeMode);
     window.localStorage.setItem('ecunga-theme-mode', themeMode);
   }, [themeMode]);
 

@@ -1,14 +1,35 @@
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { resolveApiUrl } from '../api/client.ts';
-import { useI18n } from '../i18n/I18nContext.tsx';
+import { useI18n, type Translate } from '../i18n/I18nContext.tsx';
 import { buildPricingPlans } from '../utils/buildPricingPlans.ts';
 import { scrollToAnchorById } from '../utils/hashNavigation.ts';
 import '../theme.css';
 import pricingStyles from './MarketingPages.module.css';
 import styles from './HomePage.module.css';
 
-function mapPartnerFromApi(partner) {
+type BillingPeriod = Parameters<typeof buildPricingPlans>[1];
+
+/** A row of `GET /api/public/trusted-partners`. */
+interface TrustedPartnerApi {
+  name?: string;
+  websiteUrl?: string;
+  logoUrl?: string;
+}
+
+interface TrustedPartner {
+  name: string;
+  href: string;
+  logo: string;
+  external: boolean;
+}
+
+/** Inline style carrying the `--reveal-delay` custom property used by the scroll-reveal CSS. */
+function revealDelay(ms: number): CSSProperties & { '--reveal-delay': string } {
+  return { '--reveal-delay': `${ms}ms` };
+}
+
+function mapPartnerFromApi(partner: TrustedPartnerApi | null | undefined): TrustedPartner {
   const websiteUrl = String(partner?.websiteUrl || '').trim();
   return {
     name: partner?.name || '',
@@ -18,7 +39,7 @@ function mapPartnerFromApi(partner) {
   };
 }
 
-function FeatureIcon({ kind }) {
+function FeatureIcon({ kind }: { kind: string }) {
   const common = { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': true };
   if (kind === 'stock') {
     return (
@@ -52,7 +73,7 @@ function FeatureIcon({ kind }) {
 }
 
 
-function HeroSupplierCompare({ t }) {
+function HeroSupplierCompare({ t }: { t: Translate }) {
   return (
     <div className={`${styles.workspaceCard} ${styles.mockupContainer}`}>
       <div className={styles.mockupLaptop}>
@@ -73,10 +94,10 @@ export default function HomePage() {
   const { t } = useI18n();
   const { hash, pathname } = useLocation();
   const [sectorFilter, setSectorFilter] = useState('all');
-  const [homePricingBilling, setHomePricingBilling] = useState('monthly');
+  const [homePricingBilling, setHomePricingBilling] = useState<BillingPeriod>('monthly');
   const [heroSlide, setHeroSlide] = useState(0);
   const [heroMotionOk, setHeroMotionOk] = useState(true);
-  const [trustedPartners, setTrustedPartners] = useState([]);
+  const [trustedPartners, setTrustedPartners] = useState<TrustedPartner[]>([]);
 
   const featureCards = useMemo(
     () => [
@@ -116,7 +137,7 @@ export default function HomePage() {
 
     fetch(resolveApiUrl('/public/trusted-partners'))
       .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
+      .then((data: { partners?: TrustedPartnerApi[] } | null) => {
         if (cancelled || !Array.isArray(data?.partners) || !data.partners.length) return;
         setTrustedPartners(data.partners.map(mapPartnerFromApi).filter((p) => p.name && p.logo));
       })
@@ -312,7 +333,7 @@ export default function HomePage() {
                 key={card.title}
                 className={`${styles.featureCard} ${styles.featureCardAnimated}`}
                 data-reveal="card-up"
-                style={{ '--reveal-delay': `${index * 130}ms` }}
+                style={revealDelay(index * 130)}
               >
                 <div className={styles.iconBadge}>
                   <FeatureIcon kind={card.icon} />
@@ -350,7 +371,7 @@ export default function HomePage() {
                 key={`${sectorFilter}-${item.title}`}
                 className={`${styles.reportCard} ${styles.reportCardAnimated}`}
                 data-reveal="zoom-in"
-                style={{ '--reveal-delay': `${index * 110}ms` }}
+                style={revealDelay(index * 110)}
               >
                 <Link to={`/ecosystem/${item.sector}`} className={styles.sectorCardContent}>
                   <h3>{item.title}</h3>
@@ -406,7 +427,7 @@ export default function HomePage() {
                   plan.highlight ? `${pricingStyles.priceCard} ${pricingStyles.priceCardHighlight}` : pricingStyles.priceCard
                 }
                 data-reveal={index === 0 ? 'slide-left' : index === 2 ? 'slide-right' : 'card-up'}
-                style={{ '--reveal-delay': `${index * 120}ms` }}
+                style={revealDelay(index * 120)}
               >
                 {plan.highlight ? <span className={pricingStyles.planPill}>{t('pricing.mostPopular')}</span> : null}
                 <p className={pricingStyles.tier}>{plan.name}</p>

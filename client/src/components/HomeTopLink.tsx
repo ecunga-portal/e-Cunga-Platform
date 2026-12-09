@@ -1,7 +1,7 @@
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, type LinkProps } from 'react-router-dom';
 import { handleMarketingHomeNavClick } from '../utils/hashNavigation.ts';
 
-export default function HomeTopLink({ onClick, ...rest }) {
+export default function HomeTopLink({ onClick, ...rest }: Omit<LinkProps, 'to'>) {
   const location = useLocation();
   return (
     <Link

@@ -1,5 +1,3 @@
-import React from 'react';
-
 export function ThumbsUpIcon({ className = '', size = 16 }) {
   return (
     <svg 

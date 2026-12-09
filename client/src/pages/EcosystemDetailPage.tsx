@@ -7,7 +7,7 @@ export default function EcosystemDetailPage() {
   const { t } = useI18n();
 
   const validIds = ['healthcare', 'hotel', 'retail', 'gov'];
-  const ecoId = validIds.includes(id) ? id : 'healthcare';
+  const ecoId = id && validIds.includes(id) ? id : 'healthcare';
 
   const title = t(`ecosystem.${ecoId}.title`);
   const desc = t(`ecosystem.${ecoId}.desc`);

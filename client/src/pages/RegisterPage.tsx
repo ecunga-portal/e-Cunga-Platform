@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useLocation } from 'react-router-dom';
+import { ApiError } from '../api/client.ts';
 import { useAuth } from '../context/AuthContext.tsx';
 import { useI18n } from '../i18n/I18nContext.tsx';
 import PasswordEyeIcon from '../components/PasswordEyeIcon.tsx';
@@ -15,9 +16,9 @@ const INDUSTRY_VALUES = [
   'Agribusiness',
   'Government / NGO',
   'Other',
-];
+] as const;
 
-const INDUSTRY_LABEL_KEY = {
+const INDUSTRY_LABEL_KEY: Record<(typeof INDUSTRY_VALUES)[number], string> = {
   Healthcare: 'healthcare',
   Laboratory: 'lab',
   'Hotel / hospitality': 'hotel',
@@ -27,6 +28,20 @@ const INDUSTRY_LABEL_KEY = {
   'Government / NGO': 'gov',
   Other: 'other',
 };
+
+interface RegisterForm {
+  companyName: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  role: string;
+  industry: string;
+  position: string;
+  phone: string;
+  logo: File | null | undefined;
+  password: string;
+  confirmPassword: string;
+}
 
 function IconBuilding() {
   return (
@@ -127,7 +142,7 @@ export default function RegisterPage() {
   const { user, bootstrapping, register } = useAuth();
   const navigate = useNavigate();
   const { search } = useLocation();
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<RegisterForm>({
     companyName: '',
     firstName: '',
     lastName: '',
@@ -156,16 +171,16 @@ export default function RegisterPage() {
   const [agree, setAgree] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [pendingNotice, setPendingNotice] = useState(null);
+  const [pendingNotice, setPendingNotice] = useState<string | null>(null);
 
   if (bootstrapping) return <p className={auth.wait}>{t('auth.checking')}</p>;
   if (user && !pendingNotice) return <Navigate to={`/app/${user.role}/dashboard`} replace />;
 
-  function updateField(name, value) {
+  function updateField<K extends keyof RegisterForm>(name: K, value: RegisterForm[K]) {
     setForm((current) => ({ ...current, [name]: value }));
   }
 
-  async function handleSubmit(event) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError('');
 
@@ -198,13 +213,13 @@ export default function RegisterPage() {
         logo: form.logo,
         location: form.role === 'supplier' ? 'Rwanda' : '', // Default location for suppliers
       });
-      if (result?.pendingApproval) {
+      if ('pendingApproval' in result) {
         setPendingNotice(result.message || 'Your registration is pending approval.');
         return;
       }
       navigate(`/app/${result.role}/dashboard`, { replace: true });
     } catch (err) {
-      setError(err.body?.error || err.message || t('auth.registerFail'));
+      setError((err instanceof ApiError && err.body?.error) || (err instanceof Error && err.message) || t('auth.registerFail'));
     } finally {
       setLoading(false);
     }
@@ -312,7 +327,7 @@ export default function RegisterPage() {
                 className={rp.inputField}
                 type="file"
                 accept="image/*"
-                onChange={(event) => updateField('logo', event.target.files[0])}
+                onChange={(event) => updateField('logo', event.target.files?.[0])}
                 required
               />
             </div>

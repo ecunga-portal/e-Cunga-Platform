@@ -1,14 +1,12 @@
-import { useState } from 'react';
+import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { apiFetch } from '../api/client.ts';
-import { useI18n } from '../i18n/I18nContext.tsx';
 import '../theme.css';
 import styles from './MarketingPages.module.css';
 
 export default function SupplierRegisterPage() {
-  const { t } = useI18n();
   const navigate = useNavigate();
-  const [formStatus, setFormStatus] = useState('idle');
+  const [formStatus, setFormStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
   const [formMessage, setFormMessage] = useState('');
   const [formData, setFormData] = useState({
     companyName: '',
@@ -21,7 +19,7 @@ export default function SupplierRegisterPage() {
     location: 'Rwanda',
   });
 
-  const handleInputChange = (e) => {
+  const handleInputChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({
       ...prev,
@@ -29,7 +27,7 @@ export default function SupplierRegisterPage() {
     }));
   };
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setFormStatus('submitting');
     setFormMessage('');
@@ -47,7 +45,7 @@ export default function SupplierRegisterPage() {
     }
 
     try {
-      const response = await apiFetch('/auth/register-supplier', {
+      const response = await apiFetch<{ requiresApproval?: boolean; message?: string }>('/auth/register-supplier', {
         method: 'POST',
         body: JSON.stringify({
           companyName: formData.companyName,
@@ -72,7 +70,7 @@ export default function SupplierRegisterPage() {
       }
     } catch (err) {
       setFormStatus('error');
-      setFormMessage(err?.message || 'Registration failed. Please try again.');
+      setFormMessage((err instanceof Error && err.message) || 'Registration failed. Please try again.');
     }
   }
 

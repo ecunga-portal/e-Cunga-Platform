@@ -3,18 +3,39 @@ import { useI18n } from '../i18n/I18nContext.tsx';
 import { ChevronLeftIcon, ChevronRightIcon } from './Icons.tsx';
 import styles from './ListPageControls.module.css';
 
-function resolveVariant(variant, showViewMore) {
+export type ListPageVariant = 'table' | 'feed' | 'minimal';
+
+function resolveVariant(variant: string | undefined, showViewMore: boolean | undefined): ListPageVariant {
   if (variant === 'table' || variant === 'feed' || variant === 'minimal') return variant;
   if (showViewMore === false) return 'table';
   if (showViewMore === true) return 'feed';
   return 'table';
 }
 
-/**
- * @param {'table' | 'feed' | 'minimal'} [variant] — `table`: Previous / Next / page numbers (dense data).
- *   `feed`: link-style “Show earlier” / “View more” only.
- *   `minimal`: icon buttons wrapping range text (compact).
- */
+export interface ListPageControlsProps {
+  rangeFrom: number;
+  rangeTo: number;
+  total: number;
+  page: number;
+  pageCount: number;
+  pagerNums: number[];
+  onPrev: () => void;
+  onNext: () => void;
+  onSelectPage: (page: number) => void;
+  canPrev: boolean;
+  canNext: boolean;
+  className?: string;
+  showPageNumbers?: boolean;
+  /**
+   * `table`: Previous / Next / page numbers (dense data).
+   * `feed`: link-style “Show earlier” / “View more” only.
+   * `minimal`: icon buttons wrapping range text (compact).
+   */
+  variant?: ListPageVariant;
+  /** Legacy switch: `false` → table, `true` → feed (when `variant` is not set). */
+  showViewMore?: boolean;
+}
+
 export default function ListPageControls({
   rangeFrom,
   rangeTo,
@@ -31,7 +52,7 @@ export default function ListPageControls({
   showPageNumbers = true,
   variant,
   showViewMore,
-}) {
+}: ListPageControlsProps) {
   const { t } = useI18n();
   const mode = resolveVariant(variant, showViewMore);
   if (total <= 0) return null;

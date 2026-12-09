@@ -1,6 +1,10 @@
+import type { SVGProps } from 'react';
+
+type SocialKind = 'facebook' | 'instagram' | 'x' | 'linkedin' | 'whatsapp';
+
 /** Social icons for split auth hero (login + register). */
-function SocialIcon({ kind }) {
-  const common = { width: 15, height: 15, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': true };
+function SocialIcon({ kind }: { kind: SocialKind }) {
+  const common: SVGProps<SVGSVGElement> = { width: 15, height: 15, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': true };
   if (kind === 'facebook') {
     return (
       <svg {...common}>
@@ -42,14 +46,19 @@ function SocialIcon({ kind }) {
   return null;
 }
 
-const SOCIAL = [
+const SOCIAL: { id: SocialKind; label: string; href: string }[] = [
   { id: 'instagram', label: 'Instagram', href: 'https://www.instagram.com/ecungaportal?igsh=d3FudDRhYnBwM3dq' },
   { id: 'linkedin', label: 'LinkedIn', href: 'https://www.linkedin.com/in/ecunga-portal-b143a5404?utm_source=share_via&utm_content=profile&utm_medium=member_android' },
   { id: 'x', label: 'X', href: 'https://x.com/eCungaPortal' },
   { id: 'whatsapp', label: 'WhatsApp', href: 'https://wa.me/250781975074' },
 ];
 
-export default function AuthHeroSocial({ railClass, linkClass }) {
+export interface AuthHeroSocialProps {
+  railClass?: string;
+  linkClass?: string;
+}
+
+export default function AuthHeroSocial({ railClass, linkClass }: AuthHeroSocialProps) {
   return (
     <div className={railClass} aria-label="Social media links">
       {SOCIAL.map((item) => (

@@ -1,8 +1,10 @@
-import React, { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo, useId } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo, useId, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useI18n } from '../i18n/I18nContext.tsx';
-import { usePortalData } from '../context/PortalStateContext.tsx';
+import { usePortalData, type PortalWorkspaceState } from '../context/PortalStateContext.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
+import type { SessionUser } from '../types/user.ts';
+import type { MasterStockItem, StockItem, SupplierCatalogItem } from '../types/portal.ts';
 import { useFlash } from '../context/FlashContext.tsx';
 import { categoryFilterOptionLabel } from '../lib/formatters.ts';
 import {
@@ -11,6 +13,7 @@ import {
   ecosystemSlugForMasterStockRow,
   HEALTHCARE_STOCK_CATEGORIES,
   healthcareSkuPrefix,
+  isEcosystemCategoryId,
   isHealthcareCompany,
   mapMasterStockToHealthcareCategory,
   normalizeToHealthcareCategory,
@@ -23,7 +26,34 @@ import {
   locationsForDepartment,
 } from '../utils/teamSeats.ts';
 
-function useActor(state, user) {
+/** Stock rows may carry a legacy Mongo `_id` alongside `id`. */
+export type EditableStockItem = Partial<StockItem> & { _id?: string };
+
+/** Master-catalog row used to prefill a new stock item; thresholds may arrive as strings. */
+export type MasterStockPrefill = Partial<Omit<MasterStockItem, 'suggestedMin' | 'suggestedMax'>> & {
+  id?: string;
+  suggestedMin?: number | string | null;
+  suggestedMax?: number | string | null;
+};
+
+/** Name suggestions merge admin master stock and supplier catalog rows. */
+type CatalogMatch = Partial<MasterStockItem> & Partial<SupplierCatalogItem> & { name: string };
+
+interface StockForm {
+  name: string;
+  category: string;
+  sku: string;
+  quantity: number | string;
+  unit: string;
+  minThreshold: number | string;
+  maxThreshold: number | string;
+  batchNumber: string;
+  expiryDate: string;
+  location: string;
+  department: string;
+}
+
+function useActor(state: PortalWorkspaceState, user: SessionUser | null) {
   if (user?.role === 'clerk') {
     return state.users.find(u => u.email === user.email && u.role === 'clerk');
   }
@@ -33,17 +63,11 @@ function useActor(state, user) {
   return null;
 }
 
-function normalizeFieldKey(value) {
-  return String(value || '').trim().toLowerCase();
-}
-
-
-
 /**
  * Master catalog uses `m_stk_*` ids. Live inventory uses `stk_*`. If a row was mis-keyed with a
  * catalog id, resolve the real stock line from the current snapshot (SKU + owner).
  */
-function resolveStockEditId(row, stockItems) {
+function resolveStockEditId(row: EditableStockItem, stockItems: readonly EditableStockItem[]) {
   const raw = String(row?.id ?? row?._id ?? '').trim();
   if (!raw) return '';
   const isMasterStyle = raw.startsWith('m_stk_');
@@ -52,7 +76,7 @@ function resolveStockEditId(row, stockItems) {
   const ownerId = row?.ownerId != null ? String(row.ownerId) : '';
   const name = String(row?.name || '').trim().toLowerCase();
   const pool = Array.isArray(stockItems) ? stockItems : [];
-  const notMaster = (s) => !String(s?.id ?? s?._id ?? '').startsWith('m_stk_');
+  const notMaster = (s: EditableStockItem) => !String(s?.id ?? s?._id ?? '').startsWith('m_stk_');
   if (sku && ownerId) {
     const hit = pool.find(
       (s) =>
@@ -95,11 +119,24 @@ export const UNIT_OPTION_PRESETS = [
 ];
 
 /** Themed list — native select option menus are OS-styled and cannot match the UI; portal avoids modal overflow clipping. */
-export function StockModalCombobox({ id, value, onChange, options, disabled }) {
+export interface ComboboxOption {
+  value: string;
+  label: string;
+}
+
+interface StockModalComboboxProps {
+  id?: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: readonly ComboboxOption[];
+  disabled?: boolean;
+}
+
+export function StockModalCombobox({ id, value, onChange, options, disabled }: StockModalComboboxProps) {
   const [open, setOpen] = useState(false);
-  const wrapRef = useRef(null);
-  const btnRef = useRef(null);
-  const [coords, setCoords] = useState(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const [coords, setCoords] = useState<{ top: number; left: number; width: number } | null>(null);
   const listboxId = id ? `${id}-listbox` : undefined;
 
   const selectedLabel = useMemo(() => {
@@ -130,10 +167,10 @@ export function StockModalCombobox({ id, value, onChange, options, disabled }) {
 
   useEffect(() => {
     if (!open) return;
-    const onDoc = (e) => {
+    const onDoc = (e: MouseEvent) => {
       const t = e.target;
-      if (wrapRef.current?.contains(t)) return;
-      if (typeof t.closest === 'function' && t.closest('[data-ec-stock-combobox-list]')) return;
+      if (t instanceof Node && wrapRef.current?.contains(t)) return;
+      if (t instanceof Element && t.closest('[data-ec-stock-combobox-list]')) return;
       setOpen(false);
     };
     document.addEventListener('mousedown', onDoc);
@@ -142,7 +179,7 @@ export function StockModalCombobox({ id, value, onChange, options, disabled }) {
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(false);
     };
     document.addEventListener('keydown', onKey);
@@ -208,7 +245,14 @@ export function StockModalCombobox({ id, value, onChange, options, disabled }) {
   );
 }
 
-export const AddItemModal = React.memo(function AddItemModal({ isOpen, onClose, item, prefillMaster = null }) {
+export interface AddItemModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  item?: EditableStockItem | null;
+  prefillMaster?: MasterStockPrefill | null;
+}
+
+export const AddItemModal = React.memo(function AddItemModal({ isOpen, onClose, item, prefillMaster = null }: AddItemModalProps) {
   const { t } = useI18n();
   const { showFlash } = useFlash();
   const { addStockItem, addMasterCatalogItem, updateStockItem, state } = usePortalData();
@@ -220,7 +264,7 @@ export const AddItemModal = React.memo(function AddItemModal({ isOpen, onClose, 
   const teamUsers = useMemo(() => companyTeamUsers(state.users, companyId), [state.users, companyId]);
   const deptOptions = useMemo(() => departmentOptionsFromUsers(teamUsers), [teamUsers]);
 
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<StockForm>({
     name: item?.name || '',
     category: item?.category || ECOSYSTEM_CATALOG_CATEGORY_IDS[0],
     sku: item?.sku || '',
@@ -239,7 +283,7 @@ export const AddItemModal = React.memo(function AddItemModal({ isOpen, onClose, 
   );
 
   // generateSKU must be declared before the reset effect that uses it
-  const generateSKU = useCallback((cat) => {
+  const generateSKU = useCallback((cat: string) => {
     const useEcosystemSlugPrefix = isAdminNewCatalog || !useHealthcare;
     const prefix = useEcosystemSlugPrefix
       ? (cat || 'UNC').substring(0, 3).toUpperCase()
@@ -264,11 +308,6 @@ export const AddItemModal = React.memo(function AddItemModal({ isOpen, onClose, 
       : useHealthcare
         ? HEALTHCARE_STOCK_CATEGORIES[0]
         : ECOSYSTEM_CATALOG_CATEGORY_IDS[0];
-    const categoryValues = isAdminNewCatalog
-      ? ECOSYSTEM_CATALOG_CATEGORY_IDS
-      : useHealthcare
-        ? HEALTHCARE_STOCK_CATEGORIES
-        : ECOSYSTEM_CATALOG_CATEGORY_IDS;
     const defaultCat = fallbackCat;
     const isInternalStaff = user?.role === 'clerk' || user?.role === 'supervisor';
     const defaultDepartment = isInternalStaff
@@ -339,14 +378,13 @@ export const AddItemModal = React.memo(function AddItemModal({ isOpen, onClose, 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [suppressNameSuggest, setSuppressNameSuggest] = useState(false);
-  const nameInputRef = useRef(null);
+  const nameInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!isOpen) return;
     setSuppressNameSuggest(Boolean(prefillMaster && !item));
   }, [isOpen, prefillMaster, item]);
 
-  const isInternalStaff = Boolean(!item && (user?.role === 'clerk' || user?.role === 'supervisor'));
   const showStockDetailFields = Boolean(item || user?.role !== 'admin');
 
   /**
@@ -392,7 +430,7 @@ export const AddItemModal = React.memo(function AddItemModal({ isOpen, onClose, 
     const q = form.name.toLowerCase();
     const adminPool = (state.masterStock || []);
     const supplierPool = (state.supplierCatalog || []);
-    const pool = [...adminPool, ...supplierPool];
+    const pool: CatalogMatch[] = [...adminPool, ...supplierPool];
     return pool.filter(m => m.name.toLowerCase().includes(q)).slice(0, 5);
   }, [form.name, state.masterStock, state.supplierCatalog]);
 
@@ -401,7 +439,7 @@ export const AddItemModal = React.memo(function AddItemModal({ isOpen, onClose, 
   );
 
   const applyMasterCatalogRow = useCallback(
-    m => {
+    (m: CatalogMatch) => {
       const nextCat = useHealthcare ? mapMasterStockToHealthcareCategory(m) : ecosystemSlugForMasterStockRow(m);
       setForm(prev => ({
         ...prev,
@@ -420,7 +458,7 @@ export const AddItemModal = React.memo(function AddItemModal({ isOpen, onClose, 
 
   if (!isOpen) return null;
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!form.name.trim()) return setError('Name is required');
     setSaving(true);
@@ -438,8 +476,8 @@ export const AddItemModal = React.memo(function AddItemModal({ isOpen, onClose, 
           minThreshold: (form.minThreshold !== undefined && form.minThreshold !== null && String(form.minThreshold).trim() !== '') ? Number(form.minThreshold) : 10,
           maxThreshold: (form.maxThreshold !== undefined && form.maxThreshold !== null && String(form.maxThreshold).trim() !== '') ? Number(form.maxThreshold) : 100,
           department: String(form.department || '').trim(),
-        }, actor?.id);
-        if (res && res.pendingRequest) {
+        });
+        if (res && typeof res === 'object' && 'pendingRequest' in res && res.pendingRequest) {
           showFlash('This change requires supervisor approval. A request has been submitted.', 'ok');
         }
         onClose();
@@ -447,7 +485,7 @@ export const AddItemModal = React.memo(function AddItemModal({ isOpen, onClose, 
       }
 
       if (isAdminNewCatalog) {
-        if (!ECOSYSTEM_CATALOG_CATEGORY_IDS.includes(form.category)) {
+        if (!isEcosystemCategoryId(form.category)) {
           setError(t('shell.addCatalogEcosystemCategoryRequired'));
           return;
         }
@@ -467,19 +505,10 @@ export const AddItemModal = React.memo(function AddItemModal({ isOpen, onClose, 
             sector: sectorForEcosystemCategoryId(form.category),
             suggestedMin: 10,
             suggestedMax: 100,
-          },
-          user?.id
+          }
         );
         onClose();
         return;
-      }
-
-      let pickedMaster = null;
-      if (!item && !isAdminNewCatalog) {
-        const catalog = state.masterStock || [];
-        pickedMaster = catalog.find(
-          m => m.name.trim().toLowerCase() === form.name.trim().toLowerCase()
-        );
       }
 
       await addStockItem(
@@ -496,7 +525,7 @@ export const AddItemModal = React.memo(function AddItemModal({ isOpen, onClose, 
       );
       onClose();
     } catch (ex) {
-      setError(ex.message);
+      setError(ex instanceof Error ? ex.message : '');
     } finally {
       setSaving(false);
     }

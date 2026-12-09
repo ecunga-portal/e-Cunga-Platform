@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.tsx';
 import { useFlash } from '../context/FlashContext.tsx';
-import { resolveApiUrl, setSession } from '../api/client.ts';
+import { ApiError, setSession } from '../api/client.ts';
 import { useI18n } from '../i18n/I18nContext.tsx';
 import PasswordEyeIcon from '../components/PasswordEyeIcon.tsx';
 import styles from './auth/AuthForms.module.css';
@@ -26,7 +26,7 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const emailInputRef = useRef(null);
+  const emailInputRef = useRef<HTMLInputElement>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -35,7 +35,11 @@ export default function LoginPage() {
   const [remember, setRemember] = useState(false);
 
   const { flash } = useFlash();
-  const from = useMemo(() => location.state?.from || null, [location.state]);
+  const from = useMemo(() => {
+    const state: unknown = location.state;
+    const value = state && typeof state === 'object' && 'from' in state ? state.from : null;
+    return typeof value === 'string' && value ? value : null;
+  }, [location.state]);
 
   /** Same-origin `/api/...` or `VITE_API_URL` — avoids broken links on ecunga.com when env omits API host. */
   function startOAuth() {
@@ -54,7 +58,7 @@ export default function LoginPage() {
       setSession(token, null);
       window.history.replaceState({}, document.title, window.location.pathname);
       const dest =
-        from && typeof from === 'string' && from.startsWith('/') && !from.startsWith('/login')
+        from && from.startsWith('/') && !from.startsWith('/login')
           ? from
           : '/app';
       window.location.assign(dest.startsWith('http') ? dest : `${window.location.origin}${dest}`);
@@ -82,7 +86,7 @@ export default function LoginPage() {
   if (bootstrapping) return <p className={styles.wait}>{t('auth.checking')}</p>;
   if (user) return <Navigate to={`/app/${user.role}/dashboard`} replace />;
 
-  async function handleSubmit(event) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError('');
     setLoading(true);
@@ -90,20 +94,21 @@ export default function LoginPage() {
       const nextUser = await login({ email, password });
       navigate(from || `/app/${nextUser.role}/dashboard`, { replace: true });
     } catch (err) {
-      if (err.body?.code === 'PENDING_COMPANY_APPROVAL') {
-        setError(err.body?.error || t('auth.loginPendingCompany'));
+      const body = err instanceof ApiError ? err.body : null;
+      if (body?.code === 'PENDING_COMPANY_APPROVAL') {
+        setError(body?.error || t('auth.loginPendingCompany'));
         return;
       }
-      if (err.body?.code === 'ACCOUNT_INACTIVE') {
-        setError(err.body?.error || t('auth.accountInactive'));
+      if (body?.code === 'ACCOUNT_INACTIVE') {
+        setError(body?.error || t('auth.accountInactive'));
         return;
       }
-      if (err.body?.code === 'INVITE_ACTIVATION_REQUIRED') {
-        setError(err.body?.error || t('auth.loginInviteSetup'));
+      if (body?.code === 'INVITE_ACTIVATION_REQUIRED') {
+        setError(body?.error || t('auth.loginInviteSetup'));
         return;
       }
-      const base = err.body?.error || err.message || t('auth.loginFail');
-      const hint = err.body?.hint ? ` ${err.body.hint}` : '';
+      const base = body?.error || (err instanceof Error && err.message) || t('auth.loginFail');
+      const hint = body?.hint ? ` ${body.hint}` : '';
       setError(`${base}${hint}`);
     } finally {
       setLoading(false);
@@ -177,7 +182,7 @@ export default function LoginPage() {
         <button 
           type="button" 
           className={styles.providerBtn}
-          onClick={() => startOAuth('google')}
+          onClick={() => startOAuth()}
           aria-label={t('auth.google')}
         >
           <GoogleIcon />

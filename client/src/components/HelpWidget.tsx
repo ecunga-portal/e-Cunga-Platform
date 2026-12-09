@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type SVGProps } from 'react';
 import { Link } from 'react-router-dom';
 import { useI18n } from '../i18n/I18nContext.tsx';
 import styles from './HelpWidget.module.css';
 
-function ChatBubbleIcon(props) {
+type IconProps = SVGProps<SVGSVGElement>;
+
+function ChatBubbleIcon(props: IconProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" aria-hidden {...props}>
       <path
@@ -17,7 +19,7 @@ function ChatBubbleIcon(props) {
   );
 }
 
-function CloseIcon(props) {
+function CloseIcon(props: IconProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" aria-hidden {...props}>
       <path d="M18 6 6 18M6 6l12 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
@@ -25,7 +27,7 @@ function CloseIcon(props) {
   );
 }
 
-function SearchIcon(props) {
+function SearchIcon(props: IconProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" aria-hidden {...props}>
       <circle cx="11" cy="11" r="6.5" stroke="currentColor" strokeWidth="1.8" />
@@ -42,7 +44,7 @@ export default function HelpWidget() {
 
   useEffect(() => {
     if (!open) return;
-    const onKeyDown = (e) => {
+    const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(false);
     };
     document.addEventListener('keydown', onKeyDown);

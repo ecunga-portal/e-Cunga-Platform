@@ -5,7 +5,7 @@ import { getStoredThemeMode, syncDocumentTheme } from '../utils/documentTheme.ts
 /** Marketing site routes: always light so hero/footer tokens match MainLayout (light-surface art). */
 const LANDING_PATHS = new Set(['/', '/pricing', '/contact']);
 
-function isLandingMarketingPath(pathname) {
+function isLandingMarketingPath(pathname: string) {
   return LANDING_PATHS.has(pathname);
 }
 

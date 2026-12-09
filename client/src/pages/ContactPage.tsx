@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { apiFetch } from '../api/client.ts';
+import { ApiError, apiFetch } from '../api/client.ts';
 import { useI18n } from '../i18n/I18nContext.tsx';
 import '../theme.css';
 import styles from './MarketingPages.module.css';
@@ -82,9 +82,9 @@ const CONTACT_INDUSTRY_OPTIONS = [
   'Agribusiness',
   'Government / NGO',
   'Other',
-];
+] as const;
 
-const CONTACT_INDUSTRY_KEY = {
+const CONTACT_INDUSTRY_KEY: Record<(typeof CONTACT_INDUSTRY_OPTIONS)[number], string> = {
   Healthcare: 'healthcare',
   'Hotel / hospitality': 'hotel',
   'Retail & wholesale': 'retail',
@@ -96,11 +96,11 @@ const CONTACT_INDUSTRY_KEY = {
 
 export default function ContactPage() {
   const { t } = useI18n();
-  const [formStatus, setFormStatus] = useState('idle');
+  const [formStatus, setFormStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
   const [formMessage, setFormMessage] = useState('');
   const [shareTip, setShareTip] = useState('');
 
-  async function handleContactSubmit(e) {
+  async function handleContactSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
     const fd = new FormData(form);
@@ -123,9 +123,9 @@ export default function ContactPage() {
       form.reset();
     } catch (err) {
       setFormStatus('error');
-      const msg = String(err?.message || '');
+      const msg = err instanceof Error ? err.message : '';
       const friendly =
-        msg.includes('Failed to fetch') || msg.includes('NetworkError') || err?.status === 0
+        msg.includes('Failed to fetch') || msg.includes('NetworkError') || (err instanceof ApiError && err.status === 0)
           ? t('contact.formNetworkError')
           : msg || t('contact.formError');
       setFormMessage(friendly);

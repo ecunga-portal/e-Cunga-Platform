@@ -1,12 +1,13 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import type { Invoice } from '../types/portal.ts';
 import ui from '../pages/app/DashboardUi.module.css';
 
 /**
  * Fetches a file and triggers a browser download without opening a new tab.
  * Falls back to an anchor click if fetch fails (same-origin files).
  */
-async function triggerFileDownload(url, filename) {
+async function triggerFileDownload(url: string, filename: string) {
   try {
     const response = await fetch(url, { mode: 'cors' });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -32,7 +33,7 @@ async function triggerFileDownload(url, filename) {
 }
 
 /** Resolve stored attachment paths to a URL the browser can load (Cloudinary, /api paths, or /uploads). */
-export function resolvePortalDocumentUrl(url) {
+export function resolvePortalDocumentUrl(url: unknown): string {
   if (!url || typeof url !== 'string') return '';
   const t = url.trim();
   if (!t) return '';
@@ -48,14 +49,29 @@ export function resolvePortalDocumentUrl(url) {
   return `/uploads/${clean}`;
 }
 
-const DOC_SLOTS = [
+type InvoiceDocuments = Partial<Pick<Invoice, 'attachmentUrl' | 'deliveryNoteUrl' | 'finalInvoiceUrl' | 'paymentProofUrl'>>;
+
+interface DocSlot {
+  key: string;
+  label: string;
+  pick: (inv: InvoiceDocuments) => string | undefined;
+}
+
+const DOC_SLOTS: DocSlot[] = [
   { key: 'proforma', label: 'Proforma', pick: (inv) => inv.attachmentUrl },
   { key: 'delivery', label: 'Delivery note', pick: (inv) => inv.deliveryNoteUrl },
   { key: 'final', label: 'Final invoice', pick: (inv) => inv.finalInvoiceUrl },
   { key: 'paymentProof', label: 'Payment Proof', pick: (inv) => inv.paymentProofUrl },
 ];
 
-export function DocumentViewerModal({ open, title, url, onClose }) {
+interface DocumentViewerModalProps {
+  open: boolean;
+  title?: string;
+  url?: string | null;
+  onClose: () => void;
+}
+
+export function DocumentViewerModal({ open, title, url, onClose }: DocumentViewerModalProps) {
   if (!open || !url) return null;
   return (
     <div className={ui.docViewerOverlay} onClick={onClose} role="presentation" style={{ zIndex: 15000 }}>
@@ -163,6 +179,15 @@ export function DocumentViewerModal({ open, title, url, onClose }) {
  * Click the child to open a full-screen blurred backdrop and document preview (iframe),
  * or an awaiting message when `awaiting` is true. Close: ×, backdrop click, or Escape.
  */
+interface DocumentHoverPreviewProps {
+  url?: string | null;
+  title?: string;
+  resolveUrl?: (url: string) => string;
+  children: ReactNode;
+  awaiting?: boolean;
+  awaitingMessage?: ReactNode;
+}
+
 export function DocumentHoverPreview({
   url,
   title,
@@ -170,7 +195,7 @@ export function DocumentHoverPreview({
   children,
   awaiting = false,
   awaitingMessage = 'The document is not yet available...',
-}) {
+}: DocumentHoverPreviewProps) {
   const titleId = useId();
   const resolved = awaiting ? '' : url ? resolveUrl(String(url).trim()) : '';
   const [open, setOpen] = useState(false);
@@ -179,7 +204,7 @@ export function DocumentHoverPreview({
 
   useEffect(() => {
     if (!open) return undefined;
-    function onKey(e) {
+    function onKey(e: KeyboardEvent) {
       if (e.key === 'Escape') setOpen(false);
     }
     window.addEventListener('keydown', onKey);
@@ -280,7 +305,13 @@ export function DocumentHoverPreview({
 }
 
 /** Green pill buttons for proforma / delivery / final; opens preview via onPreview(resolvedUrl, label). */
-export function InvoiceDocumentButtonGroup({ invoice, onPreview, className }) {
+interface InvoiceDocumentButtonGroupProps {
+  invoice: InvoiceDocuments;
+  onPreview: (url: string, label: string) => void;
+  className?: string;
+}
+
+export function InvoiceDocumentButtonGroup({ invoice, onPreview, className }: InvoiceDocumentButtonGroupProps) {
   return (
     <div className={`${ui.invoiceDocBtnRow} ${className || ''}`.trim()}>
       {DOC_SLOTS.map((slot) => {

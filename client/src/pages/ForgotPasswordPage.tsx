@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.tsx';
 import { useI18n } from '../i18n/I18nContext.tsx';
@@ -25,7 +25,7 @@ export default function ForgotPasswordPage() {
   const { t } = useI18n();
   const { user, bootstrapping } = useAuth();
   const [email, setEmail] = useState('');
-  const [status, setStatus] = useState(null);
+  const [status, setStatus] = useState<'sent' | 'no_account' | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -36,13 +36,13 @@ export default function ForgotPasswordPage() {
     return <Navigate to={`/app/${user.role}/dashboard`} replace />;
   }
 
-  async function onSubmit(e) {
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError('');
     setStatus(null);
     setLoading(true);
     try {
-      const data = await apiFetch('/auth/forgot-password', {
+      const data = await apiFetch<{ sent?: boolean } | null>('/auth/forgot-password', {
         method: 'POST',
         body: JSON.stringify({ email }),
       });
@@ -52,7 +52,7 @@ export default function ForgotPasswordPage() {
         setStatus('no_account');
       }
     } catch (err) {
-      setError(err.message || t('auth.wentWrong'));
+      setError((err instanceof Error && err.message) || t('auth.wentWrong'));
     } finally {
       setLoading(false);
     }

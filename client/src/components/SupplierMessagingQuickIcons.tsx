@@ -1,8 +1,12 @@
+import type { SVGProps } from 'react';
+
 /** Stroke icons for supplier messaging quick actions (match AppShell nav icon style). */
 
-const common = { width: 24, height: 24, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': true };
+type IconProps = SVGProps<SVGSVGElement>;
 
-export function IconTalkRequest(props) {
+const common: IconProps = { width: 24, height: 24, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': true };
+
+export function IconTalkRequest(props: IconProps) {
   return (
     <svg {...common} {...props}>
       <path d="M5 6h14v9H9l-4 3V6Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
@@ -10,7 +14,7 @@ export function IconTalkRequest(props) {
   );
 }
 
-export function IconTalkAccountant(props) {
+export function IconTalkAccountant(props: IconProps) {
   return (
     <svg {...common} {...props}>
       <path
@@ -24,7 +28,7 @@ export function IconTalkAccountant(props) {
   );
 }
 
-export function IconCompanyEnquiry(props) {
+export function IconCompanyEnquiry(props: IconProps) {
   return (
     <svg {...common} {...props}>
       <path

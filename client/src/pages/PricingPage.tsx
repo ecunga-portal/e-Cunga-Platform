@@ -6,10 +6,12 @@ import { scrollToAnchorById } from '../utils/hashNavigation.ts';
 import '../theme.css';
 import styles from './MarketingPages.module.css';
 
+type BillingPeriod = Parameters<typeof buildPricingPlans>[1];
+
 export default function PricingPage() {
   const { t } = useI18n();
   const location = useLocation();
-  const [billing, setBilling] = useState('monthly');
+  const [billing, setBilling] = useState<BillingPeriod>('monthly');
 
   const plans = useMemo(() => buildPricingPlans(t, billing), [billing, t]);
 

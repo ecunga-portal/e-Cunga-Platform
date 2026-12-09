@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.tsx';
 import { useI18n } from '../i18n/I18nContext.tsx';
-import { apiFetch } from '../api/client.ts';
+import { ApiError, apiFetch } from '../api/client.ts';
 import PasswordEyeIcon from '../components/PasswordEyeIcon.tsx';
 import rp from './ResetPasswordPage.module.css';
 
@@ -36,7 +36,7 @@ function IconRefresh() {
   );
 }
 
-function passwordStrength(password) {
+function passwordStrength(password: string): { count: number; weakFirst: boolean } {
   if (!password) return { count: 0, weakFirst: false };
   if (password.length < 8) return { count: 1, weakFirst: true };
   let n = 1;
@@ -70,7 +70,7 @@ export default function ResetPasswordPage() {
     return <Navigate to={`/app/${user.role}/dashboard`} replace />;
   }
 
-  async function onSubmit(e) {
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError('');
     setSuccess('');
@@ -88,14 +88,14 @@ export default function ResetPasswordPage() {
     }
     setLoading(true);
     try {
-      const data = await apiFetch('/auth/reset-password', {
+      const data = await apiFetch<{ message?: string } | null>('/auth/reset-password', {
         method: 'POST',
         body: JSON.stringify({ token: tokenFromUrl.trim(), password }),
       });
       setSuccess(data?.message || 'Password updated.');
       setTimeout(() => navigate('/login', { replace: true }), 2000);
     } catch (err) {
-      setError(err.body?.error || err.message || t('auth.resetFail'));
+      setError((err instanceof ApiError && err.body?.error) || (err instanceof Error && err.message) || t('auth.resetFail'));
     } finally {
       setLoading(false);
     }

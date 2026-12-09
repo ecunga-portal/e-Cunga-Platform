@@ -2,9 +2,29 @@ import { useEffect, useState } from 'react';
 import { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
 import { DownloadIcon } from './Icons.tsx';
+import type { PortalUser, Requisition, RequisitionLine } from '../types/portal.ts';
 import ui from '../pages/app/DashboardUi.module.css';
 
 export const REQUISITION_PDF_CONTENT_ID = 'requisition-pdf-content';
+
+/** Older records may carry `quantityRequested` instead of `quantity`. */
+type LetterLine = Partial<RequisitionLine> & { quantityRequested?: number };
+
+export type LetterRequisition = Omit<Requisition, 'lines'> & {
+  createdAt?: string;
+  lines?: LetterLine[];
+};
+
+/** Users and company may come from workspace state or a minimal buyer summary (supplier view). */
+type LetterUser = Partial<Pick<PortalUser, 'id' | 'fullName' | 'role' | 'team' | 'location' | 'jobTitle'>> & { name?: string };
+
+interface LetterCompany {
+  name?: string;
+  companyName?: string;
+  logoUrl?: string;
+  logo?: string;
+  logoURI?: string;
+}
 
 /** Letter is always on white — use fixed light tokens so PDF matches preview in any app theme. */
 const PDF_FONT_STACK = "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif";
@@ -12,14 +32,14 @@ const PDF_MUTED = '#83737a';
 const PDF_PRIMARY = '#692751';
 const PDF_PRIMARY_DARK = '#121c2a';
 
-function requisitionLineQuantity(line) {
+function requisitionLineQuantity(line: LetterLine | null | undefined) {
   const raw = line?.quantity ?? line?.quantityRequested;
   const n = Number(raw);
   return Number.isFinite(n) ? n : 0;
 }
 
-function scrollPdfAncestorsToTop(el) {
-  let n = el;
+function scrollPdfAncestorsToTop(el: HTMLElement) {
+  let n: HTMLElement | null = el;
   while (n && n !== document.body) {
     if (n.scrollTop) n.scrollTop = 0;
     n = n.parentElement;
@@ -34,7 +54,7 @@ function localFallbackLogoHref() {
   }
 }
 
-function shouldSwapLogoForExport(src) {
+function shouldSwapLogoForExport(src: string) {
   if (!src || src.startsWith('data:') || src.startsWith('blob:')) return false;
   try {
     const u = new URL(src, window.location.href);
@@ -45,7 +65,7 @@ function shouldSwapLogoForExport(src) {
 }
 
 /** Vector-safe “E” mark for PDF when images are stripped or fail — always rasterises. */
-function injectLetterLogoMarkIntoSlot(slot, doc) {
+function injectLetterLogoMarkIntoSlot(slot: Element | null, doc: Document | null) {
   if (!slot || !doc) return;
   slot.replaceChildren();
   const mark = doc.createElement('div');
@@ -70,12 +90,12 @@ function injectLetterLogoMarkIntoSlot(slot, doc) {
   slot.appendChild(mark);
 }
 
-async function waitForImages(root) {
+async function waitForImages(root: HTMLElement) {
   const imgs = [...root.querySelectorAll('img')];
   await Promise.all(
     imgs.map(
       (img) =>
-        new Promise((resolve) => {
+        new Promise<void>((resolve) => {
           if (img.complete) resolve();
           else {
             img.addEventListener('load', () => resolve(), { once: true });
@@ -87,7 +107,7 @@ async function waitForImages(root) {
   await Promise.all(imgs.map((img) => img.decode?.().catch?.(() => {}) || Promise.resolve()));
 }
 
-function canvasToPdfPages(canvas, pdf, reqId) {
+function canvasToPdfPages(canvas: HTMLCanvasElement, pdf: jsPDF, reqId: string) {
   const pageWidth = pdf.internal.pageSize.getWidth();
   const pageHeight = pdf.internal.pageSize.getHeight();
   const imgWidth = pageWidth;
@@ -126,7 +146,7 @@ function canvasToPdfPages(canvas, pdf, reqId) {
   pdf.save(`Requisition_${reqId}.pdf`);
 }
 
-async function fetchImageAsDataUrl(src, timeoutMs = 8000) {
+async function fetchImageAsDataUrl(src: string, timeoutMs = 8000): Promise<string | null> {
   return new Promise((resolve) => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
@@ -153,7 +173,12 @@ async function fetchImageAsDataUrl(src, timeoutMs = 8000) {
   });
 }
 
-async function captureLetterToCanvas(source, { stripAllImages, logoDataUrl }) {
+interface CaptureOptions {
+  stripAllImages: boolean;
+  logoDataUrl: string | null;
+}
+
+async function captureLetterToCanvas(source: HTMLElement, { stripAllImages, logoDataUrl }: CaptureOptions) {
   return html2canvas(source, {
     backgroundColor: '#ffffff',
     scale: 2,
@@ -226,7 +251,7 @@ async function captureLetterToCanvas(source, { stripAllImages, logoDataUrl }) {
   });
 }
 
-function fallbackTextOnlyPdf(req) {
+function fallbackTextOnlyPdf(req: Pick<Requisition, 'id'> | null | undefined) {
   const doc = new jsPDF();
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(14);
@@ -241,7 +266,7 @@ function fallbackTextOnlyPdf(req) {
 /**
  * Rasterises the same DOM as the modal preview (##requisition-pdf-content) so the download matches WYSIWYG.
  */
-export function downloadRequisitionPdf(req) {
+export function downloadRequisitionPdf(req: Pick<Requisition, 'id'>) {
   const run = async () => {
     await document.fonts?.ready?.catch?.(() => {});
     const source = document.getElementById(REQUISITION_PDF_CONTENT_ID);
@@ -251,8 +276,8 @@ export function downloadRequisitionPdf(req) {
     }
 
     // Pre-fetch the logo as a base64 data URL so html2canvas never hits a cross-origin request
-    let logoDataUrl = null;
-    const logoImg = source.querySelector('[data-requisition-letter-logo-img]');
+    let logoDataUrl: string | null = null;
+    const logoImg = source.querySelector<HTMLImageElement>('[data-requisition-letter-logo-img]');
     const logoSrc = logoImg?.getAttribute('src') || logoImg?.currentSrc || logoImg?.src || '';
     if (logoSrc && shouldSwapLogoForExport(logoSrc)) {
       logoDataUrl = await fetchImageAsDataUrl(logoSrc);
@@ -263,7 +288,7 @@ export function downloadRequisitionPdf(req) {
       }
     }
 
-    const exportOnce = async (stripAllImages) => {
+    const exportOnce = async (stripAllImages: boolean) => {
       scrollPdfAncestorsToTop(source);
       await waitForImages(source);
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -298,7 +323,16 @@ export function downloadRequisitionPdf(req) {
   });
 }
 
-export function RequisitionPdfModal({ isOpen, req, onClose, onDownload, users = [], company = null }) {
+interface RequisitionPdfModalProps {
+  isOpen: boolean;
+  req: LetterRequisition | null;
+  onClose: () => void;
+  onDownload: (req: LetterRequisition) => void;
+  users?: LetterUser[];
+  company?: LetterCompany | null;
+}
+
+export function RequisitionPdfModal({ isOpen, req, onClose, onDownload, users = [], company = null }: RequisitionPdfModalProps) {
   const rawLetterLogo = String(
     company?.logoUrl || company?.logo || company?.logoURI || req?.buyerLogoUrl || ''
   ).trim();
@@ -354,7 +388,7 @@ export function RequisitionPdfModal({ isOpen, req, onClose, onDownload, users = 
 
   const companyName = company?.name || company?.companyName || req.buyerCompanyName || '—';
 
-  const statusLabels = {
+  const statusLabels: Partial<Record<string, string>> = {
     submitted: 'Pending supervisor approval',
     pending: 'Pending supervisor approval',
     approved: 'Approved by Supervisor',
@@ -500,7 +534,7 @@ export function RequisitionPdfModal({ isOpen, req, onClose, onDownload, users = 
                     Fulfillment Details
                   </p>
                   <p style={{ margin: 0 }}>
-                    <strong>Date:</strong> {new Date(req.requestedAt || req.createdAt).toLocaleDateString()}
+                    <strong>Date:</strong> {new Date(req.requestedAt || req.createdAt || '').toLocaleDateString()}
                   </p>
                   <p style={{ margin: '0.25rem 0 0', color: PDF_PRIMARY, fontWeight: 700 }}>Status: {displayStatus}</p>
                 </div>

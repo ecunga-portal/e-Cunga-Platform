@@ -3,7 +3,12 @@ import ui from '../pages/app/DashboardUi.module.css';
 /**
  * Thin upload progress indicator (0–100). Hidden when `percent` is null/undefined.
  */
-export function UploadProgressBar({ percent, label }) {
+export interface UploadProgressBarProps {
+  percent: number | null | undefined;
+  label?: string;
+}
+
+export function UploadProgressBar({ percent, label }: UploadProgressBarProps) {
   if (percent == null || percent < 0) return null;
   const pct = Math.min(100, Math.max(0, Math.round(percent)));
   return (

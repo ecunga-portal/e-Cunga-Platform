@@ -1,4 +1,10 @@
-import { useState } from 'react';
+import { useState, type ButtonHTMLAttributes, type MouseEvent, type ReactNode } from 'react';
+
+export interface LoadingButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onClick'> {
+  /** May return a promise; the button shows `loadingText` until it settles. */
+  onClick?: (e: MouseEvent<HTMLButtonElement>) => unknown;
+  loadingText?: ReactNode;
+}
 
 /**
  * LoadingButton - A button that shows loading state during async operations
@@ -17,10 +23,10 @@ export function LoadingButton({
   loadingText = 'Loading...',
   type = 'button',
   ...props 
-}) {
+}: LoadingButtonProps) {
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleClick = async (e) => {
+  const handleClick = async (e: MouseEvent<HTMLButtonElement>) => {
     if (!onClick || isLoading) return;
     
     setIsLoading(true);
@@ -83,10 +89,10 @@ export function LoadingLink({
   style = {},
   loadingText = 'Loading...',
   ...props 
-}) {
+}: LoadingButtonProps) {
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleClick = async (e) => {
+  const handleClick = async (e: MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
     if (!onClick || isLoading) return;
     
@@ -153,11 +159,11 @@ export function LoadingLink({
  *   {isLoading ? 'Loading...' : 'Click Me'}
  * </button>
  */
-export function useAsyncAction(asyncFn) {
+export function useAsyncAction<A extends unknown[], R>(asyncFn: (...args: A) => Promise<R> | R) {
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState<unknown>(null);
 
-  const execute = async (...args) => {
+  const execute = async (...args: A): Promise<R> => {
     setIsLoading(true);
     setError(null);
     try {

@@ -1,10 +1,10 @@
-import { useState } from 'react';
-import { useWorkspaceAiInsight } from '../hooks/useWorkspaceAiInsight.ts';
-import { useI18n } from '../i18n/I18nContext.tsx';
+import { useState, type ReactNode } from 'react';
+import { useWorkspaceAiInsight, type InsightMetrics } from '../hooks/useWorkspaceAiInsight.ts';
+import { useI18n, type Language, type Translate } from '../i18n/I18nContext.tsx';
 import styles from './WorkspaceAiInsight.module.css';
 
 /* ── Section icons keyed by common title keywords ───────────────────────── */
-const SECTION_ICON_MAP = [
+const SECTION_ICON_MAP: [RegExp, string][] = [
   [/stock|inventory|expir|item|sku/i, '📦'],
   [/requisition|approval|queue|request/i, '📋'],
   [/invoice|payment|proforma|finance|amount|cash|overdue/i, '💳'],
@@ -14,7 +14,7 @@ const SECTION_ICON_MAP = [
   [/consumption|usage|velocity/i, '📊'],
 ];
 
-function sectionIcon(title) {
+function sectionIcon(title: string | null) {
   if (!title) return '💡';
   for (const [re, icon] of SECTION_ICON_MAP) {
     if (re.test(title)) return icon;
@@ -22,8 +22,14 @@ function sectionIcon(title) {
   return '💡';
 }
 
+/** A rendered block: AI sections have a title, plain-text fallback blocks do not. */
+interface DisplaySection {
+  title: string | null;
+  points?: string[];
+}
+
 /* ── Fallback: parse plain-text body into pseudo-sections ───────────────── */
-function parsePlainText(text) {
+function parsePlainText(text: string): DisplaySection[] {
   if (!text) return [];
   const chunks = text.split(/\n\n+/).map((s) => s.trim()).filter(Boolean);
   if (chunks.length > 1) {
@@ -37,21 +43,39 @@ function parsePlainText(text) {
 }
 
 /* ── Metrics summary bar ─────────────────────────────────────────────────── */
-function MetricsBar({ metrics, t, language }) {
-  if (!metrics?.asOf) return null;
-  const m = metrics;
-  const items = [
+/** The snapshot fields the bar reads from the server's workspace metrics. */
+interface WorkspaceMetricsSummary {
+  asOf?: string;
+  stock?: { skuCount?: number; lowStockPercentOfSkus?: number; expiringWithin7DaysCount?: number };
+  requisitions?: { totalCount?: number };
+  invoices?: { openPipelineCount?: number; overdueCount?: number };
+}
+
+interface MetricChip {
+  label: string;
+  value: ReactNode;
+  hint: string;
+  urgent?: boolean;
+}
+
+function MetricsBar({ metrics, t, language }: { metrics: InsightMetrics | null; t: Translate; language: Language }) {
+  // API data: the hook only guarantees an object, so read it as the known snapshot shape.
+  const m = metrics as WorkspaceMetricsSummary | null;
+  if (!m?.asOf) return null;
+  const overdueCount = m.invoices?.overdueCount ?? 0;
+  const expiringCount = m.stock?.expiringWithin7DaysCount ?? 0;
+  const items: MetricChip[] = [
     { label: '📦', value: m.stock?.skuCount ?? '—', hint: 'SKUs' },
     { label: '⚠️', value: `${m.stock?.lowStockPercentOfSkus ?? '—'}%`, hint: 'low stock' },
     { label: '📋', value: m.requisitions?.totalCount ?? '—', hint: 'requisitions' },
     { label: '💳', value: m.invoices?.openPipelineCount ?? '—', hint: 'open invoices' },
-    m.invoices?.overdueCount > 0
-      ? { label: '🔴', value: m.invoices.overdueCount, hint: 'overdue', urgent: true }
+    overdueCount > 0
+      ? { label: '🔴', value: overdueCount, hint: 'overdue', urgent: true }
       : null,
-    m.stock?.expiringWithin7DaysCount > 0
-      ? { label: '⏰', value: m.stock.expiringWithin7DaysCount, hint: 'expiring <7d', urgent: true }
+    expiringCount > 0
+      ? { label: '⏰', value: expiringCount, hint: 'expiring <7d', urgent: true }
       : null,
-  ].filter(Boolean);
+  ].filter((item) => item !== null);
 
   return (
     <div className={styles.metricsBar}>
@@ -63,7 +87,7 @@ function MetricsBar({ metrics, t, language }) {
         </span>
       ))}
       <span className={styles.metricTimestamp}>
-        {t('ai.snapshotAt')} {new Date(metrics.asOf).toLocaleTimeString(
+        {t('ai.snapshotAt')} {new Date(m.asOf).toLocaleTimeString(
           language === 'kiny' ? 'rw-RW' : undefined,
           { hour: '2-digit', minute: '2-digit' }
         )}
@@ -88,7 +112,7 @@ function LoadingSkeleton() {
 }
 
 /* ── Copy button ─────────────────────────────────────────────────────────── */
-function CopyButton({ text, t }) {
+function CopyButton({ text, t }: { text: string; t: Translate }) {
   const [copied, setCopied] = useState(false);
   const handleCopy = async () => {
     try {
@@ -107,6 +131,15 @@ function CopyButton({ text, t }) {
 }
 
 /* ── Main component ──────────────────────────────────────────────────────── */
+export interface WorkspaceAiInsightProps {
+  scope: string;
+  fallbackText?: string;
+  children?: ReactNode;
+  showRefresh?: boolean;
+  showMetrics?: boolean;
+  compact?: boolean;
+}
+
 /**
  * Renders role-scoped Cunga AI guidance from /api/insights/workspace.
  */
@@ -117,7 +150,7 @@ export default function WorkspaceAiInsight({
   showRefresh = true,
   showMetrics = true,
   compact = false,
-}) {
+}: WorkspaceAiInsightProps) {
   const { language, t } = useI18n();
   const { loading, body, sections, source, error, cached, refresh, metrics } =
     useWorkspaceAiInsight(scope, language);
@@ -135,7 +168,7 @@ export default function WorkspaceAiInsight({
           : t('ai.insightDisabled'));
 
   // Resolve what to render: structured sections or parsed plain text
-  const renderedSections = sections && sections.length > 0
+  const renderedSections: DisplaySection[] = sections && sections.length > 0
     ? sections
     : body
       ? parsePlainText(body)

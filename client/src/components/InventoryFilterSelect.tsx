@@ -1,15 +1,27 @@
-import { useEffect, useId, useRef, useState, useLayoutEffect, useCallback, useMemo } from 'react';
+import { useEffect, useId, useRef, useState, useLayoutEffect, useCallback, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import ui from '../pages/app/DashboardUi.module.css';
 
 /** Themed dropdown for inventory filters (native select lists cannot be styled consistently). */
-export function InventoryFilterSelect({ value, onChange, options, disabled = false }) {
+export interface FilterOption<V> {
+  value: V;
+  label: ReactNode;
+}
+
+export interface InventoryFilterSelectProps<V> {
+  value: V;
+  onChange: (value: V) => void;
+  options: FilterOption<V>[];
+  disabled?: boolean;
+}
+
+export function InventoryFilterSelect<V>({ value, onChange, options, disabled = false }: InventoryFilterSelectProps<V>) {
   const id = useId();
   const listId = `${id}-list`;
-  const rootRef = useRef(null);
-  const btnRef = useRef(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
-  const [coords, setCoords] = useState(null);
+  const [coords, setCoords] = useState<{ top: number; left: number; width: number } | null>(null);
 
   const selected = options.find((o) => o.value === value) ?? options[0];
 
@@ -36,10 +48,11 @@ export function InventoryFilterSelect({ value, onChange, options, disabled = fal
 
   useEffect(() => {
     if (!open) return;
-    const onDoc = (e) => {
-      if (rootRef.current && !rootRef.current.contains(e.target)) {
+    const onDoc = (e: MouseEvent) => {
+      const target = e.target instanceof Element ? e.target : null;
+      if (rootRef.current && !rootRef.current.contains(target)) {
         // If clicking inside the portal list, don't close here
-        if (typeof e.target.closest === 'function' && e.target.closest('[data-ec-inventory-filter-list]')) return;
+        if (target?.closest('[data-ec-inventory-filter-list]')) return;
         setOpen(false);
       }
     };
@@ -49,7 +62,7 @@ export function InventoryFilterSelect({ value, onChange, options, disabled = fal
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setOpen(false);
         btnRef.current?.focus();

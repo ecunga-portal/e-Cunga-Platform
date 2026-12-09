@@ -5,16 +5,6 @@ import HelpWidget from '../components/HelpWidget.tsx';
 import '../theme.css';
 import styles from './CenteredAuthLayout.module.css';
 
-function HelpIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width={14} height={14} fill="none" aria-hidden>
-      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.8" />
-      <path d="M9.6 9.2a2.5 2.5 0 1 1 4.2 2c-.7.58-1.3 1-1.3 2.05" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-      <circle cx="12" cy="16.8" r="1" fill="currentColor" />
-    </svg>
-  );
-}
-
 export default function CenteredAuthLayout() {
   const { t } = useI18n();
   return (

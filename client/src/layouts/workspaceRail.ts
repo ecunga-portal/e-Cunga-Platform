@@ -1,31 +1,77 @@
-import { NAV_BY_ROLE, ROLE_LABELS } from '../constants/rbac.ts';
+import { isValidRole, NAV_BY_ROLE, ROLE_LABELS } from '../constants/rbac.ts';
+import type { PortalWorkspaceState } from '../context/PortalStateContext.tsx';
+import type { Translate } from '../i18n/I18nContext.tsx';
+import type { Invoice, PortalUser, Requisition, StockItem } from '../types/portal.ts';
+import type { SessionUser } from '../types/user.ts';
 import {
   isAwaitingSupervisorApproval,
   isRejectedRequisition,
   isSentToSupplierWorkflow,
 } from '../utils/requisitionWorkflow.ts';
-import { getClerkVisibleRecords, normalizeOrgScopePart } from '../utils/orgScope.ts';
+import { getClerkVisibleRecords } from '../utils/orgScope.ts';
 import { countTeamSeats } from '../utils/teamSeats.ts';
 
-function daysUntilExpiry(iso) {
+export interface RailMetric {
+  label: string;
+  /** `undefined` when the workspace company has not loaded its seat limit yet (renders empty). */
+  value: string | number | undefined;
+}
+
+export interface RailAction {
+  segment: string;
+  label: string;
+  variant: 'primary' | 'ghost';
+}
+
+export interface RailNotify {
+  kind: string;
+  title: string;
+  meta: string;
+}
+
+export interface WorkspaceRail {
+  eyebrow: string;
+  title: string;
+  metrics: RailMetric[];
+  notify: RailNotify | null;
+  shortcuts: string[];
+  actions: RailAction[];
+  tip: string;
+}
+
+interface WorkspaceRailInput {
+  role: string;
+  segment: string;
+  language: string;
+  portalState: PortalWorkspaceState;
+  user: SessionUser | null;
+  notificationCount: number;
+  messageCount: number;
+  t: Translate;
+}
+
+/** Invoices may still carry the legacy `stockRequestId` link instead of `requisitionId`. */
+type RailInvoice = Invoice & { stockRequestId?: string };
+
+function daysUntilExpiry(iso: string | null | undefined) {
   if (!iso) return 9999;
   return (new Date(iso).getTime() - Date.now()) / 86400000;
 }
 
-function navSegments(role) {
-  const set = new Set((NAV_BY_ROLE[role] || []).map((item) => item.segment));
+function navSegments(role: string) {
+  const set = new Set((isValidRole(role) ? NAV_BY_ROLE[role] : []).map((item) => item.segment));
   /* Messages hub is opened from the top bar, not the sidebar; keep rail shortcuts working. */
   set.add('messages');
   return set;
 }
 
-function pickShortcuts(role, preferred) {
+function pickShortcuts(role: string, preferred: string[]) {
   const allowed = navSegments(role);
   return preferred.filter((s) => allowed.has(s)).slice(0, 6);
 }
 
 /** Proforma rows visible to finance after the clerk accepts the supplier proforma. */
-function proformaPastClerkAcceptance(inv, requisitions) {
+function proformaPastClerkAcceptance(inv: RailInvoice, requisitions: readonly Requisition[]) {
   if (inv.type !== 'proforma') return true;
   const rid = inv.requisitionId || inv.stockRequestId;
   const r = rid ? requisitions.find((q) => q.id === rid) : null;
@@ -33,8 +79,8 @@ function proformaPastClerkAcceptance(inv, requisitions) {
 }
 
 /** Proforma invoices in proformaReceived that the accountant may review (clerk accepted — requisition not proformaAwaitingClerk). */
-function accountantProformaReviewQueueCount(invoices, requisitions) {
-  const reqById = Object.fromEntries(requisitions.map((r) => [r.id, r]));
+function accountantProformaReviewQueueCount(invoices: readonly RailInvoice[], requisitions: readonly Requisition[]) {
+  const reqById: Record<string, Requisition | undefined> = Object.fromEntries(requisitions.map((r) => [r.id, r]));
   return invoices.filter((i) => {
     if (i.type !== 'proforma' || i.status !== 'proformaReceived') return false;
     const rid = i.requisitionId || i.stockRequestId;
@@ -43,16 +89,11 @@ function accountantProformaReviewQueueCount(invoices, requisitions) {
   }).length;
 }
 
-function getActor(portalState, user) {
+function getActor(portalState: PortalWorkspaceState, user: SessionUser | null): PortalUser | undefined {
   return portalState.users.find((u) => u.email === user?.email);
 }
 
-/** @deprecated use normalizeOrgScopePart from utils/orgScope.js */
-function normalizeScope(value) {
-  return normalizeOrgScopePart(value);
-}
-
-function getClerkVisibleItems(stock, actor) {
+function getClerkVisibleItems(stock: StockItem[], actor: PortalUser) {
   return getClerkVisibleRecords(stock, actor);
 }
 
@@ -68,7 +109,7 @@ export function getWorkspaceRail({
   notificationCount,
   messageCount,
   t,
-}) {
+}: WorkspaceRailInput): WorkspaceRail {
   const k = language === 'kiny';
   const actorObj = getActor(portalState, user);
   const actor = actorObj?.id;
@@ -779,9 +820,9 @@ export function getWorkspaceRail({
 
   /** Supplier */
   if (role === 'supplier') {
-    const mineR = (r) => !r.supplierId || r.supplierId === actor;
+    const mineR = (r: Requisition) => !r.supplierId || r.supplierId === actor;
     const rMine = reqs.filter(mineR);
-    const iMine = invs.filter((i) => !i.supplierId || i.supplierId === actor);
+    const iMine: RailInvoice[] = invs.filter((i) => !i.supplierId || i.supplierId === actor);
     const reqById = Object.fromEntries(reqs.map((r) => [r.id, r]));
     /** Invoice is proformaReceived immediately; requisition stays proformaAwaitingClerk until clerk accepts — only then is it with finance. */
     const finance = iMine.filter((i) => {
@@ -1026,7 +1067,7 @@ export function getWorkspaceRail({
   /** Fallback */
   return {
     eyebrow: k ? 'Incamake' : 'Quick glance',
-    title: (typeof t === 'function' ? t(`roles.${role}`) : null) || ROLE_LABELS[role] || 'Workspace',
+    title: (typeof t === 'function' ? t(`roles.${role}`) : null) || (isValidRole(role) ? ROLE_LABELS[role] : '') || 'Workspace',
     metrics: [
       { label: k ? 'Isaba' : 'Requisitions', value: reqs.length },
       { label: k ? 'Inyemezabuguzi' : 'Invoices', value: invs.length },
@@ -1034,7 +1075,7 @@ export function getWorkspaceRail({
     notify: null,
     shortcuts: pickShortcuts(
       role,
-      (NAV_BY_ROLE[role] || []).map((i) => i.segment).filter((s) => s !== 'dashboard')
+      (isValidRole(role) ? NAV_BY_ROLE[role] : []).map((i) => i.segment).filter((s) => s !== 'dashboard')
     ).slice(0, 5),
     actions: [],
     tip: k

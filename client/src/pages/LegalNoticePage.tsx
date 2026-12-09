@@ -286,7 +286,9 @@ const LEGAL_KEYS = {
   },
 };
 
-export default function LegalNoticePage({ doc }) {
+type LegalDoc = keyof typeof LEGAL_KEYS;
+
+export default function LegalNoticePage({ doc }: { doc: LegalDoc }) {
   const { t } = useI18n();
   const cfg = LEGAL_KEYS[doc] || LEGAL_KEYS.privacy;
 

@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.tsx';
 import { useI18n } from '../i18n/I18nContext.tsx';
-import { apiFetch } from '../api/client.ts';
+import { ApiError, apiFetch } from '../api/client.ts';
 import styles from './auth/AuthForms.module.css';
 
 export default function ActivateAccountPage() {
@@ -20,7 +20,7 @@ export default function ActivateAccountPage() {
   if (bootstrapping) return <p className={styles.wait}>{t('auth.checking')}</p>;
   if (user) return <Navigate to={`/app/${user.role}/dashboard`} replace />;
 
-  async function onSubmit(e) {
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError('');
     setSuccess('');
@@ -34,7 +34,7 @@ export default function ActivateAccountPage() {
     }
     setLoading(true);
     try {
-      const data = await apiFetch('/auth/complete-invite', {
+      const data = await apiFetch<{ message?: string } | null>('/auth/complete-invite', {
         method: 'POST',
         body: JSON.stringify({
           email: email.trim(),
@@ -47,7 +47,7 @@ export default function ActivateAccountPage() {
       setPassword('');
       setConfirm('');
     } catch (err) {
-      setError(err.body?.error || err.message || t('auth.activateFail'));
+      setError((err instanceof ApiError && err.body?.error) || (err instanceof Error && err.message) || t('auth.activateFail'));
     } finally {
       setLoading(false);
     }
@@ -57,13 +57,13 @@ export default function ActivateAccountPage() {
     setError('');
     setResendLoading(true);
     try {
-      const data = await apiFetch('/auth/resend-invite-otp', {
+      const data = await apiFetch<{ message?: string } | null>('/auth/resend-invite-otp', {
         method: 'POST',
         body: JSON.stringify({ email: email.trim() }),
       });
       setSuccess(data?.message || t('auth.checkEmail'));
     } catch (err) {
-      setError(err.body?.error || err.message || t('auth.wentWrong'));
+      setError((err instanceof ApiError && err.body?.error) || (err instanceof Error && err.message) || t('auth.wentWrong'));
     } finally {
       setResendLoading(false);
     }

@@ -1,12 +1,25 @@
 import EcungaWordmarkSvg from './EcungaWordmarkSvg.tsx';
 import styles from './EcungaLogo.module.css';
 
+export type WordmarkSize = 'md' | 'lg';
+
+export interface WordmarkProps {
+  className?: string;
+  size?: WordmarkSize;
+  footer?: boolean;
+}
+
+export interface AdaptiveWordmarkProps extends WordmarkProps {
+  centered?: boolean;
+  ariaLabel?: string;
+}
+
 /** Light-on-dark wordmark (sidebar, dark hero panels). */
-export function EcungaWordmarkSidebar({ className = '' }) {
+export function EcungaWordmarkSidebar({ className = '' }: { className?: string }) {
   return <EcungaWordmarkAdaptive className={className} size="lg" centered />;
 }
 
-export function EcungaWordmarkLight({ className = '', size, footer = false }) {
+export function EcungaWordmarkLight({ className = '', size, footer = false }: WordmarkProps) {
   return (
     <EcungaWordmarkSvg
       variant="onDark"
@@ -24,7 +37,7 @@ export function EcungaWordmarkLight({ className = '', size, footer = false }) {
 }
 
 /** Dark-on-light wordmark (marketing header, auth on paper). */
-export function EcungaWordmarkOnLightSurface({ className = '', size, footer = false }) {
+export function EcungaWordmarkOnLightSurface({ className = '', size, footer = false }: WordmarkProps) {
   return (
     <EcungaWordmarkSvg
       variant="onLight"
@@ -48,7 +61,7 @@ export function EcungaWordmarkAdaptive({
   size,
   centered = false,
   ariaLabel = 'e-Cunga Portal',
-}) {
+}: AdaptiveWordmarkProps) {
   const wrapA11y = centered ? { role: 'img', 'aria-label': ariaLabel } : {};
 
   const cls = [
@@ -77,7 +90,7 @@ export function EcungaWordmarkAdaptive({
   );
 }
 
-export function EcungaWordmarkOnDarkPanel({ className = '' }) {
+export function EcungaWordmarkOnDarkPanel({ className = '' }: { className?: string }) {
   return (
     <EcungaWordmarkSvg
       variant="onDark"
@@ -88,7 +101,7 @@ export function EcungaWordmarkOnDarkPanel({ className = '' }) {
 }
 
 /** Sidebar: lettermark only (no word text, no monogram box). Uses `currentColor`. */
-export function EcungaSidebarIcon({ className = '' }) {
+export function EcungaSidebarIcon({ className = '' }: { className?: string }) {
   return (
     <svg
       className={className}
