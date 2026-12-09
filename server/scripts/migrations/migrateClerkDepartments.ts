@@ -17,7 +17,7 @@ if (!uri) {
   process.exit(1);
 }
 
-function isSilverbackLocation(loc) {
+function isSilverbackLocation(loc: unknown) {
   const v = String(loc || '')
     .trim()
     .toLowerCase()
@@ -29,7 +29,7 @@ function isSilverbackLocation(loc) {
   );
 }
 
-function isEmptyScopeField(v) {
+function isEmptyScopeField(v: unknown) {
   return !String(v ?? '').trim();
 }
 
@@ -51,7 +51,7 @@ for (const u of clerkCandidates) {
   const nurseDept = /^nurse$/i.test(dept);
   const nurseTeam = /^nurse$/i.test(team);
   if (nurseDept || nurseTeam) {
-    const patch = { department: 'Nursing' };
+    const patch: { department: string; team?: string } = { department: 'Nursing' };
     if (nurseTeam) patch.team = '';
     await User.updateOne({ _id: u._id }, { $set: patch });
     nurseClerks += 1;

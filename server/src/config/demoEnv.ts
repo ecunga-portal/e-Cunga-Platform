@@ -9,13 +9,13 @@ const DEFAULT_ADMIN_EMAIL = 'admin@ecunga.com';
 
 const DEFAULT_ADMIN_FULL_NAME = 'Irene Fiston Hirwa';
 
-function envString(key, fallback) {
+function envString(key: string, fallback: string) {
   const v = process.env[key];
   if (v == null || String(v).trim() === '') return fallback;
   return String(v).trim();
 }
 
-function envEmail(key, fallback) {
+function envEmail(key: string, fallback: string) {
   return envString(key, fallback).toLowerCase();
 }
 

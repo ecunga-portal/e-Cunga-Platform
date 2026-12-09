@@ -11,12 +11,40 @@ import PortalNotification from '../models/PortalNotification.js';
 import ActivityLog from '../models/ActivityLog.js';
 import MasterStockItem from '../models/MasterStockItem.js';
 import { clerkCanAccessStockItem, portalRowVisibleToUser, requisitionScopeQuery } from './orgScope.service.js';
-import StockEditRequest from '../models/StockEditRequest.js';
+import StockEditRequest, { type StockEditRequestRecord } from '../models/StockEditRequest.js';
+import type { UserRecord } from '../models/User.js';
+import type { StockItemRecord } from '../models/StockItem.js';
+import type { ConsumptionRecord } from '../models/Consumption.js';
+import type { RequisitionRecord } from '../models/Requisition.js';
+import type { InvoiceRecord } from '../models/Invoice.js';
+import type { SupplierCatalogItemRecord } from '../models/SupplierCatalogItem.js';
+import type { PortalMessageRecord } from '../models/PortalMessage.js';
+import type { PortalNotificationRecord } from '../models/PortalNotification.js';
+import type { MasterStockItemRecord } from '../models/MasterStockItem.js';
+import type { AuthUser } from '../types/express.js';
 
 const STATE_VERSION = 9;
 
+interface BuyerSupervisor {
+  id: string;
+  fullName: string;
+  email: string;
+  team: string;
+  location: string;
+  phone: string;
+  jobTitle: string;
+}
+
+interface BuyerSupervisorGroup {
+  buyerCompanyId: string;
+  buyerCompanyName: string;
+  buyerLogoUrl: string;
+  buyerIndustry: string;
+  supervisors: BuyerSupervisor[];
+}
+
 /** Buyer facilities linked to a supplier company, with active supervisors (supplier portal). */
-async function buildBuyerSupervisorDirectory(supplierCompanyId) {
+async function buildBuyerSupervisorDirectory(supplierCompanyId: string): Promise<BuyerSupervisorGroup[]> {
   const sid = supplierCompanyId != null ? String(supplierCompanyId).trim() : '';
   if (!sid) return [];
 
@@ -36,7 +64,7 @@ async function buildBuyerSupervisorDirectory(supplierCompanyId) {
     .sort({ fullName: 1 })
     .lean();
 
-  const byCompany = new Map();
+  const byCompany = new Map<string, BuyerSupervisorGroup>();
   for (const b of buyers) {
     byCompany.set(String(b._id), {
       buyerCompanyId: String(b._id),
@@ -63,10 +91,10 @@ async function buildBuyerSupervisorDirectory(supplierCompanyId) {
 }
 
 // Server-side in-memory cache for master stock queries to prevent database roundtrips
-const serverMasterStockCache = new Map();
+const serverMasterStockCache = new Map<string, { data: MasterStockItemRecord[]; timestamp: number }>();
 const MASTER_STOCK_CACHE_TTL = 5 * 60 * 1000; // 5 minutes in milliseconds
 
-async function getCachedData(key, fetchFn) {
+async function getCachedData(key: string, fetchFn: () => Promise<MasterStockItemRecord[]>) {
   const cached = serverMasterStockCache.get(key);
   const now = Date.now();
   if (cached && now - cached.timestamp < MASTER_STOCK_CACHE_TTL) {
@@ -78,7 +106,7 @@ async function getCachedData(key, fetchFn) {
 }
 
 /** Buyer organizations treated as healthcare workspace (aligned with client isHealthcareCompany). */
-function isHealthcareBuyerType(type) {
+function isHealthcareBuyerType(type: string | null | undefined) {
   const t = String(type ?? 'Healthcare').trim().toLowerCase();
   if (['hospitality', 'retail', 'public', 'institutions'].includes(t)) return false;
   if (t.startsWith('hospitality') || t.startsWith('retail') || t === 'institutions') return false;
@@ -86,7 +114,7 @@ function isHealthcareBuyerType(type) {
 }
 
 /** Get trending master stock sorted by frequency on buyer requisitions */
-async function getTrendingMasterStock(sector) {
+async function getTrendingMasterStock(sector: string) {
   const cacheKey = `trending-${sector}`;
   return getCachedData(cacheKey, async () => {
     const days = 120;
@@ -103,7 +131,7 @@ async function getTrendingMasterStock(sector) {
       return items;
     }
 
-    const lineAgg = await Requisition.aggregate([
+    const lineAgg = await Requisition.aggregate<{ _id: string | null; requests: number; units: number }>([
       {
         $match: {
           companyId: { $in: healthcareCompanyIds },
@@ -131,11 +159,11 @@ async function getTrendingMasterStock(sector) {
           Number(row.requests || 0) * 2 + Math.min(Number(row.units || 0), 1000) * 0.02;
         return { k, sc };
       })
-      .filter(Boolean);
+      .filter((x) => x !== null);
 
     const descToScore = new Map(topDesc.map((x) => [x.k, x.sc]));
 
-    function scoreItem(m) {
+    function scoreItem(m: { name?: string | null }) {
       const name = String(m.name || '').trim().toLowerCase();
       if (!name) return 0;
       let s = descToScore.get(name) || 0;
@@ -155,7 +183,7 @@ async function getTrendingMasterStock(sector) {
 }
 
 /** Role inbox (no userId) or personal (userId matches). Avoids user-targeted rows leaking to everyone with the same role. */
-function portalRoleOrPersonalFilter(companyId, role, userId) {
+function portalRoleOrPersonalFilter(companyId: string, role: string, userId: string) {
   const uid = userId != null ? String(userId).trim() : '';
   const roleBroadcast = {
     role,
@@ -170,7 +198,7 @@ function portalRoleOrPersonalFilter(companyId, role, userId) {
   };
 }
 
-function mapUser(u) {
+function mapUser(u: UserRecord) {
   return {
     id: u._id,
     incrementalId: u.incrementalId ?? null,
@@ -190,7 +218,7 @@ function mapUser(u) {
   };
 }
 
-function mapStock(s) {
+function mapStock(s: StockItemRecord) {
   return {
     id: s._id,
     name: s.name,
@@ -211,7 +239,7 @@ function mapStock(s) {
   };
 }
 
-function mapConsumption(c) {
+function mapConsumption(c: ConsumptionRecord) {
   return {
     id: c._id,
     itemId: c.itemId,
@@ -228,7 +256,7 @@ function mapConsumption(c) {
   };
 }
 
-function mapRequisition(r) {
+function mapRequisition(r: RequisitionRecord) {
   return {
     id: r._id,
     title: r.title,
@@ -259,7 +287,7 @@ function mapRequisition(r) {
   };
 }
 
-function mapInvoice(i) {
+function mapInvoice(i: InvoiceRecord) {
   const amt = Number(i.amount || 0);
   const amtPaid = Number(i.amountPaid || 0);
   const balanceDue = Math.max(0, amt - amtPaid);
@@ -297,7 +325,7 @@ function mapInvoice(i) {
   };
 }
 
-function mapCatalog(row) {
+function mapCatalog(row: SupplierCatalogItemRecord) {
   return {
     id: row._id,
     supplierId: row.supplierId || '',
@@ -315,7 +343,7 @@ function mapCatalog(row) {
   };
 }
 
-function mapMessage(m) {
+function mapMessage(m: PortalMessageRecord) {
   return {
     id: m._id,
     role: m.role,
@@ -331,7 +359,7 @@ function mapMessage(m) {
   };
 }
 
-function mapNotification(n) {
+function mapNotification(n: PortalNotificationRecord) {
   return {
     id: n._id,
     role: n.role,
@@ -347,7 +375,7 @@ function mapNotification(n) {
   };
 }
 
-function mapStockEditRequest(r) {
+function mapStockEditRequest(r: StockEditRequestRecord) {
   return {
     id: r._id,
     companyId: r.companyId,
@@ -365,7 +393,7 @@ function mapStockEditRequest(r) {
   };
 }
 
-export async function buildPortalState(companyId, authUser) {
+export async function buildPortalState(companyId: string, authUser: AuthUser) {
   const company = await Company.findById(companyId).lean();
   const isGlobal = Boolean(company?.isPlatformTenant);
   const userId = authUser?.id != null ? String(authUser.id).trim() : '';
@@ -373,7 +401,6 @@ export async function buildPortalState(companyId, authUser) {
   const supplierCompanyId = authUser?.companyId != null ? String(authUser.companyId).trim() : '';
 
   const isGlobalAdmin = isGlobal && role === 'admin';
-  const userFilter = isGlobalAdmin ? {} : { companyId };
   const globalQueryFilter = isGlobalAdmin ? {} : { companyId };
 
   // Cross-tenant filtering:
@@ -472,8 +499,8 @@ export async function buildPortalState(companyId, authUser) {
   }
 
   /** Canonical org names and supervisor permissions for user lists */
-  let companyNameLookup = {};
-  let companySupervisorPermsMap = {};
+  let companyNameLookup: Record<string, string> = {};
+  const companySupervisorPermsMap: Record<string, string[]> = {};
   if (mergedUsers.length) {
     const tenantIds = [...new Set(mergedUsers.map((u) => u.companyId).filter(Boolean))];
     if (tenantIds.length) {

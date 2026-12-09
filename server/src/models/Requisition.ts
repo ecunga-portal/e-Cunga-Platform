@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+import mongoose, { type InferSchemaType } from 'mongoose';
 
 const lineSchema = new mongoose.Schema(
   {
@@ -60,4 +60,6 @@ const requisitionSchema = new mongoose.Schema(
 requisitionSchema.index({ companyId: 1, updatedAt: -1 });
 requisitionSchema.index({ supplierId: 1, updatedAt: -1 });
 
-export default mongoose.models.Requisition || mongoose.model('Requisition', requisitionSchema);
+export type RequisitionRecord = InferSchemaType<typeof requisitionSchema>;
+
+export default mongoose.model('Requisition', requisitionSchema);

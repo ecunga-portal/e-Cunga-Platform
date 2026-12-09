@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+import mongoose, { type InferSchemaType } from 'mongoose';
 
 /** Atomic sequence for auto-incrementing numeric IDs (e.g. user record numbers). */
 const counterSchema = new mongoose.Schema(
@@ -9,4 +9,6 @@ const counterSchema = new mongoose.Schema(
   { collection: 'counters' }
 );
 
-export default mongoose.models.Counter || mongoose.model('Counter', counterSchema);
+export type CounterRecord = InferSchemaType<typeof counterSchema>;
+
+export default mongoose.model('Counter', counterSchema);

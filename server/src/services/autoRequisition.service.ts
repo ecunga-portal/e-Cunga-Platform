@@ -1,13 +1,14 @@
 import Requisition from '../models/Requisition.js';
-import User from '../models/User.js';
+import User, { type UserRecord } from '../models/User.js';
+import type { StockItemRecord } from '../models/StockItem.js';
 import { allocateRequisitionId } from './requisitionIds.service.js';
-import { logActivity } from './activityLog.service.js';
 import { messageRole, notifyRole } from './notify.service.js';
 import { clerkCanAccessStockItem, compactNotifyScope, requisitionNotifyScope } from './orgScope.service.js';
+import { errorMessage } from '../utils/errors.js';
 
 const AUTO_TITLE_PREFIX = 'Auto restock: ';
 
-async function resolveClerkForStockScope(companyId, item, owner) {
+async function resolveClerkForStockScope(companyId: string, item: StockItemRecord, owner: UserRecord | null) {
   if (owner?.role === 'clerk') return owner;
   const clerks = await User.find({ companyId, role: 'clerk', isActive: true })
     .select('_id fullName location department team')
@@ -37,11 +38,15 @@ export async function runBatchAutoRequisitions() {
   console.log(`[cron] Batch auto-requisition check started for ${items.length} items...`);
 
   // Group by companyId + ownerId
-  const groups = new Map();
+  const groups = new Map<string, typeof items>();
   for (const item of items) {
     const key = `${item.companyId}:${item.ownerId}`;
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(item);
+    let group = groups.get(key);
+    if (!group) {
+      group = [];
+      groups.set(key, group);
+    }
+    group.push(item);
   }
 
   let requisitionsCreated = 0;
@@ -63,7 +68,7 @@ export async function runBatchAutoRequisitions() {
       }).lean();
 
       // Collect all item descriptions already requested
-      const alreadyRequestedNames = new Set();
+      const alreadyRequestedNames = new Set<string>();
       for (const pr of pendingReqs) {
         for (const line of pr.lines || []) {
           if (line.description) alreadyRequestedNames.add(line.description.trim().toLowerCase());
@@ -124,7 +129,7 @@ export async function runBatchAutoRequisitions() {
       }
 
     } catch (err) {
-      console.error(`[cron] Failed grouped auto-requisition for ${key}:`, err.message);
+      console.error(`[cron] Failed grouped auto-requisition for ${key}:`, errorMessage(err));
     }
   }
 
@@ -186,7 +191,7 @@ export async function autoSubmitDrafts() {
       await messageRole(draft.companyId, 'supervisor', 'Auto restock batch pending', `${draft.title} is in the approval queue.`, draft.clerkName || 'System', autoScope);
 
     } catch (err) {
-      console.error(`[cron] Failed to process auto-draft ${draft._id}:`, err.message);
+      console.error(`[cron] Failed to process auto-draft ${draft._id}:`, errorMessage(err));
     }
   }
 

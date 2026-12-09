@@ -1,4 +1,7 @@
-import mongoose from 'mongoose';
+import mongoose, { type InferSchemaType } from 'mongoose';
+
+export const USER_ROLES = ['admin', 'clerk', 'supervisor', 'accountant', 'supplier'] as const;
+export type UserRole = (typeof USER_ROLES)[number];
 
 const userSchema = new mongoose.Schema(
   {
@@ -13,7 +16,7 @@ const userSchema = new mongoose.Schema(
     role: {
       type: String,
       required: true,
-      enum: ['admin', 'clerk', 'supervisor', 'accountant', 'supplier'],
+      enum: USER_ROLES,
     },
     industry: { type: String, default: '' },
     team: { type: String, default: '' },
@@ -37,4 +40,6 @@ const userSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-export default mongoose.models.User || mongoose.model('User', userSchema);
+export type UserRecord = InferSchemaType<typeof userSchema>;
+
+export default mongoose.model('User', userSchema);

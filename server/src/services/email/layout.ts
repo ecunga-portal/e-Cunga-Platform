@@ -15,7 +15,7 @@ export function clientBaseUrl() {
 }
 
 /** Absolute URL to a client path (e.g. `/login`). */
-export function clientPathUrl(path) {
+export function clientPathUrl(path: string | null | undefined) {
   const base = clientBaseUrl();
   const p = String(path || '').trim();
   if (!p) return base;
@@ -24,9 +24,9 @@ export function clientPathUrl(path) {
 
 /**
  * Deep links for onboarding emails. Unauthenticated users hitting /app/... are sent to login and redirected back after sign-in.
- * @param {string} [role] — `supervisor` | `supplier` | other (defaults to supervisor paths).
+ * @param role — `supervisor` | `supplier` | other (defaults to supervisor paths).
  */
-export function portalOnboardingPaths(role) {
+export function portalOnboardingPaths(role?: string | null) {
   const r = String(role || '').toLowerCase();
   if (r === 'supplier') {
     return {
@@ -65,7 +65,7 @@ export function brandHeaderLogoHtml() {
 }
 
 /** Prefer a letter from a substantive word so names like “e-Cunga Portal” are not mistaken for the portal “E”. */
-function organizationMarkInitial(organizationName) {
+function organizationMarkInitial(organizationName: string | null | undefined) {
   const name = String(organizationName || '').trim();
   if (!name) return 'C';
   const tokens = name.split(/[^a-zA-Z0-9]+/).filter(Boolean);
@@ -74,7 +74,7 @@ function organizationMarkInitial(organizationName) {
 }
 
 /** When a supervisor’s company has no raster logo — not the portal “E”. */
-export function organizationHeaderMarkHtml(organizationName) {
+export function organizationHeaderMarkHtml(organizationName: string | null | undefined) {
   const name = String(organizationName || '').trim();
   const initial = organizationMarkInitial(name);
   const ch = escapeHtml(initial);
@@ -82,7 +82,7 @@ export function organizationHeaderMarkHtml(organizationName) {
   return `<div role="img" aria-label="${label}" style="display:block;margin:0 auto 14px;width:52px;height:52px;border-radius:14px;border:2px solid rgba(255,255,255,0.38);background:rgba(255,255,255,0.12);text-align:center;line-height:48px;font-family:${MAIL_FONT_STACK};font-size:22px;font-weight:800;color:#ffffff;">${ch}</div>`;
 }
 
-export function escapeHtml(s) {
+export function escapeHtml(s: unknown) {
   return String(s || '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -139,29 +139,30 @@ function formalContactFooterHtml() {
   return parts.join('');
 }
 
-/**
- * @param {{
- *   preheader?: string;
- *   headline: string;
- *   accent?: 'brand' | 'success' | 'warning' | 'danger' | 'neutral';
- *   bodyHtml: string;
- *   ctaLabel?: string;
- *   ctaPath?: string;
- *   secondaryCtaLabel?: string;
- *   secondaryCtaPath?: string;
- *   footerLine?: string;
- *   includeForgotPasswordLink?: boolean;
- *   headerLogoUrl?: string;
- *   headerBrandLine?: string;
- *   headerSubline?: string;
- *   headerInviteContext?: 'portal' | 'organization';
- *   headerOrganizationName?: string;
- * }} opts
- */
-export function buildEmailDocument(opts) {
+export type EmailAccent = 'brand' | 'success' | 'warning' | 'danger' | 'neutral';
+
+export interface EmailDocumentOptions {
+  preheader?: string;
+  headline: string;
+  accent?: EmailAccent;
+  bodyHtml: string;
+  ctaLabel?: string;
+  ctaPath?: string;
+  secondaryCtaLabel?: string;
+  secondaryCtaPath?: string;
+  footerLine?: string;
+  includeForgotPasswordLink?: boolean;
+  headerLogoUrl?: string;
+  headerBrandLine?: string;
+  headerSubline?: string;
+  headerInviteContext?: 'portal' | 'organization';
+  headerOrganizationName?: string;
+}
+
+export function buildEmailDocument(opts: EmailDocumentOptions) {
   const base = clientBaseUrl();
   const ctaUrl = opts.ctaPath ? `${base}${opts.ctaPath.startsWith('/') ? opts.ctaPath : `/${opts.ctaPath}`}` : `${base}/login`;
-  const accents = {
+  const accents: Record<EmailAccent, string> = {
     brand: BRAND,
     success: '#059669',
     warning: '#d97706',
@@ -273,28 +274,28 @@ ${pre}
 }
 
 /** Short body paragraph helper */
-export function emailParagraph(text) {
+export function emailParagraph(text: string) {
   return `<p style="margin:0 0 16px;font-family:${MAIL_FONT_STACK};color:#1e293b;" class="ec-email-text">${text}</p>`;
 }
 
 /** Bulleted list (items are trusted HTML fragments, typically pre-escaped). */
-export function emailBulletList(items) {
+export function emailBulletList(items: readonly string[]) {
   const li = items.map((html) => `<li style="margin:0 0 10px;color:#334155;" class="ec-email-text">${html}</li>`).join('');
   return `<ul style="margin:0 0 20px;padding-left:22px;font-family:${MAIL_FONT_STACK};color:#334155;font-size:15px;line-height:1.6;" class="ec-email-text">${li}</ul>`;
 }
 
 /** Section title for guide-style transactional emails */
-export function emailSectionHeading(text) {
+export function emailSectionHeading(text: string) {
   return `<p style="margin:26px 0 10px;font-family:${MAIL_FONT_STACK};font-size:12px;font-weight:800;color:#334155;letter-spacing:0.08em;text-transform:uppercase;border-top:1px solid #e2e8f0;padding-top:22px;" class="ec-email-header-text ec-email-border">${escapeHtml(text)}</p>`;
 }
 
 /** Left-border callout (summary, tips). `innerHtml` is trusted fragments (pre-escaped where needed). */
-export function emailTipBox(innerHtml) {
+export function emailTipBox(innerHtml: string) {
   return `<div style="margin:18px 0;padding:16px 18px;background:#f8fafc;border-left:4px solid ${BRAND};border-radius:0 12px 12px 0;font-family:${MAIL_FONT_STACK};font-size:14px;line-height:1.65;color:#334155;" class="ec-email-tip-bg ec-email-text">${innerHtml}</div>`;
 }
 
 /** Detail card */
-export function emailDetailCard(rows) {
+export function emailDetailCard(rows: readonly (readonly [label: string, valueHtml: string])[]) {
   const inner = rows
     .map(
       ([label, value]) =>
@@ -308,7 +309,7 @@ export function emailDetailCard(rows) {
 }
 
 /** Highlight box for OTP / temporary password */
-export function emailCredentialBox(title, innerHtml) {
+export function emailCredentialBox(title: string, innerHtml: string) {
   return `<div style="text-align:center;margin:26px 0;background:#f7f2f5;border:1px solid #e8d8e0;border-radius:12px;padding:22px 18px;" class="ec-email-credential-bg">
     <p style="margin:0 0 10px;font-family:${MAIL_FONT_STACK};font-size:12px;color:${MUTED};text-transform:uppercase;letter-spacing:0.06em;font-weight:700;" class="ec-email-header-text">${escapeHtml(title)}</p>
     ${innerHtml}

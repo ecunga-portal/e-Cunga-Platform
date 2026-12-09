@@ -1,9 +1,10 @@
+import type { Request, Response } from 'express';
 import { isDatabaseReady } from '../config/database.js';
 import ContactInquiry from '../models/ContactInquiry.js';
 import { emailContactInquiryToAdmins, sendContactConfirmationEmail } from '../services/email/marketing.emails.js';
 import { isNonEmptyString } from '../utils/validation.js';
 
-export async function submitContactInquiry(req, res) {
+export async function submitContactInquiry(req: Request, res: Response) {
   try {
     const { firstName, lastName, email, industry, message } = req.body || {};
 

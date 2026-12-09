@@ -1,3 +1,5 @@
+import { errorMessage } from '../utils/errors.js';
+
 /**
  * One-off tasks run once at boot when MongoDB is connected: optional demo seeding,
  * optional collection sync, legacy data seeding, the internal scheduler and Cloudinary.
@@ -41,7 +43,7 @@ export async function runStartupTasks() {
         synced.collections.map((c) => c.collection).join(', ')
       );
     } catch (error) {
-      console.error('[db] SYNC_DB_ON_START failed:', error.message);
+      console.error('[db] SYNC_DB_ON_START failed:', errorMessage(error));
     }
   }
 
@@ -52,14 +54,14 @@ export async function runStartupTasks() {
       console.log('[seed] Inserted legacy trusted partners into MongoDB.');
     }
   } catch (error) {
-    console.error('[seed] legacy trusted partners failed:', error.message);
+    console.error('[seed] legacy trusted partners failed:', errorMessage(error));
   }
 
   try {
     const { startInternalScheduler } = await import('./scheduler.js');
     startInternalScheduler();
   } catch (error) {
-    console.error('[scheduler] Failed to start:', error.message);
+    console.error('[scheduler] Failed to start:', errorMessage(error));
   }
 
   try {

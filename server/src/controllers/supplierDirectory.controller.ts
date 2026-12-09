@@ -1,3 +1,4 @@
+import type { Request, Response } from 'express';
 import { companyId } from '../utils/request.js';
 import User from '../models/User.js';
 import Company from '../models/Company.js';
@@ -11,7 +12,7 @@ import {
   industryDisplayLabel,
 } from '../utils/industry.js';
 
-export async function listSuppliers(req, res) {
+export async function listSuppliers(req: Request, res: Response) {
   try {
     const { search, industry, location } = req.query || {};
     const buyerCompanyId = companyId(req);
@@ -35,7 +36,7 @@ export async function listSuppliers(req, res) {
   }
 }
 
-export async function getSupplier(req, res) {
+export async function getSupplier(req: Request, res: Response) {
   try {
     const { supplierId } = req.params;
     const buyerCompanyId = companyId(req);
@@ -93,7 +94,7 @@ export async function getSupplier(req, res) {
   }
 }
 
-export async function connectSupplier(req, res) {
+export async function connectSupplier(req: Request, res: Response) {
   try {
     const { supplierId } = req.params;
     const myCompanyId = companyId(req);

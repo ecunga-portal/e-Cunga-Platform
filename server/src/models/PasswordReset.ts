@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+import mongoose, { type InferSchemaType } from 'mongoose';
 
 const passwordResetSchema = new mongoose.Schema(
   {
@@ -10,4 +10,6 @@ const passwordResetSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-export default mongoose.models.PasswordReset || mongoose.model('PasswordReset', passwordResetSchema);
+export type PasswordResetRecord = InferSchemaType<typeof passwordResetSchema>;
+
+export default mongoose.model('PasswordReset', passwordResetSchema);

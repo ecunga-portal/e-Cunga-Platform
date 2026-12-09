@@ -34,7 +34,7 @@ const DRY_RUN = process.argv.includes('--dry-run');
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/ecunga';
 
 // ── Mirrors the client-side normalization exactly ───────────────────────────
-function normalizeMembershipScope(value) {
+function normalizeMembershipScope(value: unknown) {
   const v = String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
   if (v === 'nurse' || v === 'nurses') return 'nursing';
   if (v === 'lab' || v === 'labs' || v === 'laboratory') return 'laboratory';

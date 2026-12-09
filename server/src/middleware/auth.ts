@@ -1,18 +1,19 @@
+import type { NextFunction, Request, Response } from 'express';
 import { verifyAuthToken } from '../utils/authToken.js';
 import { isDatabaseReady } from '../config/database.js';
 import { getMongoUserById } from '../services/auth.service.js';
-import { resolveEffectivePermissions } from '../utils/permissions.js';
+import { resolveEffectivePermissions, type Permission } from '../utils/permissions.js';
 import Company from '../models/Company.js';
-import User from '../models/User.js';
+import User, { type UserRole } from '../models/User.js';
 
-function parseToken(headerValue) {
+function parseToken(headerValue: string | undefined) {
   if (!headerValue || typeof headerValue !== 'string') return null;
   const [scheme, token] = headerValue.split(' ');
   if (scheme !== 'Bearer' || !token) return null;
   return token;
 }
 
-export function requireAuth(req, res, next) {
+export function requireAuth(req: Request, res: Response, next: NextFunction) {
   (async () => {
     try {
       const token = parseToken(req.headers.authorization);
@@ -49,20 +50,20 @@ export function requireAuth(req, res, next) {
   });
 }
 
-export function requireRoles(...roles) {
-  return (req, res, next) => {
+export function requireRoles(...roles: UserRole[]) {
+  return (req: Request, res: Response, next: NextFunction) => {
     if (!req.user) {
       return res.status(401).json({ error: 'Authentication required.' });
     }
-    if (!roles.includes(req.user.role)) {
+    if (!(roles as string[]).includes(req.user.role)) {
       return res.status(403).json({ error: 'Forbidden.' });
     }
     return next();
   };
 }
 
-export function requirePermission(...perms) {
-  return (req, res, next) => {
+export function requirePermission(...perms: Permission[]) {
+  return (req: Request, res: Response, next: NextFunction) => {
     (async () => {
       try {
         if (!req.user) {
@@ -74,7 +75,7 @@ export function requirePermission(...perms) {
           return next();
         }
         
-        let userPerms = [];
+        let userPerms: Permission[] = [];
         if (['supervisor', 'admin'].includes(req.user.role)) {
           const co = req.user.companyId
             ? await Company.findById(req.user.companyId).select('plan').lean()
@@ -110,7 +111,7 @@ export function requirePermission(...perms) {
  * Allow requests carrying X-Database-Setup-Key when DATABASE_SETUP_KEY is set (bootstrap),
  * otherwise require an authenticated admin.
  */
-export function requireSetupOrAdmin(req, res, next) {
+export function requireSetupOrAdmin(req: Request, res: Response, next: NextFunction) {
   const secret = process.env.DATABASE_SETUP_KEY?.trim();
   if (secret && req.get('x-database-setup-key') === secret) {
     return next();

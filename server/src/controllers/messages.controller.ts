@@ -1,3 +1,5 @@
+import type { Request, Response } from 'express';
+import { errorMessage } from '../utils/errors.js';
 import crypto from 'node:crypto';
 import PortalMessage from '../models/PortalMessage.js';
 import User from '../models/User.js';
@@ -6,7 +8,7 @@ import { compactNotifyScope, portalRowVisibleToUser } from '../services/orgScope
 
 const RECIPIENT_ROLES = new Set(['clerk', 'supervisor', 'accountant', 'admin', 'supplier']);
 
-export async function listMessages(req, res) {
+export async function listMessages(req: Request, res: Response) {
   const role = req.user.role;
   const userId = req.user.id;
   /** Role inbox (no userId) plus messages addressed to this user only. */
@@ -39,7 +41,7 @@ export async function listMessages(req, res) {
   });
 }
 
-export async function sendMessage(req, res) {
+export async function sendMessage(req: Request, res: Response) {
   try {
     const { toRole, title, body } = req.body || {};
     if (!toRole || typeof toRole !== 'string' || !RECIPIENT_ROLES.has(toRole)) {
@@ -86,7 +88,7 @@ export async function sendMessage(req, res) {
   }
 }
 
-export async function markMessageRead(req, res) {
+export async function markMessageRead(req: Request, res: Response) {
   try {
     const m = await PortalMessage.findById(req.params.id);
     if (!m) return res.status(404).json({ error: 'Not found' });
@@ -95,11 +97,11 @@ export async function markMessageRead(req, res) {
     await m.save();
     res.json({ ok: true });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: errorMessage(error) });
   }
 }
 
-export async function deleteMessage(req, res) {
+export async function deleteMessage(req: Request, res: Response) {
   try {
     const m = await PortalMessage.findById(req.params.id);
     if (!m) return res.status(404).json({ error: 'Not found' });
@@ -107,6 +109,6 @@ export async function deleteMessage(req, res) {
     await PortalMessage.deleteOne({ _id: m._id });
     res.json({ ok: true });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: errorMessage(error) });
   }
 }

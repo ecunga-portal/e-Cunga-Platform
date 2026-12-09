@@ -7,15 +7,16 @@ import mongoose from 'mongoose';
 dotenv.config();
 
 import User from '../../src/models/User.js';
-import { notifyRole, messageRole, notifyUser } from '../../src/services/notify.service.js';
+import { notifyRole } from '../../src/services/notify.service.js';
 import { portalBroadcastMatchesUser } from '../../src/services/orgScope.service.js';
 import { sendMail, isMailConfigured } from '../../src/services/email/transport.js';
+import { errorMessage } from '../../src/utils/errors.js';
 
 const COMPANY_ID = 'supplier_company_b2caa9e8-bcb1-425d-8811-9ad427521a2c';
 let passed = 0;
 let failed = 0;
 
-function assert(condition, label) {
+function assert(condition: unknown, label: string) {
   if (condition) {
     console.log(`  ✅ PASS: ${label}`);
     passed++;
@@ -26,7 +27,9 @@ function assert(condition, label) {
 }
 
 async function run() {
-  await mongoose.connect(process.env.MONGODB_URI);
+  const uri = process.env.MONGODB_URI;
+  if (!uri) throw new Error('MONGODB_URI is not set.');
+  await mongoose.connect(uri);
   console.log('\n=== E-Cunga Email Notification Integration Test ===\n');
 
   // 1. Mail configured?
@@ -57,6 +60,8 @@ async function run() {
   assert(!portalBroadcastMatchesUser(scopedEvent, { role: 'clerk', location: 'Remera', department: 'Nursing' }), 'Clerk mismatched scope is excluded');
 
   // 4. Live email test to supervisor
+  // The live tests below read each user's email; previously a missing user crashed with a TypeError.
+  if (!supervisor || !clerk || !accountant) throw new Error('Supervisor, clerk and accountant are all required.');
   console.log('\n--- 4. Live Email Delivery Tests ---');
   const mailResult = await sendMail({
     to: supervisor.email,
@@ -90,7 +95,7 @@ async function run() {
     await notifyRole(COMPANY_ID, 'supervisor', '[Test] Stock threshold reached', 'Item X is below minimum level.', 'warn', {});
     assert(true, 'notifyRole supervisor succeeded without error');
   } catch (e) {
-    assert(false, `notifyRole supervisor threw: ${e.message}`);
+    assert(false, `notifyRole supervisor threw: ${errorMessage(e)}`);
   }
 
   // 8. notifyRole — accountant
@@ -99,7 +104,7 @@ async function run() {
     await notifyRole(COMPANY_ID, 'accountant', '[Test] Finance review needed', 'Proforma ready for review.', 'neutral', {});
     assert(true, 'notifyRole accountant succeeded without error');
   } catch (e) {
-    assert(false, `notifyRole accountant threw: ${e.message}`);
+    assert(false, `notifyRole accountant threw: ${errorMessage(e)}`);
   }
 
   // 9. notifyRole — clerk (scoped)
@@ -108,7 +113,7 @@ async function run() {
     await notifyRole(COMPANY_ID, 'clerk', '[Test] Stock received', 'Items replenished.', 'ok', { scopeLocation: 'HQ Kigali', scopeDepartment: 'Operation' });
     assert(true, 'notifyRole clerk succeeded without error');
   } catch (e) {
-    assert(false, `notifyRole clerk threw: ${e.message}`);
+    assert(false, `notifyRole clerk threw: ${errorMessage(e)}`);
   }
 
   // Summary

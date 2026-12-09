@@ -9,7 +9,31 @@ import {
   buyerIndustryDisplay,
 } from '../utils/industry.js';
 
-function matchesSearch(s, searchLower) {
+/** Buyer company fields read for marketplace matching (lean CompanyRecord or document). */
+export interface MarketplaceBuyerCompany {
+  industry?: string | null;
+  linkedSupplierCompanyIds?: readonly string[] | null;
+}
+
+export interface MarketplaceQuery {
+  buyerCompanyId: string;
+  buyerCompany: MarketplaceBuyerCompany | null | undefined;
+  authUser: { industry?: string | null } | null | undefined;
+  /** Raw query-string values; coerced with String(). */
+  search?: unknown;
+  industry?: unknown;
+  location?: unknown;
+}
+
+interface SearchableSupplier {
+  companyName?: string | null;
+  industry?: string | null;
+  contactPerson?: string | null;
+  contactEmail?: string | null;
+  location?: string | null;
+}
+
+function matchesSearch(s: SearchableSupplier, searchLower: string) {
   const hay = [
     s.companyName,
     s.industry,
@@ -32,7 +56,7 @@ export async function listMarketplaceSuppliers({
   search = '',
   industry: industryQuery = '',
   location = '',
-}) {
+}: MarketplaceQuery) {
   const linkedIds = Array.isArray(buyerCompany?.linkedSupplierCompanyIds)
     ? buyerCompany.linkedSupplierCompanyIds.filter(Boolean)
     : [];
@@ -62,7 +86,7 @@ export async function listMarketplaceSuppliers({
     .select('companyId fullName email phone location industry')
     .lean();
 
-  const userByCompanyId = new Map();
+  const userByCompanyId = new Map<string, (typeof supplierUsers)[number]>();
   for (const u of supplierUsers) {
     const cid = String(u.companyId);
     if (!userByCompanyId.has(cid)) userByCompanyId.set(cid, u);
@@ -117,7 +141,7 @@ export async function listMarketplaceSuppliers({
 
   const supplierIds = suppliers.map((s) => s.id);
   if (supplierIds.length) {
-    const catalogCounts = await SupplierCatalogItem.aggregate([
+    const catalogCounts = await SupplierCatalogItem.aggregate<{ _id: string; count: number }>([
       { $match: { companyId: { $in: supplierIds } } },
       { $group: { _id: '$companyId', count: { $sum: 1 } } },
     ]);
@@ -139,7 +163,11 @@ export async function listMarketplaceSuppliers({
   };
 }
 
-export async function countMarketplaceSuppliers(buyerCompanyId, buyerCompany, authUser) {
+export async function countMarketplaceSuppliers(
+  buyerCompanyId: MarketplaceQuery['buyerCompanyId'],
+  buyerCompany: MarketplaceQuery['buyerCompany'],
+  authUser: MarketplaceQuery['authUser']
+) {
   const { total } = await listMarketplaceSuppliers({
     buyerCompanyId,
     buyerCompany,

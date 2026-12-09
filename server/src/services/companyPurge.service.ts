@@ -14,7 +14,7 @@ import PortalChatThread from '../models/PortalChatThread.js';
  * Deletes all workspace data tied to a company (non–platform-tenant orgs only).
  * Used when the last user for that company is removed by a platform admin.
  */
-export async function purgeTenantCompanyData(companyId) {
+export async function purgeTenantCompanyData(companyId: unknown) {
   const cid = String(companyId || '').trim();
   if (!cid) return { ok: false, reason: 'missing_companyId' };
 

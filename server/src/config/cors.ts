@@ -1,3 +1,5 @@
+import type { CorsOptions } from 'cors';
+
 /** Origins always allowed, plus CORS_ORIGINS (comma-separated) and CLIENT_URL from the environment. */
 function buildAllowedOrigins() {
   const envList = String(process.env.CORS_ORIGINS || '')
@@ -15,7 +17,7 @@ function buildAllowedOrigins() {
 }
 
 /** Options for the `cors` middleware. */
-export function buildCorsOptions() {
+export function buildCorsOptions(): CorsOptions {
   const allowedOrigins = buildAllowedOrigins();
   return {
     origin(origin, callback) {

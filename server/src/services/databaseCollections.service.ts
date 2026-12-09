@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { errorMessage } from '../utils/errors.js';
 import ActivityLog from '../models/ActivityLog.js';
 import ContactInquiry from '../models/ContactInquiry.js';
 import TrustedPartner from '../models/TrustedPartner.js';
@@ -53,7 +54,7 @@ export async function syncDatabaseCollections() {
     try {
       await Model.createCollection();
     } catch (err) {
-      const msg = String(err?.message || err);
+      const msg = String(errorMessage(err) || err);
       if (!/already exists|namespace exists/i.test(msg)) {
         throw err;
       }

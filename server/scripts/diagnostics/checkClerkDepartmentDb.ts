@@ -6,7 +6,7 @@ import 'dotenv/config';
 import mongoose from 'mongoose';
 import User from '../../src/models/User.js';
 import StockItem from '../../src/models/StockItem.js';
-import { normalizeOrgScopePart, userOrgScopeKey } from '../../src/services/orgScope.service.js';
+import { normalizeOrgScopePart, userOrgScopeKey, type ScopeUser } from '../../src/services/orgScope.service.js';
 
 const uri = process.env.MONGODB_URI?.trim();
 if (!uri) {
@@ -14,7 +14,7 @@ if (!uri) {
   process.exit(1);
 }
 
-function scopeKey(userLike) {
+function scopeKey(userLike: ScopeUser) {
   return userOrgScopeKey(userLike) || '(incomplete — personal-owner view only)';
 }
 

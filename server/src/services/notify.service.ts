@@ -17,21 +17,52 @@ import {
   clientBaseUrl,
 } from './email/layout.js';
 
-function severityAccent(sev) {
+/** Matches the PortalNotification `severity` enum. */
+export type NotifySeverity = 'ok' | 'warn' | 'bad' | 'neutral';
+
+export interface NotifyScopeOptions {
+  /** When both are set, only users in this department + location receive the broadcast. */
+  scopeDepartment?: string;
+  scopeLocation?: string;
+  /** Store the in-app notification/message only; send no email. */
+  skipEmail?: boolean;
+}
+
+interface TeamMemberGuideMeta {
+  newMemberEmail?: string;
+  newMemberRole?: string;
+  organizationName?: string;
+  newMemberName?: string;
+  newMemberLocation?: string;
+}
+
+export interface NotifyRoleOptions extends NotifyScopeOptions {
+  excludeEmails?: readonly (string | null | undefined)[];
+  guideType?: 'team_member_added';
+  guideMeta?: TeamMemberGuideMeta;
+  /** Accepted from callers but not read: role notifications already email unless `skipEmail` is set. */
+  forceSupervisorEmail?: boolean;
+}
+
+interface EmailRecipient {
+  fullName?: string | null;
+}
+
+function severityAccent(sev: NotifySeverity) {
   if (sev === 'bad') return 'danger';
   if (sev === 'warn') return 'warning';
   return 'neutral';
 }
 
-function greetingFirstName(fullName) {
+function greetingFirstName(fullName: string | null | undefined) {
   const s = String(fullName || '').trim();
   if (!s) return 'there';
   return s.split(/\s+/)[0];
 }
 
-function humanizeRole(role) {
+function humanizeRole(role: string | null | undefined) {
   const r = String(role || '').toLowerCase();
-  const map = {
+  const map: Record<string, string> = {
     supervisor: 'Supervisor',
     clerk: 'Inventory clerk',
     accountant: 'Accountant',
@@ -41,7 +72,7 @@ function humanizeRole(role) {
   return map[r] || (r ? r.charAt(0).toUpperCase() + r.slice(1) : 'Team member');
 }
 
-function buildTeamMemberAddedEmail(recipient, options) {
+function buildTeamMemberAddedEmail(recipient: EmailRecipient, options: NotifyRoleOptions) {
   const { newMemberEmail, newMemberRole, organizationName, newMemberName, newMemberLocation } = options.guideMeta || {};
   const first = greetingFirstName(recipient.fullName);
   const org = escapeHtml(organizationName || 'your organization');
@@ -107,7 +138,7 @@ function buildTeamMemberAddedEmail(recipient, options) {
   return { html, text };
 }
 
-function buildGenericRoleNotifyEmail(recipient, title, body, severity, role) {
+function buildGenericRoleNotifyEmail(recipient: EmailRecipient, title: string, body: string, severity: NotifySeverity, role: string) {
   const first = greetingFirstName(recipient.fullName);
   const accent = severityAccent(severity);
   const roleLabel = escapeHtml(role);
@@ -138,7 +169,14 @@ function buildGenericRoleNotifyEmail(recipient, title, body, severity, role) {
   return { html, text };
 }
 
-export async function notifyRole(companyId, role, title, body, severity = 'neutral', options = {}) {
+export async function notifyRole(
+  companyId: string,
+  role: string,
+  title: string,
+  body: string,
+  severity: NotifySeverity = 'neutral',
+  options: NotifyRoleOptions = {}
+) {
   const scopeOpts = compactNotifyScope({
     scopeDepartment: options.scopeDepartment,
     scopeLocation: options.scopeLocation,
@@ -179,7 +217,14 @@ export async function notifyRole(companyId, role, title, body, severity = 'neutr
   }
 }
 
-export async function messageRole(companyId, role, title, body, from = 'System', options = {}) {
+export async function messageRole(
+  companyId: string,
+  role: string,
+  title: string,
+  body: string,
+  from = 'System',
+  options: NotifyScopeOptions = {}
+) {
   const scopeOpts = compactNotifyScope({
     scopeDepartment: options.scopeDepartment,
     scopeLocation: options.scopeLocation,
@@ -229,7 +274,7 @@ export async function messageRole(companyId, role, title, body, from = 'System',
   }
 }
 
-function buildPersonalNotifyEmail(user, title, body, severity) {
+function buildPersonalNotifyEmail(user: EmailRecipient, title: string, body: string, severity: NotifySeverity) {
   const first = greetingFirstName(user.fullName);
   const accent = severityAccent(severity);
   const html = buildEmailDocument({
@@ -254,7 +299,13 @@ function buildPersonalNotifyEmail(user, title, body, severity) {
   return { html, text };
 }
 
-export async function notifyUser(userId, title, body, severity = 'neutral', options = {}) {
+export async function notifyUser(
+  userId: string,
+  title: string,
+  body: string,
+  severity: NotifySeverity = 'neutral',
+  options: Pick<NotifyScopeOptions, 'skipEmail'> = {}
+) {
   const user = await User.findById(userId).lean();
   if (!user) return;
 
@@ -272,7 +323,13 @@ export async function notifyUser(userId, title, body, severity = 'neutral', opti
   }).catch((err) => console.error(`[notifyUser] email failed for ${user.email}:`, err));
 }
 
-export async function messageUser(userId, title, body, from = 'System', options = {}) {
+export async function messageUser(
+  userId: string,
+  title: string,
+  body: string,
+  from = 'System',
+  options: Pick<NotifyScopeOptions, 'skipEmail'> = {}
+) {
   const user = await User.findById(userId).lean();
   if (!user) return;
 

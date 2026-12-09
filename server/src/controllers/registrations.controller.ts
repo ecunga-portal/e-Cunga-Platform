@@ -1,10 +1,11 @@
+import type { Request, Response } from 'express';
 import { emailCompanyRegistrationRejected, emailUserAccountApproved } from '../services/email/registration.emails.js';
 import Company from '../models/Company.js';
 import User from '../models/User.js';
 import { logActivity } from '../services/activityLog.service.js';
 import { canonicalIndustryFromInput, industryDisplayLabel } from '../utils/industry.js';
 
-export async function listPendingCompanies(_req, res) {
+export async function listPendingCompanies(_req: Request, res: Response) {
   try {
     const companies = await Company.find({ registrationStatus: 'pending' }).sort({ createdAt: -1 }).lean();
     const out = await Promise.all(
@@ -48,7 +49,7 @@ export async function listPendingCompanies(_req, res) {
   }
 }
 
-export async function listCompanies(_req, res) {
+export async function listCompanies(_req: Request, res: Response) {
   try {
     const companies = await Company.find().sort({ createdAt: -1 }).lean();
     const out = await Promise.all(
@@ -93,7 +94,7 @@ export async function listCompanies(_req, res) {
   }
 }
 
-export async function approveCompany(req, res) {
+export async function approveCompany(req: Request, res: Response) {
   try {
     const companyId = String(req.body?.companyId || '').trim();
     if (!companyId) {
@@ -135,7 +136,7 @@ export async function approveCompany(req, res) {
   }
 }
 
-export async function rejectCompany(req, res) {
+export async function rejectCompany(req: Request, res: Response) {
   try {
     const companyId = String(req.body?.companyId || '').trim();
     if (!companyId) return res.status(400).json({ error: 'companyId is required.' });
@@ -164,7 +165,7 @@ export async function rejectCompany(req, res) {
   }
 }
 
-export async function updateCompany(req, res) {
+export async function updateCompany(req: Request, res: Response) {
   try {
     const { companyId, name, industry, plan, usersLimit, skuLimit } = req.body || {};
     if (!companyId) return res.status(400).json({ error: 'companyId is required.' });

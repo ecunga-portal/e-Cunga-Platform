@@ -1,12 +1,12 @@
 import Requisition from '../models/Requisition.js';
 
 /** e.g. "Apr2026" — human-readable month bucket for IDs. */
-export function requisitionMonthTag(date = new Date()) {
+export function requisitionMonthTag(date: Date | string | number = new Date()) {
   return new Date(date).toLocaleString('en-US', { month: 'short', year: 'numeric' }).replace(/\s/g, '');
 }
 
 /** Prefix: Req-Manu-Apr2026- or Req-Auto-Apr2026- */
-export function buildRequisitionIdPrefix(kind, date = new Date()) {
+export function buildRequisitionIdPrefix(kind: string, date: Date | string | number = new Date()) {
   const mid = kind === 'auto' ? 'Auto' : 'Manu';
   return `Req-${mid}-${requisitionMonthTag(date)}-`;
 }
@@ -15,7 +15,8 @@ export function buildRequisitionIdPrefix(kind, date = new Date()) {
  * Next sequential id per company, kind (manu | auto), and calendar month of `date`.
  * Format: Req-Manu-Apr2026-0001 / Req-Auto-Apr2026-0001
  */
-export async function allocateRequisitionId(companyId, kind, date = new Date()) {
+// `_companyId` is unused: the sequence is global, not per company (kept for existing callers).
+export async function allocateRequisitionId(_companyId: string, kind: string, date: Date | string | number = new Date()) {
   const prefix = buildRequisitionIdPrefix(kind, date);
   const escaped = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const suffixRe = new RegExp(`^${escaped}(\\d{4})$`);

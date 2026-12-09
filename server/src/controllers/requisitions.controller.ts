@@ -1,3 +1,4 @@
+import type { Request, Response } from 'express';
 import crypto from 'node:crypto';
 import Requisition from '../models/Requisition.js';
 import { allocateRequisitionId } from '../services/requisitionIds.service.js';
@@ -20,18 +21,22 @@ import {
 import { assignedSupplierMatches } from '../services/requisition.service.js';
 import { sessionCompanyId } from '../utils/request.js';
 import { hospitalDisplayName } from '../services/company.service.js';
+import { errorMessage } from '../utils/errors.js';
 
-function invoiceTypeLabel(type) {
+/** A line item as sent in a request body (untyped input; only these fields are read). */
+type LineInput = Record<string, unknown>;
+
+function invoiceTypeLabel(type: unknown) {
   return String(type || 'proforma').trim();
 }
 
-export async function listRequisitions(req, res) {
+export async function listRequisitions(req: Request, res: Response) {
   const filter = requisitionScopeQuery(req.user);
   const requisitions = await Requisition.find(filter).sort({ updatedAt: -1 }).limit(500).lean();
   res.json({ requisitions });
 }
 
-export async function createRequisition(req, res) {
+export async function createRequisition(req: Request, res: Response) {
   try {
     const b = req.body || {};
     const lines = Array.isArray(b.lines) ? b.lines : [];
@@ -54,7 +59,7 @@ export async function createRequisition(req, res) {
       requestingDepartment: String(b.requestingDepartment || actor?.department || req.user?.department || actor?.team || req.user?.team || 'Operation').trim(),
       deliveryNote: String(b.deliveryNote || '').trim(),
       clerkJustification: String(b.clerkJustification || '').trim(),
-      lines: lines.map((line) => ({
+      lines: lines.map((line: LineInput) => ({
         description: String(line.description || '').trim() || 'Item',
         quantity: Math.max(0, Number(line.quantity) || 0),
         unit: String(line.unit || 'units'),
@@ -90,20 +95,20 @@ export async function createRequisition(req, res) {
     res.status(201).json({ requisition: doc });
   } catch (error) {
     console.error('[requisitions] Create error:', {
-      message: error.message,
-      stack: error.stack,
+      message: errorMessage(error),
+      stack: error instanceof Error ? error.stack : undefined,
       userId: req.user?.id,
       companyId: req.user?.companyId,
       body: req.body,
     });
     res.status(400).json({ 
       error: 'Unable to create requisition.',
-      details: error.message 
+      details: errorMessage(error)
     });
   }
 }
 
-export async function reviewRequisition(req, res) {
+export async function reviewRequisition(req: Request, res: Response) {
   try {
     const doc = await Requisition.findById(req.params.id);
     if (!doc) return res.status(404).json({ error: 'Requisition not found.' });
@@ -220,7 +225,7 @@ export async function reviewRequisition(req, res) {
   }
 }
 
-export async function submitSupplierProforma(req, res) {
+export async function submitSupplierProforma(req: Request, res: Response) {
   try {
     const doc = await Requisition.findById(req.params.id);
     if (!doc) return res.status(404).json({ error: 'Requisition not found.' });
@@ -247,7 +252,7 @@ export async function submitSupplierProforma(req, res) {
 
     // Update supplied quantities
     if (Array.isArray(b.lines) && b.lines.length > 0) {
-      b.lines.forEach((suppliedLine, index) => {
+      b.lines.forEach((suppliedLine: LineInput, index: number) => {
         if (doc.lines[index]) {
           doc.lines[index].suppliedQuantity = Math.max(0, Number(suppliedLine.suppliedQuantity) || 0);
         }
@@ -343,7 +348,7 @@ export async function submitSupplierProforma(req, res) {
   }
 }
 
-export async function reviewProformaAsClerk(req, res) {
+export async function reviewProformaAsClerk(req: Request, res: Response) {
   try {
     const doc = await Requisition.findById(req.params.id);
     if (!doc) return res.status(404).json({ error: 'Requisition not found.' });
@@ -428,7 +433,7 @@ export async function reviewProformaAsClerk(req, res) {
 }
 
 /** Clerk submits an auto-draft or re-submits an edited requisition to the supervisor queue */
-export async function submitDraft(req, res) {
+export async function submitDraft(req: Request, res: Response) {
   try {
     const doc = await Requisition.findById(req.params.id);
     if (!doc) return res.status(404).json({ error: 'Requisition not found.' });
@@ -456,7 +461,7 @@ export async function submitDraft(req, res) {
 }
 
 /** Clerk updates lines/priority of an unapproved requisition before supervisor approval */
-export async function updateDraft(req, res) {
+export async function updateDraft(req: Request, res: Response) {
   try {
     const doc = await Requisition.findById(req.params.id);
     if (!doc) return res.status(404).json({ error: 'Requisition not found.' });
@@ -467,7 +472,7 @@ export async function updateDraft(req, res) {
 
     const b = req.body || {};
     if (Array.isArray(b.lines) && b.lines.length > 0) {
-      doc.lines = b.lines.map((line) => ({
+      doc.lines = b.lines.map((line: LineInput) => ({
         description: String(line.description || '').trim() || 'Item',
         quantity: Math.max(0, Number(line.quantity) || 0),
         unit: String(line.unit || 'units'),
@@ -496,7 +501,7 @@ export async function updateDraft(req, res) {
 }
 
 /** Clerk cancels/deletes an unapproved requisition */
-export async function deleteDraft(req, res) {
+export async function deleteDraft(req: Request, res: Response) {
   try {
     const doc = await Requisition.findById(req.params.id);
     if (!doc) return res.status(404).json({ error: 'Requisition not found.' });
@@ -515,7 +520,7 @@ export async function deleteDraft(req, res) {
 }
 
 /** Clerk uploads external proforma/supporting document */
-export async function uploadExternalDocument(req, res) {
+export async function uploadExternalDocument(req: Request, res: Response) {
   try {
     const doc = await Requisition.findById(req.params.id);
     if (!doc) return res.status(404).json({ error: 'Requisition not found.' });
@@ -672,8 +677,8 @@ export async function uploadExternalDocument(req, res) {
     res.json({ requisition: doc, invoice });
   } catch (error) {
     console.error('[requisitions] Clerk upload external document error:', {
-      message: error.message,
-      stack: error.stack,
+      message: errorMessage(error),
+      stack: error instanceof Error ? error.stack : undefined,
       requisitionId: req.params.id,
       body: req.body,
     });
@@ -681,7 +686,7 @@ export async function uploadExternalDocument(req, res) {
       error: invoiceTypeLabel(req.body?.type) === 'final'
         ? 'Unable to upload external final invoice.'
         : 'Unable to upload external proforma.',
-      details: error.message,
+      details: errorMessage(error),
     });
   }
 }

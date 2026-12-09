@@ -1,5 +1,7 @@
+import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import multer from 'multer';
 import { MEDIA_UPLOAD_MAX_BYTES } from '../config/cloudinary.js';
+import { errorMessage } from '../utils/errors.js';
 
 /**
  * File-upload middleware (multer, in-memory). Every uploader used by the API lives here
@@ -72,11 +74,11 @@ export const contactReplyUpload = multer({
 });
 
 /** Runs a multer handler and turns upload errors into a 400 JSON response. */
-export function handleUpload(multerHandler, fallbackMessage = 'Upload failed.') {
-  return function uploadMiddleware(req, res, next) {
-    multerHandler(req, res, (err) => {
+export function handleUpload(multerHandler: RequestHandler, fallbackMessage = 'Upload failed.') {
+  return function uploadMiddleware(req: Request, res: Response, next: NextFunction) {
+    multerHandler(req, res, (err?: unknown) => {
       if (err) {
-        return res.status(400).json({ error: err.message || fallbackMessage });
+        return res.status(400).json({ error: errorMessage(err, fallbackMessage) });
       }
       next();
     });
@@ -84,9 +86,9 @@ export function handleUpload(multerHandler, fallbackMessage = 'Upload failed.') 
 }
 
 /** Like handleUpload, but only for multipart requests; JSON bodies pass straight through. */
-export function handleOptionalMultipartUpload(multerHandler, fallbackMessage = 'Upload error.') {
+export function handleOptionalMultipartUpload(multerHandler: RequestHandler, fallbackMessage = 'Upload error.') {
   const upload = handleUpload(multerHandler, fallbackMessage);
-  return function optionalMultipartUpload(req, res, next) {
+  return function optionalMultipartUpload(req: Request, res: Response, next: NextFunction) {
     const ct = req.headers['content-type'] || '';
     if (ct.includes('multipart/form-data')) {
       return upload(req, res, next);

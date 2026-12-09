@@ -1,8 +1,8 @@
 import crypto from 'node:crypto';
 
+export type OAuthProvider = 'google' | 'microsoft';
+
 export function getOAuthConfig() {
-  const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
-  
   return {
     google: {
       clientID: process.env.GOOGLE_CLIENT_ID,
@@ -26,7 +26,7 @@ export function generateOAuthState() {
   return crypto.randomBytes(32).toString('hex');
 }
 
-export function isOAuthConfigured(provider) {
-  const config = getOAuthConfig();
-  return config[provider]?.clientID && config[provider]?.clientSecret;
+export function isOAuthConfigured(provider: OAuthProvider) {
+  const config = getOAuthConfig()[provider];
+  return Boolean(config.clientID && config.clientSecret);
 }

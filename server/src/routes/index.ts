@@ -1,4 +1,5 @@
-import { Router } from 'express';
+import { Router, type Express } from 'express';
+import type { DatabaseStatus } from '../config/database.js';
 import healthRoutes from './health.routes.js';
 import authRoutes from './auth.routes.js';
 import contactRoutes from './contact.routes.js';
@@ -13,7 +14,7 @@ import newsletterRoutes from './newsletter.routes.js';
  */
 
 /** Routers that need MongoDB. Path → lazy module loader. */
-const DATABASE_ROUTES = [
+const DATABASE_ROUTES: ReadonlyArray<readonly [path: string, load: () => Promise<{ default: Router }>]> = [
   ['/api/public', () => import('./public.routes.js')],
   ['/api/database', () => import('./database.routes.js')],
   ['/api/portal', () => import('./portal.routes.js')],
@@ -38,7 +39,7 @@ const DATABASE_ROUTES = [
 
 const DB_MESSAGE = 'Database-backed routes are disabled in demo mode.';
 
-function unavailableRouter(message) {
+function unavailableRouter(message: string) {
   const router = Router();
   router.use((_req, res) => {
     res.status(503).json({ error: message });
@@ -47,19 +48,19 @@ function unavailableRouter(message) {
 }
 
 /** Root info + health checks (registered before anything else). */
-export function registerHealthRoutes(app, database) {
+export function registerHealthRoutes(app: Express, database: DatabaseStatus) {
   app.use(healthRoutes(database));
 }
 
 /** Public routes that work with or without a database. */
-export function registerPublicRoutes(app) {
+export function registerPublicRoutes(app: Express) {
   app.use('/api/contact', contactRoutes);
   app.use('/api/newsletter', newsletterRoutes);
   app.use('/api/auth', authRoutes);
 }
 
 /** DB-backed routes, or 503 placeholders when running in demo mode. */
-export async function registerDatabaseRoutes(app, database) {
+export async function registerDatabaseRoutes(app: Express, database: DatabaseStatus) {
   if (!database.connected) {
     for (const [path] of DATABASE_ROUTES) {
       app.use(path, unavailableRouter(DB_MESSAGE));

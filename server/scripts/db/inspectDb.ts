@@ -11,7 +11,7 @@ if (!uri) {
   process.exit(1);
 }
 
-function redactUri(u) {
+function redactUri(u: string) {
   try {
     const parsed = new URL(u);
     if (parsed.password) parsed.password = '***';
@@ -24,6 +24,7 @@ function redactUri(u) {
 
 await mongoose.connect(uri, { serverSelectionTimeoutMS: 15000 });
 const db = mongoose.connection.db;
+if (!db) throw new Error('MongoDB connection has no database handle.');
 const name = db.databaseName;
 
 console.log('Database:', name);

@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+import mongoose, { type InferSchemaType } from 'mongoose';
 
 const stockEditRequestSchema = new mongoose.Schema(
   {
@@ -25,4 +25,6 @@ const stockEditRequestSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-export default mongoose.models.StockEditRequest || mongoose.model('StockEditRequest', stockEditRequestSchema);
+export type StockEditRequestRecord = InferSchemaType<typeof stockEditRequestSchema>;
+
+export default mongoose.model('StockEditRequest', stockEditRequestSchema);

@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+import mongoose, { type InferSchemaType } from 'mongoose';
 
 const supplierCatalogItemSchema = new mongoose.Schema(
   {
@@ -20,4 +20,6 @@ const supplierCatalogItemSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-export default mongoose.models.SupplierCatalogItem || mongoose.model('SupplierCatalogItem', supplierCatalogItemSchema);
+export type SupplierCatalogItemRecord = InferSchemaType<typeof supplierCatalogItemSchema>;
+
+export default mongoose.model('SupplierCatalogItem', supplierCatalogItemSchema);

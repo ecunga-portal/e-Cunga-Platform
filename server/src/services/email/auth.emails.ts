@@ -10,12 +10,19 @@ import {
 
 /** Account-security emails: password change / reset flows. Each returns the sendMail promise. */
 
+/** The user fields these emails read. */
+interface SecurityEmailUser {
+  email: string;
+  fullName?: string | null;
+  companyName?: string | null;
+}
+
 function kigaliNow() {
   return new Date().toLocaleString('en-US', { timeZone: 'Africa/Kigali' });
 }
 
 /** Security alert after a signed-in user changed their password. */
-export function sendPasswordChangedEmail(user) {
+export function sendPasswordChangedEmail(user: SecurityEmailUser) {
   const html = buildEmailDocument({
     headline: 'Password changed',
     preheader: 'Your e-Cunga Portal password was just updated.',
@@ -37,7 +44,7 @@ export function sendPasswordChangedEmail(user) {
 }
 
 /** 6-digit code a signed-in user must enter to confirm a password change (valid 15 minutes). */
-export function sendPasswordChangeOtpEmail(user, otp) {
+export function sendPasswordChangeOtpEmail(user: SecurityEmailUser, otp: string) {
   const innerOtp = `<span style="font-size:34px;font-weight:800;color:#692751;letter-spacing:6px;font-family:Consolas,monospace;">${escapeHtml(otp)}</span>
       <p style="margin:12px 0 0;font-size:12px;color:#94a3b8;">This code expires in 15 minutes.</p>`;
 
@@ -62,7 +69,7 @@ export function sendPasswordChangeOtpEmail(user, otp) {
 }
 
 /** "Forgot password" link (token valid one hour). */
-export function sendPasswordResetLinkEmail(email, rawToken) {
+export function sendPasswordResetLinkEmail(email: string, rawToken: string) {
   const resetUrl = `${process.env.CLIENT_URL || 'http://localhost:5173'}/reset-password?token=${encodeURIComponent(rawToken)}`;
   const html = buildEmailDocument({
     preheader: `Reset your ${MAIL_PRODUCT_NAME} password`,
@@ -84,7 +91,7 @@ export function sendPasswordResetLinkEmail(email, rawToken) {
 }
 
 /** Security alert after a password was reset through the emailed link. */
-export function sendPasswordResetCompleteEmail(user) {
+export function sendPasswordResetCompleteEmail(user: SecurityEmailUser) {
   const html = buildEmailDocument({
     headline: 'Password reset complete',
     preheader: 'Your e-Cunga Portal password was reset.',

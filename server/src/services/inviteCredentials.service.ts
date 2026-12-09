@@ -16,7 +16,19 @@ export function generateInviteOtp6() {
  * Creates OTP setup for invited supplier users (no manual password, mail configured).
  * When mail is not configured, the workspace route does not use this path for suppliers.
  */
-export async function createAndEmailInviteOtp({ userId, email, fullName, companyName, role }) {
+export async function createAndEmailInviteOtp({
+  userId,
+  email,
+  fullName,
+  companyName,
+  role,
+}: {
+  userId: string;
+  email: string;
+  fullName: string;
+  companyName: string;
+  role: string;
+}) {
   const otp = generateInviteOtp6();
   const otpHash = await bcrypt.hash(otp, 10);
   const expiresAt = new Date(Date.now() + 30 * 60 * 1000);

@@ -1,4 +1,5 @@
-import Invoice from '../models/Invoice.js';
+import type { Request, Response } from 'express';
+import Invoice, { type InvoiceRecord } from '../models/Invoice.js';
 import Requisition from '../models/Requisition.js';
 import { logActivity } from '../services/activityLog.service.js';
 import { notifyRole, notifyUser, messageUser } from '../services/notify.service.js';
@@ -13,7 +14,7 @@ import { hospitalDisplayName } from '../services/company.service.js';
 import { requisitionCompactNotifyScope } from '../services/orgScope.service.js';
 import { sessionCompanyId } from '../utils/request.js';
 
-export async function listInvoices(req, res) {
+export async function listInvoices(req: Request, res: Response) {
   const role = req.user.role;
   let q;
   if (role === 'supplier') {
@@ -33,7 +34,7 @@ export async function listInvoices(req, res) {
   res.json({ invoices });
 }
 
-export async function createInvoice(req, res) {
+export async function createInvoice(req: Request, res: Response) {
   try {
     const b = req.body || {};
     const id = `inv_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -61,7 +62,7 @@ export async function createInvoice(req, res) {
   }
 }
 
-export async function updateInvoice(req, res) {
+export async function updateInvoice(req: Request, res: Response) {
   const doc = await Invoice.findById(req.params.id);
   if (!doc) return res.status(404).json({ error: 'Not found.' });
   
@@ -118,7 +119,7 @@ export async function updateInvoice(req, res) {
   return res.status(403).json({ error: 'Forbidden.' });
 }
 
-export async function reviewInvoiceAsAccountant(req, res) {
+export async function reviewInvoiceAsAccountant(req: Request, res: Response) {
   try {
     const doc = await Invoice.findById(req.params.id);
     if (!doc) return res.status(404).json({ error: 'Invoice not found.' });
@@ -222,7 +223,7 @@ export async function reviewInvoiceAsAccountant(req, res) {
   }
 }
 
-export async function markInvoicePaid(req, res) {
+export async function markInvoicePaid(req: Request, res: Response) {
   try {
     const doc = await Invoice.findById(req.params.id);
     if (!doc) return res.status(404).json({ error: 'Invoice not found.' });
@@ -241,7 +242,8 @@ export async function markInvoicePaid(req, res) {
     doc.paidBy = req.user.id;
     
     // Add payment tracking fields
-    if (req.body?.paymentChannel) doc.paymentChannel = String(req.body.paymentChannel);
+    // Request input; Mongoose validates the enum on save.
+    if (req.body?.paymentChannel) doc.paymentChannel = String(req.body.paymentChannel) as InvoiceRecord['paymentChannel'];
     if (req.body?.dueDate) doc.dueDate = new Date(req.body.dueDate);
     if (req.body?.paymentDeadline) doc.paymentDeadline = new Date(req.body.paymentDeadline);
     if (req.body?.paymentProofUrl) doc.paymentProofUrl = String(req.body.paymentProofUrl);
@@ -300,7 +302,7 @@ export async function markInvoicePaid(req, res) {
 }
 
 /** Record a partial payment. When cumulative amountPaid >= amount the invoice is auto-upgraded to 'paid'. */
-export async function recordPartialPayment(req, res) {
+export async function recordPartialPayment(req: Request, res: Response) {
   try {
     const doc = await Invoice.findById(req.params.id);
     if (!doc) return res.status(404).json({ error: 'Invoice not found.' });
@@ -331,7 +333,8 @@ export async function recordPartialPayment(req, res) {
     }
 
     // Add payment tracking fields
-    if (req.body?.paymentChannel) doc.paymentChannel = String(req.body.paymentChannel);
+    // Request input; Mongoose validates the enum on save.
+    if (req.body?.paymentChannel) doc.paymentChannel = String(req.body.paymentChannel) as InvoiceRecord['paymentChannel'];
     if (req.body?.dueDate) doc.dueDate = new Date(req.body.dueDate);
     if (req.body?.paymentDeadline) doc.paymentDeadline = new Date(req.body.paymentDeadline);
     if (req.body?.paymentProofUrl) doc.paymentProofUrl = String(req.body.paymentProofUrl);
@@ -395,7 +398,7 @@ export async function recordPartialPayment(req, res) {
 }
 
 /** Supplier fulfils on credit: same downstream steps as paid (delivery docs), without a payment record. */
-export async function markCreditPurchase(req, res) {
+export async function markCreditPurchase(req: Request, res: Response) {
   try {
     const doc = await Invoice.findById(req.params.id);
     if (!doc) return res.status(404).json({ error: 'Invoice not found.' });
@@ -412,13 +415,14 @@ export async function markCreditPurchase(req, res) {
     doc.status = 'creditPurchase';
     
     // Add payment tracking fields for credit purchase
-    if (req.body?.paymentChannel) doc.paymentChannel = String(req.body.paymentChannel);
+    // Request input; Mongoose validates the enum on save.
+    if (req.body?.paymentChannel) doc.paymentChannel = String(req.body.paymentChannel) as InvoiceRecord['paymentChannel'];
     if (req.body?.dueDate) doc.dueDate = new Date(req.body.dueDate);
     if (req.body?.paymentDeadline) doc.paymentDeadline = new Date(req.body.paymentDeadline);
     
     // Set up installment plan if provided
     if (req.body?.installments && Array.isArray(req.body.installments)) {
-      doc.installments = req.body.installments.map((inst) => ({
+      doc.installments = req.body.installments.map((inst: { amount?: unknown; dueDate?: string | number | null }) => ({
         amount: Number(inst.amount),
         paid: false,
         paidAt: null,
@@ -480,7 +484,7 @@ export async function markCreditPurchase(req, res) {
   }
 }
 
-export async function submitDeliveryNote(req, res) {
+export async function submitDeliveryNote(req: Request, res: Response) {
   try {
     const doc = await Invoice.findById(req.params.id);
     if (!doc) return res.status(404).json({ error: 'Invoice not found.' });
@@ -575,7 +579,7 @@ export async function submitDeliveryNote(req, res) {
   }
 }
 
-export async function submitFinalInvoice(req, res) {
+export async function submitFinalInvoice(req: Request, res: Response) {
   try {
     const doc = await Invoice.findById(req.params.id);
     if (!doc) return res.status(404).json({ error: 'Invoice not found.' });
@@ -666,7 +670,7 @@ export async function submitFinalInvoice(req, res) {
 }
 
 /** Accountant attaches or replaces a payment proof URL on a paid/closed invoice. */
-export async function attachPaymentProof(req, res) {
+export async function attachPaymentProof(req: Request, res: Response) {
   try {
     const doc = await Invoice.findById(req.params.id);
     if (!doc) return res.status(404).json({ error: 'Invoice not found.' });

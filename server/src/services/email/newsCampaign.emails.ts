@@ -2,7 +2,8 @@ import axios from 'axios';
 import NewsletterSubscription from '../../models/NewsletterSubscription.js';
 import User from '../../models/User.js';
 import NewsCampaign from '../../models/NewsCampaign.js';
-import { sendMail, isMailConfigured } from './transport.js';
+import { sendMail, isMailConfigured, type MailAttachment } from './transport.js';
+import { errorMessage } from '../../utils/errors.js';
 import {
   MAIL_PRODUCT_NAME,
   MAIL_FONT_STACK,
@@ -12,14 +13,36 @@ import {
   emailParagraph,
 } from './layout.js';
 
+/** Campaign fields the email builders read (a saved campaign or an unsaved preview). */
+export interface CampaignEmailContent {
+  subject: string;
+  headline: string;
+  bodyHtml?: string | null;
+  bodyText?: string | null;
+  heroImageUrl?: string | null;
+  attachments?: readonly CampaignAttachmentRef[] | null;
+}
+
+interface CampaignAttachmentRef {
+  url?: string | null;
+  filename?: string | null;
+  contentType?: string | null;
+}
+
+interface AudienceEntry {
+  email: string;
+  newsletter: boolean;
+  portal: boolean;
+}
+
 const SEND_DELAY_MS = 150;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function sleep(ms) {
+function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function isValidEmail(email) {
+function isValidEmail(email: unknown) {
   const t = String(email || '').trim().toLowerCase();
   return t.length > 0 && t.length <= 254 && EMAIL_RE.test(t);
 }
@@ -33,7 +56,7 @@ export async function getBulkAudience() {
     User.find({ isActive: true }).select('email').lean(),
   ]);
 
-  const map = new Map();
+  const map = new Map<string, AudienceEntry>();
 
   for (const sub of subs) {
     const email = String(sub.email || '').trim().toLowerCase();
@@ -74,14 +97,14 @@ export async function getBulkAudience() {
   };
 }
 
-function formatBodyHtml(bodyHtml) {
+function formatBodyHtml(bodyHtml: string | null | undefined) {
   const raw = String(bodyHtml || '').trim();
   if (!raw) return '';
   if (/<[a-z][\s\S]*>/i.test(raw)) return raw;
   return escapeHtml(raw).replace(/\n/g, '<br/>');
 }
 
-function buildUnsubscribeFooter(recipientEmail) {
+function buildUnsubscribeFooter(recipientEmail: string) {
   const support = process.env.MAIL_SUPPORT_EMAIL?.trim() || 'hello.ecunga@gmail.com';
   const base = clientBaseUrl();
   return `<p style="margin:24px 0 0;font-family:${MAIL_FONT_STACK};font-size:12px;color:#94a3b8;line-height:1.6;text-align:center;" class="ec-email-muted">
@@ -96,7 +119,7 @@ function buildUnsubscribeFooter(recipientEmail) {
 /**
  * Build branded HTML for a news campaign.
  */
-export function buildNewsEmailHtml(campaign, recipientEmail) {
+export function buildNewsEmailHtml(campaign: CampaignEmailContent, recipientEmail: string) {
   const heroBlock = campaign.heroImageUrl
     ? `<div style="margin:0 0 20px;text-align:center;">
         <img src="${escapeHtml(campaign.heroImageUrl)}" alt="" width="528" style="max-width:100%;height:auto;border-radius:12px;display:block;margin:0 auto;" />
@@ -117,7 +140,7 @@ export function buildNewsEmailHtml(campaign, recipientEmail) {
   return html;
 }
 
-function buildPlainText(campaign) {
+function buildPlainText(campaign: CampaignEmailContent) {
   const text = campaign.bodyText || String(campaign.bodyHtml || '').replace(/<[^>]+>/g, ' ');
   return `${campaign.headline}\n\n${text}\n\n---\n${MAIL_PRODUCT_NAME}`;
 }
@@ -125,20 +148,20 @@ function buildPlainText(campaign) {
 /**
  * Download attachment URLs once for reuse across sends.
  */
-async function resolveAttachmentBuffers(attachments) {
+async function resolveAttachmentBuffers(attachments: CampaignEmailContent['attachments']) {
   if (!Array.isArray(attachments) || !attachments.length) return [];
-  const resolved = [];
+  const resolved: MailAttachment[] = [];
   for (const att of attachments) {
     if (!att?.url) continue;
     try {
-      const res = await axios.get(att.url, { responseType: 'arraybuffer', timeout: 30000 });
+      const res = await axios.get<ArrayBuffer>(att.url, { responseType: 'arraybuffer', timeout: 30000 });
       resolved.push({
         filename: att.filename || 'attachment',
         content: Buffer.from(res.data),
         contentType: att.contentType || 'application/octet-stream',
       });
     } catch (err) {
-      console.error(`[bulkNewsEmail] Failed to fetch attachment ${att.filename}:`, err.message);
+      console.error(`[bulkNewsEmail] Failed to fetch attachment ${att.filename}:`, errorMessage(err));
     }
   }
   return resolved;
@@ -147,7 +170,7 @@ async function resolveAttachmentBuffers(attachments) {
 /**
  * Send a single campaign email (preview or bulk item).
  */
-export async function sendSingleCampaignEmail(campaign, to) {
+export async function sendSingleCampaignEmail(campaign: CampaignEmailContent, to: string) {
   const html = buildNewsEmailHtml(campaign, to);
   const text = buildPlainText(campaign);
   const attachmentBuffers = await resolveAttachmentBuffers(campaign.attachments);
@@ -163,7 +186,7 @@ export async function sendSingleCampaignEmail(campaign, to) {
 /**
  * Send campaign to all audience members. Runs async after initial status update.
  */
-export async function sendNewsCampaign(campaignId) {
+export async function sendNewsCampaign(campaignId: string) {
   if (!isMailConfigured()) {
     throw new Error('Mail is not configured. Set BREVO_API_KEY or SMTP_HOST.');
   }
@@ -207,7 +230,7 @@ export async function sendNewsCampaign(campaignId) {
         failureCount += 1;
       }
     } catch (err) {
-      console.error(`[bulkNewsEmail] Failed to send to ${recipient.email}:`, err.message);
+      console.error(`[bulkNewsEmail] Failed to send to ${recipient.email}:`, errorMessage(err));
       failureCount += 1;
     }
     await sleep(SEND_DELAY_MS);

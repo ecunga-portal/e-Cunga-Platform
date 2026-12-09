@@ -10,6 +10,29 @@ import {
   mailSubjectPrefix,
 } from './layout.js';
 
+/** A ready-to-send admin notification. */
+interface AdminNotification {
+  subject: string;
+  html: string;
+  text: string;
+}
+
+/** Contact-form fields read by the admin notification and the confirmation email. */
+export interface ContactInquiryEmailData {
+  firstName?: string | null;
+  lastName?: string | null;
+  email: string;
+  industry?: string | null;
+  message?: string | null;
+  createdAt?: Date | string | number | null;
+}
+
+export interface NewsletterSubscriberEmailData {
+  email: string;
+  source?: string | null;
+  subscribedAt?: Date | string | number | null;
+}
+
 /**
  * Merge platform admin emails with MAIL_SUPPORT_EMAIL fallback (deduplicated).
  */
@@ -25,7 +48,7 @@ export async function resolveAdminNotifyEmails() {
   return [...emails];
 }
 
-async function notifyAdmins({ subject, html, text }) {
+async function notifyAdmins({ subject, html, text }: AdminNotification) {
   const recipients = await resolveAdminNotifyEmails();
   if (!recipients.length) {
     console.warn('[marketingNotifications] No admin notify targets configured.');
@@ -39,7 +62,7 @@ async function notifyAdmins({ subject, html, text }) {
 /**
  * Notify admins when someone submits the contact form.
  */
-export async function emailContactInquiryToAdmins(inquiry) {
+export async function emailContactInquiryToAdmins(inquiry: ContactInquiryEmailData) {
   const { firstName, lastName, email, industry, message, createdAt } = inquiry;
   const fullName = `${firstName} ${lastName}`.trim();
   const subject = `${mailSubjectPrefix()} New contact inquiry — ${fullName}`;
@@ -73,7 +96,7 @@ export async function emailContactInquiryToAdmins(inquiry) {
 /**
  * Notify admins when someone subscribes to the newsletter.
  */
-export async function emailNewNewsletterSubscriberToAdmins({ email, source, subscribedAt }) {
+export async function emailNewNewsletterSubscriberToAdmins({ email, source, subscribedAt }: NewsletterSubscriberEmailData) {
   const subject = `${mailSubjectPrefix()} New newsletter subscriber — ${email}`;
 
   const card = emailDetailCard([
@@ -100,8 +123,8 @@ export async function emailNewNewsletterSubscriberToAdmins({ email, source, subs
   await notifyAdmins({ subject, html, text });
 }
 
-export async function sendContactConfirmationEmail(contactData) {
-  const { firstName, lastName, email } = contactData;
+export async function sendContactConfirmationEmail(contactData: ContactInquiryEmailData) {
+  const { firstName, email } = contactData;
   
   const subject = 'We received your message - e-Cunga Portal';
   
@@ -201,7 +224,7 @@ Kigali, Rwanda
   return sendMail({ to: email, subject, text, html });
 }
 
-export async function sendNewsletterWelcomeEmail(email) {
+export async function sendNewsletterWelcomeEmail(email: string) {
   const subject = 'Welcome to e-Cunga Portal Newsletter!';
   
   const html = `

@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+import mongoose, { type InferSchemaType } from 'mongoose';
 
 const portalMessageSchema = new mongoose.Schema(
   {
@@ -19,4 +19,6 @@ const portalMessageSchema = new mongoose.Schema(
 portalMessageSchema.index({ companyId: 1, createdAt: -1 });
 portalMessageSchema.index({ userId: 1, createdAt: -1 });
 
-export default mongoose.models.PortalMessage || mongoose.model('PortalMessage', portalMessageSchema);
+export type PortalMessageRecord = InferSchemaType<typeof portalMessageSchema>;
+
+export default mongoose.model('PortalMessage', portalMessageSchema);

@@ -19,6 +19,7 @@ if (process.env.CONFIRM_DB_RESET !== 'YES') {
 
 await mongoose.connect(uri, { serverSelectionTimeoutMS: 10000 });
 const db = mongoose.connection.db;
+if (!db) throw new Error('MongoDB connection has no database handle.');
 const cols = await db.listCollections().toArray();
 for (const { name } of cols) {
   if (name.startsWith('system.')) continue;

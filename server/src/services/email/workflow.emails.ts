@@ -1,8 +1,63 @@
 import { sendMail } from './transport.js';
 import User from '../../models/User.js';
 
+/** Requisition fields the workflow emails read. */
+export interface WorkflowEmailRequisition {
+  _id?: unknown;
+  id?: unknown;
+  companyId?: string | null;
+  title: string;
+  clerkId?: string | null;
+  clerkName?: string | null;
+  location?: string | null;
+  priority?: string | null;
+  supplierId?: string | null;
+  lines?: readonly unknown[] | null;
+}
+
+/** Invoice (proforma / final) fields the workflow emails read. */
+export interface WorkflowEmailInvoice {
+  reference: string;
+  amount: number;
+  amountPaid?: number | null;
+  currency?: string | null;
+  status?: string | null;
+  companyId?: string | null;
+  supplierId?: string | null;
+  supplierName?: string | null;
+}
+
+/** An already-loaded supplier user, to skip a lookup. */
+interface WorkflowEmailSupplier {
+  _id?: unknown;
+  id?: unknown;
+  email: string;
+  fullName?: string | null;
+}
+
+export interface FinanceDecisionEmailArgs {
+  invoice: WorkflowEmailInvoice;
+  requisition: WorkflowEmailRequisition;
+  hospitalName: string | null | undefined;
+  decision: string;
+  financeNote?: string | null | undefined;
+}
+
+export interface FinalInvoiceEmailArgs {
+  invoice: WorkflowEmailInvoice;
+  requisition: WorkflowEmailRequisition;
+  hospitalName: string | null | undefined;
+}
+
+export interface InstallmentPaymentEmailArgs extends Omit<FinalInvoiceEmailArgs, 'requisition'> {
+  /** May be null when the requisition isn't found; the email shows "—" instead. */
+  requisition: WorkflowEmailRequisition | null;
+  amountPaid: number;
+  balanceRemaining: number;
+}
+
 /** Respect user opt-out for order / proforma / payment emails (default on). */
-async function workflowEmailsEnabled(userId) {
+async function workflowEmailsEnabled(userId: unknown) {
   if (!userId) return false;
   const user = await User.findById(userId).select('notifyWorkflowEmails').lean();
   if (!user) return false;
@@ -21,7 +76,7 @@ import {
 /**
  * Notify Supervisors that a clerk has submitted a new requisition
  */
-export async function emailNewRequisitionToSupervisors(requisition, companyName) {
+export async function emailNewRequisitionToSupervisors(requisition: WorkflowEmailRequisition, companyName: string | null | undefined) {
   const supervisors = await User.find({
     companyId: requisition.companyId,
     role: 'supervisor',
@@ -70,7 +125,7 @@ export async function emailNewRequisitionToSupervisors(requisition, companyName)
  * Notify Supplier that they have been selected to provide a proforma
  * EMAIL 1 of 3 for suppliers: Proforma requested
  */
-export async function emailRequisitionAssignedToSupplier(requisition, hospitalName) {
+export async function emailRequisitionAssignedToSupplier(requisition: WorkflowEmailRequisition, hospitalName: string | null | undefined) {
   if (!(await workflowEmailsEnabled(requisition.supplierId))) return;
   const supplier = await User.findById(requisition.supplierId).select('email fullName').lean();
   if (!supplier) return;
@@ -110,7 +165,11 @@ export async function emailRequisitionAssignedToSupplier(requisition, hospitalNa
 /**
  * Notify the requesting clerk that their requisition was approved and sent to a supplier.
  */
-export async function emailRequisitionApprovedToClerk(requisition, hospitalName, supplierLabel) {
+export async function emailRequisitionApprovedToClerk(
+  requisition: WorkflowEmailRequisition,
+  hospitalName: string | null | undefined,
+  supplierLabel: string | null | undefined
+) {
   const clerk = await User.findById(requisition.clerkId).select('email fullName').lean();
   if (!clerk?.email) return;
 
@@ -145,7 +204,11 @@ export async function emailRequisitionApprovedToClerk(requisition, hospitalName,
 /**
  * Notify the requesting clerk that the supervisor rejected the requisition
  */
-export async function emailRequisitionRejectedToClerk(requisition, hospitalName, supervisorNote) {
+export async function emailRequisitionRejectedToClerk(
+  requisition: WorkflowEmailRequisition,
+  hospitalName: string | null | undefined,
+  supervisorNote: string | null | undefined
+) {
   const clerk = await User.findById(requisition.clerkId).select('email fullName').lean();
   if (!clerk?.email) return;
 
@@ -194,7 +257,12 @@ export async function emailRequisitionRejectedToClerk(requisition, hospitalName,
 /**
  * Clerk: supplier uploaded proforma
  */
-export async function emailProformaSubmittedToClerk(requisition, invoice, hospitalName, supplierLabel) {
+export async function emailProformaSubmittedToClerk(
+  requisition: WorkflowEmailRequisition,
+  invoice: WorkflowEmailInvoice,
+  hospitalName: string | null | undefined,
+  supplierLabel: string | null | undefined
+) {
   const clerk = await User.findById(requisition.clerkId).select('email fullName').lean();
   if (!clerk?.email) return;
 
@@ -244,7 +312,12 @@ export async function emailProformaSubmittedToClerk(requisition, invoice, hospit
  *   2. Proforma approved by finance
  *   3. Payment confirmed
  */
-export async function emailProformaSubmittedConfirmationToSupplier(requisition, invoice, hospitalName, supplierUser) {
+export async function emailProformaSubmittedConfirmationToSupplier(
+  requisition: WorkflowEmailRequisition,
+  invoice: WorkflowEmailInvoice,
+  hospitalName: string | null | undefined,
+  supplierUser?: WorkflowEmailSupplier | null
+) {
   if (!(await workflowEmailsEnabled(supplierUser?._id || supplierUser?.id || requisition.supplierId))) return;
   const supplier = supplierUser || await User.findById(requisition.supplierId).select('email fullName').lean();
   if (!supplier?.email) return;
@@ -285,7 +358,11 @@ export async function emailProformaSubmittedConfirmationToSupplier(requisition, 
 /**
  * Notify Accountants that a supplier has uploaded a proforma
  */
-export async function emailProformaReceivedToAccountants(invoice, companyName, requisitionTitle) {
+export async function emailProformaReceivedToAccountants(
+  invoice: WorkflowEmailInvoice,
+  companyName: string | null | undefined,
+  requisitionTitle: string | null | undefined
+) {
   const accountants = await User.find({
     companyId: invoice.companyId,
     role: 'accountant',
@@ -333,7 +410,7 @@ export async function emailProformaReceivedToAccountants(invoice, companyName, r
  * Email 3: Notify Supplier that proforma has been marked PAID or CREDIT PURCHASE
  * This is the final essential email - supplier can now upload delivery note and final invoice
  */
-export async function emailPaymentConfirmedToSupplier(invoice, hospitalName) {
+export async function emailPaymentConfirmedToSupplier(invoice: WorkflowEmailInvoice, hospitalName: string | null | undefined) {
   if (!(await workflowEmailsEnabled(invoice.supplierId))) return;
   const supplier = await User.findById(invoice.supplierId).select('email fullName').lean();
   if (!supplier) return;
@@ -383,7 +460,13 @@ export async function emailPaymentConfirmedToSupplier(invoice, hospitalName) {
   });
 }
 
-export async function emailProformaDeclinedByClerk(requisition, invoice, hospitalName, clerkNote) {
+export async function emailProformaDeclinedByClerk(
+  requisition: WorkflowEmailRequisition,
+  /** Only the reference is shown; without a proforma the requisition title is used. */
+  invoice: Partial<Pick<WorkflowEmailInvoice, 'reference'>>,
+  hospitalName: string | null | undefined,
+  clerkNote: string | null | undefined
+) {
   if (!(await workflowEmailsEnabled(requisition.supplierId))) return;
   const supplier = await User.findById(requisition.supplierId).select('email fullName').lean();
   if (!supplier?.email) return;
@@ -433,7 +516,7 @@ export async function emailFinanceProformaDecisionToSupplier({
   hospitalName,
   decision,
   financeNote,
-}) {
+}: FinanceDecisionEmailArgs) {
   // Per supplier email policy: only send email when approved. Rejection goes to notification center.
   if (decision !== 'approved') return;
 
@@ -441,7 +524,7 @@ export async function emailFinanceProformaDecisionToSupplier({
   const base = clientBaseUrl();
   const subject = `${mailSubjectPrefix()} Proforma Approved - Awaiting Payment — ${invoice.reference}`;
 
-  const cardRows = [
+  const cardRows: [string, string][] = [
     ['Requisition', escapeHtml(requisition?.title || '—')],
     ['Proforma', escapeHtml(invoice.reference || '—')],
     ['Amount', escapeHtml(`${invoice.currency || 'RWF'} ${Number(invoice.amount || 0).toLocaleString()}`)],
@@ -486,7 +569,7 @@ export async function emailFinanceProformaDecisionToClerk({
   hospitalName,
   decision,
   financeNote,
-}) {
+}: FinanceDecisionEmailArgs) {
   const clerk = await User.findById(requisition.clerkId).select('email fullName').lean();
   if (!clerk?.email) return;
 
@@ -496,7 +579,7 @@ export async function emailFinanceProformaDecisionToClerk({
     : `${mailSubjectPrefix()} Proforma Rejected — ${invoice.reference}`;
   const base = clientBaseUrl();
 
-  const cardRows = [
+  const cardRows: [string, string][] = [
     ['Requisition', escapeHtml(requisition.title)],
     ['Proforma', escapeHtml(invoice.reference)],
     ['Amount', escapeHtml(`${invoice.currency || 'RWF'} ${Number(invoice.amount || 0).toLocaleString()}`)],
@@ -534,7 +617,11 @@ export async function emailFinanceProformaDecisionToClerk({
 /**
  * Notify Accountants that clerk uploaded external proforma for external supplier workflow
  */
-export async function emailExternalProformaUploadedToAccountants(requisition, invoice, hospitalName) {
+export async function emailExternalProformaUploadedToAccountants(
+  requisition: WorkflowEmailRequisition,
+  invoice: WorkflowEmailInvoice,
+  hospitalName: string | null | undefined
+) {
   const accountants = await User.find({
     companyId: requisition.companyId,
     role: 'accountant',
@@ -580,7 +667,11 @@ export async function emailExternalProformaUploadedToAccountants(requisition, in
 /**
  * Notify Accountants that clerk uploaded external final invoice for external supplier workflow
  */
-export async function emailExternalFinalInvoiceUploadedToAccountants(requisition, invoice, hospitalName) {
+export async function emailExternalFinalInvoiceUploadedToAccountants(
+  requisition: WorkflowEmailRequisition,
+  invoice: WorkflowEmailInvoice,
+  hospitalName: string | null | undefined
+) {
   const accountants = await User.find({
     companyId: requisition.companyId,
     role: 'accountant',
@@ -626,7 +717,11 @@ export async function emailExternalFinalInvoiceUploadedToAccountants(requisition
 /**
  * Notify Clerk that external proforma was uploaded (confirmation)
  */
-export async function emailExternalProformaUploadedToClerk(requisition, invoice, hospitalName) {
+export async function emailExternalProformaUploadedToClerk(
+  requisition: WorkflowEmailRequisition,
+  invoice: WorkflowEmailInvoice,
+  hospitalName: string | null | undefined
+) {
   const clerk = await User.findById(requisition.clerkId).select('email fullName').lean();
   if (!clerk?.email) return;
 
@@ -663,7 +758,11 @@ export async function emailExternalProformaUploadedToClerk(requisition, invoice,
 /**
  * Notify Clerk that external final invoice was uploaded (confirmation)
  */
-export async function emailExternalFinalInvoiceUploadedToClerk(requisition, invoice, hospitalName) {
+export async function emailExternalFinalInvoiceUploadedToClerk(
+  requisition: WorkflowEmailRequisition,
+  invoice: WorkflowEmailInvoice,
+  hospitalName: string | null | undefined
+) {
   const clerk = await User.findById(requisition.clerkId).select('email fullName').lean();
   if (!clerk?.email) return;
 
@@ -698,14 +797,14 @@ export async function emailExternalFinalInvoiceUploadedToClerk(requisition, invo
 }
 
 /** @deprecated Use emailFinanceProformaDecisionToSupplier — clerk email removed per workflow policy. */
-export async function emailFinanceProformaDecisionToParties(args) {
+export async function emailFinanceProformaDecisionToParties(args: FinanceDecisionEmailArgs) {
   return emailFinanceProformaDecisionToSupplier(args);
 }
 
 /**
  * Notify all parties (Clerk, Supervisor, Accountants) that the workflow is closed and the final invoice is on file.
  */
-export async function emailFinalInvoiceToParties({ invoice, requisition, hospitalName }) {
+export async function emailFinalInvoiceToParties({ invoice, requisition, hospitalName }: FinalInvoiceEmailArgs) {
   const accountants = await User.find({
     companyId: invoice.companyId,
     role: 'accountant',
@@ -767,7 +866,13 @@ export async function emailFinalInvoiceToParties({ invoice, requisition, hospita
  * Per supplier email policy: suppliers get in-app notification only for partial payments.
  * Accountants and supervisors receive the email.
  */
-export async function emailInstallmentPaymentToParties({ invoice, requisition, hospitalName, amountPaid, balanceRemaining }) {
+export async function emailInstallmentPaymentToParties({
+  invoice,
+  requisition,
+  hospitalName,
+  amountPaid,
+  balanceRemaining,
+}: InstallmentPaymentEmailArgs) {
   const accountants = await User.find({
     companyId: invoice.companyId,
     role: 'accountant',
@@ -805,7 +910,7 @@ export async function emailInstallmentPaymentToParties({ invoice, requisition, h
     const html = buildEmailDocument({
       preheader: subject,
       headline: 'Installment Payment Recorded',
-      accent: 'info',
+      accent: 'brand', // was 'info', which is not an accent and rendered as brand
       bodyHtml: `${emailParagraph(`Hello ${escapeHtml(r.fullName)},`)}
         ${emailParagraph(
           `An installment payment of <strong>${invoice.currency || 'RWF'} ${amountPaid.toLocaleString()}</strong> has been recorded for proforma <strong>${escapeHtml(invoice.reference)}</strong>. The remaining balance is <strong>${invoice.currency || 'RWF'} ${balanceRemaining.toLocaleString()}</strong>.`

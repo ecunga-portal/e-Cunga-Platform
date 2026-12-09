@@ -1,3 +1,4 @@
+import type { Request, Response } from 'express';
 import ContactInquiry from '../models/ContactInquiry.js';
 import NewsletterSubscription from '../models/NewsletterSubscription.js';
 import NewsCampaign from '../models/NewsCampaign.js';
@@ -7,16 +8,26 @@ import { configureCloudinary, isCloudinaryConfigured, uploadBufferToCloudinary }
 import { isMailConfigured, sendMail } from '../services/email/transport.js';
 import { getBulkAudience, sendNewsCampaign, sendSingleCampaignEmail } from '../services/email/newsCampaign.emails.js';
 import { rasterImageToWebpIfNeeded } from '../utils/imageToWebp.js';
+import { errorMessage } from '../utils/errors.js';
 
 const CAMPAIGN_MAX_ATTACHMENTS = 3;
 
-export async function listContactInquiries(req, res) {
+/** One file attached to an inquiry reply (see replyAttachmentSchema). */
+interface ReplyAttachment {
+  url: string;
+  publicId: string;
+  originalName: string;
+  resourceType: string;
+  bytes: number;
+}
+
+export async function listContactInquiries(req: Request, res: Response) {
   try {
-    const page = Math.max(1, parseInt(req.query.page) || 1);
-    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
+    const page = Math.max(1, parseInt(String(req.query.page)) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(String(req.query.limit)) || 20));
     const skip = (page - 1) * limit;
     
-    const filter = {};
+    const filter: Record<string, unknown> = {};
     if (req.query.industry) {
       filter.industry = { $regex: req.query.industry, $options: 'i' };
     }
@@ -54,7 +65,7 @@ export async function listContactInquiries(req, res) {
 }
 
 // Get single contact inquiry
-export async function getContactInquiry(req, res) {
+export async function getContactInquiry(req: Request, res: Response) {
   try {
     const inquiry = await ContactInquiry.findById(req.params.id).lean();
     if (!inquiry) {
@@ -68,7 +79,7 @@ export async function getContactInquiry(req, res) {
 }
 
 // Delete contact inquiry
-export async function deleteContactInquiry(req, res) {
+export async function deleteContactInquiry(req: Request, res: Response) {
   try {
     const inquiry = await ContactInquiry.findByIdAndDelete(req.params.id);
     if (!inquiry) {
@@ -82,7 +93,7 @@ export async function deleteContactInquiry(req, res) {
 }
 
 // Mark inquiry as read
-export async function markContactInquiryRead(req, res) {
+export async function markContactInquiryRead(req: Request, res: Response) {
   try {
     const inquiry = await ContactInquiry.findByIdAndUpdate(
       req.params.id,
@@ -98,7 +109,7 @@ export async function markContactInquiryRead(req, res) {
 }
 
 // Reply to contact inquiry — accepts JSON (preferred) or multipart/form-data (when raw files attached)
-export async function replyToContactInquiry(req, res) {
+export async function replyToContactInquiry(req: Request, res: Response) {
   try {
     const inquiry = await ContactInquiry.findById(req.params.id);
     if (!inquiry) return res.status(404).json({ error: 'Inquiry not found.' });
@@ -108,7 +119,7 @@ export async function replyToContactInquiry(req, res) {
     const textBody = String(req.body?.textBody || '').trim();
     if (!htmlBody) return res.status(400).json({ error: 'Reply body is required.' });
 
-    const attachments = [];
+    const attachments: ReplyAttachment[] = [];
 
     // Pre-uploaded attachments (already on Cloudinary) — from JSON body or FormData JSON field
     const rawPre = req.body?.uploadedAttachments;
@@ -132,14 +143,14 @@ export async function replyToContactInquiry(req, res) {
     }
 
     // Raw files uploaded directly in multipart form
-    const files = req.files || [];
+    const files = Array.isArray(req.files) ? req.files : [];
     if (files.length > 0) {
       if (!isCloudinaryConfigured()) {
         return res.status(503).json({ error: 'File storage is not configured (Cloudinary).' });
       }
       configureCloudinary();
       for (const file of files) {
-        let resourceType = file.mimetype.startsWith('image/') ? 'image'
+        let resourceType: 'image' | 'video' | 'raw' = file.mimetype.startsWith('image/') ? 'image'
           : file.mimetype.startsWith('video/') ? 'video' : 'raw';
         let uploadBuffer = file.buffer;
         if (resourceType === 'image') {
@@ -153,6 +164,7 @@ export async function replyToContactInquiry(req, res) {
             ? `${(file.originalname || 'file').replace(/\.[^/.]+$/, '')}_${Date.now()}`
             : undefined,
         });
+        if (!result) throw new Error('Cloudinary returned no upload result.'); // never expected; keeps the old 500 path
         attachments.push({
           url: result.secure_url,
           publicId: result.public_id || '',
@@ -229,13 +241,13 @@ export async function replyToContactInquiry(req, res) {
 }
 
 // Get all newsletter subscriptions with pagination and filters
-export async function listNewsletterSubscriptions(req, res) {
+export async function listNewsletterSubscriptions(req: Request, res: Response) {
   try {
-    const page = Math.max(1, parseInt(req.query.page) || 1);
-    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
+    const page = Math.max(1, parseInt(String(req.query.page)) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(String(req.query.limit)) || 20));
     const skip = (page - 1) * limit;
     
-    const filter = {};
+    const filter: Record<string, unknown> = {};
     if (req.query.status) {
       filter.status = req.query.status;
     }
@@ -275,7 +287,7 @@ export async function listNewsletterSubscriptions(req, res) {
 }
 
 // Get single newsletter subscription
-export async function getNewsletterSubscription(req, res) {
+export async function getNewsletterSubscription(req: Request, res: Response) {
   try {
     const subscription = await NewsletterSubscription.findById(req.params.id).lean();
     if (!subscription) {
@@ -289,7 +301,7 @@ export async function getNewsletterSubscription(req, res) {
 }
 
 // Delete newsletter subscription
-export async function deleteNewsletterSubscription(req, res) {
+export async function deleteNewsletterSubscription(req: Request, res: Response) {
   try {
     const subscription = await NewsletterSubscription.findByIdAndDelete(req.params.id);
     if (!subscription) {
@@ -302,7 +314,7 @@ export async function deleteNewsletterSubscription(req, res) {
   }
 }
 
-export async function getCampaignAudience(_req, res) {
+export async function getCampaignAudience(_req: Request, res: Response) {
   try {
     const { stats } = await getBulkAudience();
     return res.json({ stats });
@@ -312,10 +324,10 @@ export async function getCampaignAudience(_req, res) {
   }
 }
 
-export async function listNewsCampaigns(req, res) {
+export async function listNewsCampaigns(req: Request, res: Response) {
   try {
-    const page = Math.max(1, parseInt(req.query.page) || 1);
-    const limit = Math.min(50, Math.max(1, parseInt(req.query.limit) || 20));
+    const page = Math.max(1, parseInt(String(req.query.page)) || 1);
+    const limit = Math.min(50, Math.max(1, parseInt(String(req.query.limit)) || 20));
     const skip = (page - 1) * limit;
 
     const [campaigns, total] = await Promise.all([
@@ -338,7 +350,7 @@ export async function listNewsCampaigns(req, res) {
   }
 }
 
-export async function uploadCampaignAttachment(req, res) {
+export async function uploadCampaignAttachment(req: Request, res: Response) {
   try {
     if (!req.file?.buffer) {
       return res.status(400).json({ error: 'No file provided.' });
@@ -352,6 +364,7 @@ export async function uploadCampaignAttachment(req, res) {
       folder,
       resourceType,
     });
+    if (!result) throw new Error('Cloudinary returned no upload result.'); // never expected; keeps the old 500 path
 
     return res.json({
       ok: true,
@@ -367,7 +380,7 @@ export async function uploadCampaignAttachment(req, res) {
   }
 }
 
-export async function previewNewsCampaign(req, res) {
+export async function previewNewsCampaign(req: Request, res: Response) {
   try {
     if (!isMailConfigured()) {
       return res.status(503).json({ error: 'Mail is not configured. Set BREVO_API_KEY or SMTP_HOST.' });
@@ -404,7 +417,7 @@ export async function previewNewsCampaign(req, res) {
   }
 }
 
-export async function createNewsCampaign(req, res) {
+export async function createNewsCampaign(req: Request, res: Response) {
   try {
     const { subject, headline, bodyHtml, bodyText, heroImageUrl, attachments, sendNow } = req.body || {};
 
@@ -429,7 +442,7 @@ export async function createNewsCampaign(req, res) {
     });
 
     if (sendNow) {
-      sendNewsCampaign(campaign._id).catch((err) => {
+      sendNewsCampaign(String(campaign._id)).catch((err) => {
         console.error('Background news campaign send error:', err);
       });
 
@@ -442,13 +455,14 @@ export async function createNewsCampaign(req, res) {
 
     return res.status(201).json({ ok: true, campaign });
   } catch (err) {
-    console.error('Create news campaign error:', err?.message || err);
-    const detail = err?.code === 11000 ? 'Duplicate campaign detected.' : err?.message || 'Could not create news campaign.';
+    console.error('Create news campaign error:', errorMessage(err) || err);
+    const isDuplicate = typeof err === 'object' && err !== null && 'code' in err && err.code === 11000;
+    const detail = isDuplicate ? 'Duplicate campaign detected.' : errorMessage(err, 'Could not create news campaign.');
     return res.status(500).json({ error: detail });
   }
 }
 
-export async function sendCampaign(req, res) {
+export async function sendCampaign(req: Request, res: Response) {
   try {
     if (!isMailConfigured()) {
       return res.status(503).json({ error: 'Mail is not configured. Set BREVO_API_KEY or SMTP_HOST.' });
@@ -465,7 +479,7 @@ export async function sendCampaign(req, res) {
       return res.status(409).json({ error: 'Campaign was already sent.' });
     }
 
-    sendNewsCampaign(campaign._id).catch((err) => {
+    sendNewsCampaign(String(campaign._id)).catch((err) => {
       console.error('Background news campaign send error:', err);
     });
 
@@ -477,7 +491,7 @@ export async function sendCampaign(req, res) {
 }
 
 // Export newsletter subscriptions (CSV format)
-export async function exportNewsletterSubscriptions(req, res) {
+export async function exportNewsletterSubscriptions(req: Request, res: Response) {
   try {
     const filter = req.query.status ? { status: req.query.status } : {};
     const subscriptions = await NewsletterSubscription.find(filter)
@@ -501,7 +515,7 @@ export async function exportNewsletterSubscriptions(req, res) {
   }
 }
 
-export async function listTrustedPartners(_req, res) {
+export async function listTrustedPartners(_req: Request, res: Response) {
   try {
     const rows = await TrustedPartner.find()
       .sort({ sortOrder: 1, name: 1 })
@@ -513,7 +527,7 @@ export async function listTrustedPartners(_req, res) {
   }
 }
 
-export async function uploadTrustedPartnerLogo(req, res) {
+export async function uploadTrustedPartnerLogo(req: Request, res: Response) {
   try {
     if (!req.file?.buffer) {
       return res.status(400).json({ error: 'No file provided.' });
@@ -524,6 +538,7 @@ export async function uploadTrustedPartnerLogo(req, res) {
       folder: 'ecunga/trusted-partners',
       resourceType: 'image',
     });
+    if (!result) throw new Error('Cloudinary returned no upload result.'); // never expected; keeps the old 500 path
 
     return res.json({
       ok: true,
@@ -538,7 +553,7 @@ export async function uploadTrustedPartnerLogo(req, res) {
   }
 }
 
-export async function createTrustedPartner(req, res) {
+export async function createTrustedPartner(req: Request, res: Response) {
   try {
     const name = String(req.body?.name || '').trim();
     const websiteUrl = String(req.body?.websiteUrl || '').trim();
@@ -570,7 +585,7 @@ export async function createTrustedPartner(req, res) {
   }
 }
 
-export async function updateTrustedPartner(req, res) {
+export async function updateTrustedPartner(req: Request, res: Response) {
   try {
     const doc = await TrustedPartner.findById(req.params.id);
     if (!doc) {
@@ -610,7 +625,7 @@ export async function updateTrustedPartner(req, res) {
   }
 }
 
-export async function deleteTrustedPartner(req, res) {
+export async function deleteTrustedPartner(req: Request, res: Response) {
   try {
     const doc = await TrustedPartner.findByIdAndDelete(req.params.id);
     if (!doc) {

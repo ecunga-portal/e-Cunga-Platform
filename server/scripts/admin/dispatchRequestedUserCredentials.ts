@@ -1,6 +1,6 @@
-import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import { sendMail } from '../../src/services/email/transport.js';
+import { errorMessage } from '../../src/utils/errors.js';
 
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -66,7 +66,7 @@ async function dispatch() {
         console.error(`Failed to send to ${user.email}:`, result.error);
       }
     } catch (err) {
-      console.error(`Error sending to ${user.email}:`, err.message);
+      console.error(`Error sending to ${user.email}:`, errorMessage(err));
     }
   }
 

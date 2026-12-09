@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+import mongoose, { type InferSchemaType } from 'mongoose';
 
 const portalChatThreadSchema = new mongoose.Schema(
   {
@@ -14,4 +14,6 @@ const portalChatThreadSchema = new mongoose.Schema(
 
 portalChatThreadSchema.index({ companyId: 1, participantIds: 1 });
 
-export default mongoose.models.PortalChatThread || mongoose.model('PortalChatThread', portalChatThreadSchema);
+export type PortalChatThreadRecord = InferSchemaType<typeof portalChatThreadSchema>;
+
+export default mongoose.model('PortalChatThread', portalChatThreadSchema);

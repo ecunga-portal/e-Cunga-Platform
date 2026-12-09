@@ -50,8 +50,6 @@
     "@types/multer": "^1.4.13",
     "@types/node": "^20.19.43",
     "@types/nodemailer": "^6.4.24",
-    "@types/passport": "^1.0.17",
-    "@types/passport-google-oauth20": "^2.0.17",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   }

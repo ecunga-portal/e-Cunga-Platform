@@ -1,7 +1,8 @@
-import Company from '../models/Company.js';
+import type { Request, Response } from 'express';
+import Company, { type CompanyRecord } from '../models/Company.js';
 import { logActivity } from '../services/activityLog.service.js';
 
-export async function getCompany(req, res) {
+export async function getCompany(req: Request, res: Response) {
   const company = await Company.findById(req.user.companyId).lean();
   if (!company) return res.status(404).json({ error: 'Company not found.' });
   res.json({
@@ -27,13 +28,13 @@ export async function getCompany(req, res) {
   });
 }
 
-export async function updateCompany(req, res) {
+export async function updateCompany(req: Request, res: Response) {
   try {
     const company = await Company.findById(req.user.companyId);
     if (!company) return res.status(404).json({ error: 'Company not found.' });
 
     const b = req.body || {};
-    const patch = {};
+    const patch: Partial<CompanyRecord> = {};
     if (b.name !== undefined) patch.name = String(b.name).trim();
     if (b.type !== undefined) patch.type = String(b.type);
     if (b.language !== undefined) patch.language = String(b.language);

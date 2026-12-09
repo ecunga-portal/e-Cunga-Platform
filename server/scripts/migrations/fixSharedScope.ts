@@ -3,7 +3,6 @@ import mongoose from 'mongoose';
 import User from '../../src/models/User.js';
 import StockItem from '../../src/models/StockItem.js';
 import Consumption from '../../src/models/Consumption.js';
-import Requisition from '../../src/models/Requisition.js';
 
 const uri = process.env.MONGODB_URI?.trim();
 if (!uri) {
@@ -60,7 +59,7 @@ console.log(`Found ${stockItems.length} stock items needing scope fix.`);
 for (const item of stockItems) {
   const owner = await User.findById(item.ownerId).lean();
   if (owner) {
-    const patch = {};
+    const patch: { location?: string; department?: string } = {};
     if (!item.location) patch.location = owner.location || 'Warehouse A';
     if (!item.department) patch.department = owner.department || owner.team || '';
     

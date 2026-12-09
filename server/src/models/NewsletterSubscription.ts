@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+import mongoose, { type InferSchemaType } from 'mongoose';
 
 const newsletterSubscriptionSchema = new mongoose.Schema(
   {
@@ -35,5 +35,6 @@ newsletterSubscriptionSchema.index({ email: 1 });
 newsletterSubscriptionSchema.index({ status: 1 });
 newsletterSubscriptionSchema.index({ createdAt: -1 });
 
-export default mongoose.models.NewsletterSubscription || 
-  mongoose.model('NewsletterSubscription', newsletterSubscriptionSchema);
+export type NewsletterSubscriptionRecord = InferSchemaType<typeof newsletterSubscriptionSchema>;
+
+export default mongoose.model('NewsletterSubscription', newsletterSubscriptionSchema);

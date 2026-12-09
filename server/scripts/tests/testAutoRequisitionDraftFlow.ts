@@ -1,18 +1,18 @@
 import 'dotenv/config';
 import mongoose from 'mongoose';
 import Requisition from '../../src/models/Requisition.js';
-import User from '../../src/models/User.js';
+import User, { type UserRecord } from '../../src/models/User.js';
 import StockItem from '../../src/models/StockItem.js';
 import { runBatchAutoRequisitions, autoSubmitDrafts } from '../../src/services/autoRequisition.service.js';
 
-const mongoUri = process.env.MONGODB_URI;
+const mongoUri = process.env.MONGODB_URI ?? '';
 
 if (!mongoUri) {
   console.error('Error: MONGODB_URI not found in environment.');
   process.exit(1);
 }
 
-function assert(cond, msg) {
+function assert(cond: unknown, msg: string): asserts cond {
   if (!cond) {
     throw new Error(`Assertion failed: ${msg}`);
   }
@@ -25,17 +25,18 @@ async function runTest() {
 
   // 1. Pick a company and setup supervisor permissions
   // Find any supervisor in the system
-  let supervisor = await User.findOne({ role: 'supervisor' });
+  let supervisor: UserRecord | null = await User.findOne({ role: 'supervisor' });
   if (!supervisor) {
     console.log('No supervisor found, creating one...');
-    supervisor = new User({
+    const created = new User({
       email: 'temp.supervisor@ecunga.com',
       fullName: 'Temp Supervisor',
       role: 'supervisor',
       companyId: 'company_demo_1',
       permissions: ['requisitions:auto'],
     });
-    await supervisor.save();
+    supervisor = created;
+    await created.save();
   } else {
     console.log(`Using supervisor: ${supervisor.email}`);
     // Ensure they have 'requisitions:auto' permission
@@ -46,6 +47,7 @@ async function runTest() {
     }
   }
 
+  assert(supervisor, 'Supervisor not found after permission update.'); // previously a TypeError
   const companyId = supervisor.companyId;
 
   // Find a clerk for the ownerId
@@ -57,6 +59,7 @@ async function runTest() {
 
   // Update existing manual requisitions to be older than 48 hours so they don't block the auto-submit test
   const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
+  assert(mongoose.connection.db, 'MongoDB connection has no database handle.');
   await mongoose.connection.db.collection('requisitions').updateMany(
     { companyId, status: { $in: ['submitted', 'approved'] }, title: { $not: { $regex: '^Auto restock:' } } },
     { $set: { createdAt: threeDaysAgo } }
@@ -97,7 +100,7 @@ async function runTest() {
 
     // Verify draft is now submitted
     const submitted = await Requisition.findById(draft._id);
-    assert(submitted.status === 'submitted', `Expected status 'submitted', got '${submitted.status}'`);
+    assert(submitted?.status === 'submitted', `Expected status 'submitted', got '${submitted?.status}'`);
     console.log('✓ Draft requisition successfully auto-submitted.');
 
     // 5. Test cancellation logic: create another low stock item, run draft gen again
@@ -149,7 +152,7 @@ async function runTest() {
 
     // Verify draft is cancelled
     const cancelled = await Requisition.findById(draft2._id);
-    assert(cancelled.status === 'cancelled', `Expected status 'cancelled', got '${cancelled.status}'`);
+    assert(cancelled?.status === 'cancelled', `Expected status 'cancelled', got '${cancelled?.status}'`);
     console.log('✓ Draft requisition successfully cancelled due to recent manual requisition.');
 
     // Clean up second low stock item and manual requisition

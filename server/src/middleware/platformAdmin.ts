@@ -1,3 +1,4 @@
+import type { NextFunction, Request, Response } from 'express';
 import Company from '../models/Company.js';
 
 /**
@@ -6,7 +7,7 @@ import Company from '../models/Company.js';
  */
 
 /** Platform-tenant admins only (back-office: inquiries, newsletter, campaigns, partners). */
-export async function requirePlatformAdmin(req, res, next) {
+export async function requirePlatformAdmin(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) {
       return res.status(401).json({ error: 'Authentication required.' });
@@ -29,7 +30,7 @@ export async function requirePlatformAdmin(req, res, next) {
 }
 
 /** Platform-tenant workspace admins approve new company registrations. */
-export async function requirePlatformRegistrationAdmin(req, res, next) {
+export async function requirePlatformRegistrationAdmin(req: Request, res: Response, next: NextFunction) {
   try {
     if (req.user?.role !== 'admin') {
       return res.status(403).json({ error: 'You need an admin account for this.' });

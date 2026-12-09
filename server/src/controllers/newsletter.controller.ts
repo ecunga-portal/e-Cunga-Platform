@@ -1,10 +1,11 @@
+import type { Request, Response } from 'express';
 import { isDatabaseReady } from '../config/database.js';
 import NewsletterSubscription from '../models/NewsletterSubscription.js';
 import { emailNewNewsletterSubscriberToAdmins, sendNewsletterWelcomeEmail } from '../services/email/marketing.emails.js';
 import { isValidEmail } from '../utils/validation.js';
 
 // Subscribe to newsletter
-export async function subscribe(req, res) {
+export async function subscribe(req: Request, res: Response) {
   try {
     const { email } = req.body || {};
 
@@ -87,7 +88,7 @@ export async function subscribe(req, res) {
 }
 
 // Unsubscribe from newsletter
-export async function unsubscribe(req, res) {
+export async function unsubscribe(req: Request, res: Response) {
   try {
     const { email } = req.body || {};
 

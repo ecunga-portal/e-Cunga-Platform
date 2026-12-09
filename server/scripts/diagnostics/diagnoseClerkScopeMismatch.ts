@@ -24,7 +24,21 @@ dotenv.config({ path: path.join(__dirname, '../../.env') });
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/ecunga';
 
 // ── Mirrors the client-side normalization exactly ───────────────────────────
-function normalizeMembershipScope(value) {
+/** Profile fields read to place a clerk in a location + department. */
+interface ScopeActor {
+  _id: unknown;
+  location?: string | null;
+  department?: string | null;
+  team?: string | null;
+}
+
+/** Location + department fields shared by stock items and consumptions. */
+interface ScopedRow {
+  location?: string | null;
+  department?: string | null;
+}
+
+function normalizeMembershipScope(value: unknown) {
   const v = String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
   if (v === 'nurse' || v === 'nurses') return 'nursing';
   if (v === 'lab' || v === 'labs' || v === 'laboratory') return 'laboratory';
@@ -38,7 +52,7 @@ function normalizeMembershipScope(value) {
   return v;
 }
 
-function clerkVisibleItems(allItems, actor) {
+function clerkVisibleItems<T extends ScopedRow & { ownerId?: string | null }>(allItems: T[], actor: ScopeActor) {
   const actorId = String(actor._id).trim();
   const actorLocation   = normalizeMembershipScope(actor.location);
   const actorDepartment = normalizeMembershipScope(actor.department || actor.team);
@@ -55,7 +69,7 @@ function clerkVisibleItems(allItems, actor) {
   });
 }
 
-function clerkVisibleConsumptions(allCons, actor) {
+function clerkVisibleConsumptions<T extends ScopedRow & { clerkId?: string | null }>(allCons: T[], actor: ScopeActor) {
   const actorId = String(actor._id).trim();
   const actorLocation   = normalizeMembershipScope(actor.location);
   const actorDepartment = normalizeMembershipScope(actor.department || actor.team);
@@ -88,8 +102,6 @@ async function run() {
     .select('_id email fullName location department team role')
     .lean();
 
-  const clerkIds = clerks.map((c) => String(c._id));
-
   // Load ALL stock items for this company (companyId from first clerk's records)
   const allItems = await StockItem.find({}).lean();
   const allCons  = await Consumption.find({}).lean();
@@ -97,7 +109,7 @@ async function run() {
   console.log(`Total stock items in DB: ${allItems.length}`);
   console.log(`Total consumptions in DB: ${allCons.length}\n`);
 
-  const groups = {};
+  const groups: Record<string, typeof clerks> = {};
 
   for (const clerk of clerks) {
     const key = `${normalizeMembershipScope(clerk.location)}::${normalizeMembershipScope(clerk.department || clerk.team)}`;

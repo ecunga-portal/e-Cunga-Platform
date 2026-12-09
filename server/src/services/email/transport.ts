@@ -1,7 +1,45 @@
 import axios from 'axios';
-import nodemailer from 'nodemailer';
+import nodemailer, { type SendMailOptions } from 'nodemailer';
+import { errorMessage } from '../../utils/errors.js';
 
-function trimEnv(key) {
+export interface MailAttachment {
+  filename: string;
+  /** Raw bytes, or a base64-encoded string. */
+  content: Buffer | string;
+  contentType?: string;
+}
+
+export interface MailMessage {
+  to: string;
+  subject: string;
+  text: string;
+  html?: string;
+  attachments?: readonly (Partial<MailAttachment> | null | undefined)[];
+}
+
+export interface MailResult {
+  ok: boolean;
+  skipped?: boolean;
+  error?: string;
+  data?: unknown;
+}
+
+interface NormalizedAttachment {
+  filename: string;
+  content: Buffer;
+  contentType: string;
+}
+
+interface BrevoPayload {
+  sender: { name: string; email: string };
+  to: { email: string }[];
+  subject: string;
+  htmlContent: string;
+  textContent: string;
+  attachment?: { name: string; content: string }[];
+}
+
+function trimEnv(key: string) {
   return String(process.env[key] || '').trim();
 }
 
@@ -15,7 +53,7 @@ export function isSmtpConfigured() {
   return isMailConfigured();
 }
 
-let transporterPromise;
+let transporterPromise: ReturnType<typeof getTransporter> | undefined;
 
 async function getTransporter() {
   const url = trimEnv('SMTP_URL');
@@ -35,11 +73,8 @@ async function getTransporter() {
   });
 }
 
-/**
- * Normalize attachments to nodemailer/Brevo format.
- * @param {Array<{ filename: string; content: Buffer|string; contentType?: string }>} [attachments]
- */
-function normalizeAttachments(attachments) {
+/** Normalize attachments to nodemailer/Brevo format. */
+function normalizeAttachments(attachments: MailMessage['attachments']): NormalizedAttachment[] {
   if (!Array.isArray(attachments) || !attachments.length) return [];
   return attachments
     .filter((a) => a?.filename && a?.content)
@@ -50,23 +85,23 @@ function normalizeAttachments(attachments) {
         : null;
       if (!content) return null;
       return {
-        filename: a.filename,
+        filename: String(a.filename),
         content,
         contentType: a.contentType || 'application/octet-stream',
       };
     })
-    .filter(Boolean);
+    .filter((a): a is NormalizedAttachment => a !== null);
 }
 
 /**
  * Send an email using Brevo (Sendinblue) API
  */
-async function sendViaBrevo({ to, subject, text, html, attachments }) {
+async function sendViaBrevo({ to, subject, text, html, attachments }: MailMessage): Promise<MailResult> {
   const apiKey = trimEnv('BREVO_API_KEY');
   const senderEmail = trimEnv('BREVO_SENDER_EMAIL') || 'noreply@ecunga.com';
   const senderName = trimEnv('BREVO_SENDER_NAME') || 'e-Cunga Portal Team';
 
-  const payload = {
+  const payload: BrevoPayload = {
     sender: { name: senderName, email: senderEmail },
     to: [{ email: to }],
     subject: subject,
@@ -92,29 +127,20 @@ async function sendViaBrevo({ to, subject, text, html, attachments }) {
     });
     return { ok: true, data: response.data };
   } catch (error) {
-    console.error('[mail] Brevo send failed:', error.response?.data || error.message);
-    return { ok: false, error: error.message };
+    const responseData = axios.isAxiosError(error) ? error.response?.data : undefined;
+    console.error('[mail] Brevo send failed:', responseData || errorMessage(error));
+    return { ok: false, error: errorMessage(error) };
   }
 }
 
-/**
- * @param {{
- *   to: string;
- *   subject: string;
- *   text: string;
- *   html?: string;
- *   attachments?: Array<{ filename: string; content: Buffer|string; contentType?: string }>;
- * }} opts
- * @returns {Promise<{ ok: boolean; skipped?: boolean; error?: string }>}
- */
-export async function sendMail({ to, subject, text, html, attachments }) {
+export async function sendMail({ to, subject, text, html, attachments }: MailMessage): Promise<MailResult> {
   if (!isMailConfigured()) {
     console.log('\n[mail] Mail not configured — message not sent (set BREVO_API_KEY or SMTP_HOST)');
     console.log('[mail] To:', to);
     console.log('[mail] Subject:', subject);
     console.log('[mail] Body:\n', text);
     if (attachments?.length) {
-      console.log('[mail] Attachments:', attachments.map((a) => a.filename).join(', '));
+      console.log('[mail] Attachments:', attachments.map((a) => a?.filename).join(', '));
     }
     console.log('');
     return { ok: true, skipped: true };
@@ -136,7 +162,7 @@ export async function sendMail({ to, subject, text, html, attachments }) {
       console.warn('[mail] No transporter');
       return { ok: false, error: 'Mail not configured' };
     }
-    const mailOpts = {
+    const mailOpts: SendMailOptions = {
       from,
       to,
       subject,
@@ -153,12 +179,12 @@ export async function sendMail({ to, subject, text, html, attachments }) {
     await tx.sendMail(mailOpts);
     return { ok: true };
   } catch (e) {
-    console.error('[mail] SMTP send failed:', e.message);
-    return { ok: false, error: e.message };
+    console.error('[mail] SMTP send failed:', errorMessage(e));
+    return { ok: false, error: errorMessage(e) };
   }
 }
 
-function escapeHtml(s) {
+function escapeHtml(s: unknown) {
   return String(s || '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')

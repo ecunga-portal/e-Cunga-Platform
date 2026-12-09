@@ -1,16 +1,17 @@
 import PortalNotification from '../models/PortalNotification.js';
 import User from '../models/User.js';
+import type { StockItemRecord } from '../models/StockItem.js';
 import { notifyUser, notifyRole } from './notify.service.js';
 import { clerkCanAccessStockItem, compactNotifyScope, stockItemNotifyScope, portalBroadcastMatchesUser } from './orgScope.service.js';
 import { sendLowStockAlert } from './email/system.emails.js';
 
-function parseExpiry(str) {
+function parseExpiry(str: string | null | undefined) {
   if (!str || !String(str).trim()) return null;
   const d = new Date(str);
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-function daysUntilExpiry(date) {
+function daysUntilExpiry(date: Date) {
   const now = new Date();
   now.setHours(0, 0, 0, 0);
   const e = new Date(date);
@@ -22,7 +23,7 @@ function daysUntilExpiry(date) {
  * When expiry is within 1–30 days: notify the owning clerk (email + inbox) and all company supervisors
  * (for clerk-owned stock only). Deduped ~48h per item title.
  */
-export async function notifyExpiryApproachingIfNeeded({ companyId, item }) {
+export async function notifyExpiryApproachingIfNeeded({ companyId, item }: { companyId: string; item: StockItemRecord }) {
   const exp = parseExpiry(item.expiryDate);
   if (!exp) return;
   const days = daysUntilExpiry(exp);
@@ -56,7 +57,7 @@ export async function notifyExpiryApproachingIfNeeded({ companyId, item }) {
   await notifyRole(companyId, 'supervisor', title, body, 'warn', compactNotifyScope(stockItemNotifyScope(item)));
 }
 
-export function normalizeSharedScope(value) {
+export function normalizeSharedScope(value: unknown) {
   const v = String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
   if (v === 'nurse' || v === 'nurses') return 'nursing';
   if (v === 'lab' || v === 'labs' || v === 'laboratory') return 'laboratory';
@@ -70,7 +71,7 @@ export function normalizeSharedScope(value) {
   return v;
 }
 
-export async function clerksForItemScope(companyId, item) {
+export async function clerksForItemScope(companyId: string, item: StockItemRecord) {
   const scopeLocation = normalizeSharedScope(item?.location);
   const scopeDepartment = normalizeSharedScope(item?.department);
   if (!scopeLocation || !scopeDepartment) return [];
@@ -90,7 +91,7 @@ export async function clerksForItemScope(companyId, item) {
     .lean();
 }
 
-export async function dispatchLowStockEmail(companyId, item) {
+export async function dispatchLowStockEmail(companyId: string, item: StockItemRecord) {
   try {
     const scopeRow = stockItemNotifyScope(item);
     const supervisors = await User.find({

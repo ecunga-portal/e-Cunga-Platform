@@ -13,7 +13,7 @@ import { canonicalIndustryFromInput, industryDisplayLabel } from '../../src/util
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.join(__dirname, '../../.env') });
 
-const MONGODB_URI = process.env.MONGODB_URI;
+const MONGODB_URI = process.env.MONGODB_URI ?? '';
 if (!MONGODB_URI) {
   console.error('MONGODB_URI is required');
   process.exit(1);
@@ -24,6 +24,7 @@ const PLACEHOLDER = new Set(['', 'supplier']);
 async function main() {
   await mongoose.connect(MONGODB_URI);
   const db = mongoose.connection.db;
+  if (!db) throw new Error('MongoDB connection has no database handle.');
   const companies = db.collection('companies');
   const users = db.collection('users');
 

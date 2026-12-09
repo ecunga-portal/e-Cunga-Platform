@@ -1,4 +1,7 @@
-import mongoose from 'mongoose';
+import mongoose, { type InferSchemaType } from 'mongoose';
+
+export const COMPANY_PLANS = ['essential', 'professional', 'enterprise', 'custom'] as const;
+export type CompanyPlan = (typeof COMPANY_PLANS)[number];
 
 const companySchema = new mongoose.Schema(
   {
@@ -10,7 +13,7 @@ const companySchema = new mongoose.Schema(
     currency: { type: String, default: 'RWF' },
     usersLimit: { type: Number, default: 3 },
     skuLimit: { type: Number, default: 200 },
-    plan: { type: String, enum: ['essential', 'professional', 'enterprise', 'custom'], default: 'essential' },
+    plan: { type: String, enum: COMPANY_PLANS, default: 'essential' },
     /** New self-serve signups stay pending until a platform-tenant supervisor approves. */
     registrationStatus: {
       type: String,
@@ -38,4 +41,6 @@ const companySchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-export default mongoose.models.Company || mongoose.model('Company', companySchema);
+export type CompanyRecord = InferSchemaType<typeof companySchema>;
+
+export default mongoose.model('Company', companySchema);

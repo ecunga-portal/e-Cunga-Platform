@@ -1,11 +1,12 @@
+import type { NextFunction, Request, Response } from 'express';
 import cacheUtil from '../utils/cache.js';
 
 /**
  * Express middleware to cache responses based on URL and optional query parameters.
- * @param {number} durationInSeconds - How long to cache the response.
+ * @param durationInSeconds - How long to cache the response.
  */
-export const cacheMiddleware = (durationInSeconds) => {
-  return (req, res, next) => {
+export const cacheMiddleware = (durationInSeconds: number) => {
+  return (req: Request, res: Response, next: NextFunction) => {
     // Only cache GET requests
     if (req.method !== 'GET') {
       return next();
@@ -36,7 +37,7 @@ export const cacheMiddleware = (durationInSeconds) => {
 /**
  * Clear cache middleware helper - can be used after POST/PUT/DELETE to invalidate specific keys
  */
-export const clearCache = (pattern) => {
+export const clearCache = (pattern?: string) => {
   if (!pattern) {
     cacheUtil.flush();
     return;

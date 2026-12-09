@@ -1,10 +1,11 @@
+import type { Request, Response } from 'express';
 import crypto from 'node:crypto';
 import SupplierCatalogItem from '../models/SupplierCatalogItem.js';
 import { logActivity } from '../services/activityLog.service.js';
 import { sessionCompanyId } from '../utils/request.js';
 
-export async function listCatalogItems(req, res) {
-  const q = { companyId: sessionCompanyId(req) };
+export async function listCatalogItems(req: Request, res: Response) {
+  const q: { companyId: string; supplierId?: string } = { companyId: sessionCompanyId(req) };
   if (req.user.role === 'supplier') {
     q.supplierId = req.user.id;
   }
@@ -27,7 +28,7 @@ export async function listCatalogItems(req, res) {
   });
 }
 
-export async function saveCatalogItem(req, res) {
+export async function saveCatalogItem(req: Request, res: Response) {
   try {
     const b = req.body || {};
     const supplierId = req.user.role === 'supplier' ? req.user.id : String(b.supplierId || '');

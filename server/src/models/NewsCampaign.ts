@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+import mongoose, { type InferSchemaType } from 'mongoose';
 
 const attachmentSchema = new mongoose.Schema(
   {
@@ -35,5 +35,7 @@ const newsCampaignSchema = new mongoose.Schema(
 
 newsCampaignSchema.index({ createdAt: -1 });
 newsCampaignSchema.index({ status: 1 });
+
+export type NewsCampaignRecord = InferSchemaType<typeof newsCampaignSchema>;
 
 export default mongoose.model('NewsCampaign', newsCampaignSchema);

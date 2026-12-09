@@ -1,3 +1,4 @@
+import type { Request, Response } from 'express';
 import crypto from 'node:crypto';
 import StockItem from '../models/StockItem.js';
 import Consumption from '../models/Consumption.js';
@@ -9,12 +10,19 @@ import Company from '../models/Company.js';
 import { clerkCanAccessStockItem, compactNotifyScope, stockItemNotifyScope } from '../services/orgScope.service.js';
 import { sessionCompanyId } from '../utils/request.js';
 
-export async function listStockItems(req, res) {
+/** Stock level fields a clerk edit can change (and their previous values). */
+interface StockLevelChanges {
+  quantity?: number;
+  minThreshold?: number;
+  maxThreshold?: number;
+}
+
+export async function listStockItems(req: Request, res: Response) {
   const stockItems = await StockItem.find({ companyId: sessionCompanyId(req) }).sort({ updatedAt: -1 }).lean();
   res.json({ stockItems });
 }
 
-export async function listStockEditRequests(req, res) {
+export async function listStockEditRequests(req: Request, res: Response) {
   try {
     let list = await StockEditRequest.find({ companyId: sessionCompanyId(req) }).sort({ updatedAt: -1 }).lean();
     if (req.user.role === 'clerk') {
@@ -35,7 +43,7 @@ export async function listStockEditRequests(req, res) {
   }
 }
 
-export async function reviewStockEditRequest(req, res) {
+export async function reviewStockEditRequest(req: Request, res: Response) {
   try {
     const editReq = await StockEditRequest.findById(req.params.id);
     if (!editReq) return res.status(404).json({ error: 'Edit request not found.' });
@@ -57,14 +65,16 @@ export async function reviewStockEditRequest(req, res) {
     if (decision === 'approved' && stockItem) {
       const prevQty = Number(stockItem.quantity || 0);
 
-      if (editReq.changedFields.quantity !== undefined) {
-        stockItem.quantity = editReq.changedFields.quantity;
+      // Nested path: Mongoose always materialises it; `!= null` also skips stored nulls (never written).
+      const changed = editReq.changedFields;
+      if (changed?.quantity != null) {
+        stockItem.quantity = changed.quantity;
       }
-      if (editReq.changedFields.minThreshold !== undefined) {
-        stockItem.minThreshold = editReq.changedFields.minThreshold;
+      if (changed?.minThreshold != null) {
+        stockItem.minThreshold = changed.minThreshold;
       }
-      if (editReq.changedFields.maxThreshold !== undefined) {
-        stockItem.maxThreshold = editReq.changedFields.maxThreshold;
+      if (changed?.maxThreshold != null) {
+        stockItem.maxThreshold = changed.maxThreshold;
       }
 
       await stockItem.save();
@@ -113,7 +123,7 @@ export async function reviewStockEditRequest(req, res) {
   }
 }
 
-export async function getStockItem(req, res) {
+export async function getStockItem(req: Request, res: Response) {
 
   try {
     const item = await StockItem.findOne({ _id: req.params.id, companyId: sessionCompanyId(req) }).lean();
@@ -148,7 +158,7 @@ export async function getStockItem(req, res) {
   }
 }
 
-export async function createStockItem(req, res) {
+export async function createStockItem(req: Request, res: Response) {
   try {
     const b = req.body || {};
     const comp = await Company.findById(sessionCompanyId(req)).lean();
@@ -222,7 +232,7 @@ export async function createStockItem(req, res) {
   }
 }
 
-export async function consumeStockItem(req, res) {
+export async function consumeStockItem(req: Request, res: Response) {
   try {
     const item = await StockItem.findOne({ _id: req.params.id, companyId: sessionCompanyId(req) });
     if (!item) return res.status(404).json({ error: 'Stock item not found.' });
@@ -297,7 +307,7 @@ export async function consumeStockItem(req, res) {
   }
 }
 
-export async function updateStockItem(req, res) {
+export async function updateStockItem(req: Request, res: Response) {
   try {
     const item = await StockItem.findOne({ _id: req.params.id, companyId: sessionCompanyId(req) });
     if (!item) return res.status(404).json({ error: 'Stock item not found.' });
@@ -310,11 +320,11 @@ export async function updateStockItem(req, res) {
 
     const b = req.body || {};
     const createdAt = item.createdAt || new Date();
-    const hours = (new Date() - new Date(createdAt)) / (1000 * 60 * 60);
+    const hours = (Date.now() - new Date(createdAt).getTime()) / (1000 * 60 * 60);
     const olderThan24h = hours > 24;
 
-    const requestedChanges = {};
-    const previousValues = {};
+    const requestedChanges: StockLevelChanges = {};
+    const previousValues: StockLevelChanges = {};
     let hasRestrictedChanges = false;
 
     if (b.quantity !== undefined && Number(b.quantity) !== Number(item.quantity)) {
@@ -422,13 +432,13 @@ export async function updateStockItem(req, res) {
   }
 }
 
-export async function deleteStockItem(req, res) {
+export async function deleteStockItem(req: Request, res: Response) {
   try {
     const item = await StockItem.findOne({ _id: req.params.id, companyId: sessionCompanyId(req) }).lean();
     if (!item) return res.status(404).json({ error: 'Stock item not found.' });
 
     const createdAt = item.createdAt || new Date();
-    const hours = (new Date() - new Date(createdAt)) / (1000 * 60 * 60);
+    const hours = (Date.now() - new Date(createdAt).getTime()) / (1000 * 60 * 60);
     const olderThan24h = hours > 24;
 
     if (req.user.role === 'clerk' && olderThan24h) {

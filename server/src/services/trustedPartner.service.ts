@@ -1,4 +1,4 @@
-import TrustedPartner from '../models/TrustedPartner.js';
+import TrustedPartner, { type TrustedPartnerRecord } from '../models/TrustedPartner.js';
 import cacheUtil from '../utils/cache.js';
 
 /** Legacy homepage partners — inserted once when the collection is empty. */
@@ -38,7 +38,7 @@ export async function seedLegacyTrustedPartnersIfEmpty() {
   return true;
 }
 
-export function serializeTrustedPartner(doc) {
+export function serializeTrustedPartner(doc: (TrustedPartnerRecord & { _id: unknown }) | null | undefined) {
   if (!doc) return null;
   return {
     id: String(doc._id),

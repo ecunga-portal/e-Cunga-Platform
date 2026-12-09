@@ -1,4 +1,11 @@
-import { buildWorkspaceSnapshot, generateWorkspaceInsight } from '../services/aiInsights.service.js';
+import type { Request, Response } from 'express';
+import {
+  buildWorkspaceSnapshot,
+  generateWorkspaceInsight,
+  type InsightSection,
+  type WorkspaceSnapshot,
+} from '../services/aiInsights.service.js';
+import { errorMessage } from '../utils/errors.js';
 
 const ALLOWED_SCOPES = new Set(['clerk', 'supervisor', 'accountant', 'admin', 'supplier']);
 
@@ -7,14 +14,29 @@ const CACHE_TTL_MS = 3 * 60 * 1000;
 /** After a Gemini 429/503, avoid retrying the model for longer to protect quota and the client UX. */
 const RATE_LIMIT_CACHE_TTL_MS = 10 * 60 * 1000;
 
-const insightCache = new Map();
+interface CachedInsight {
+  at: number;
+  source: string;
+  body: string | null;
+  sections?: InsightSection[] | null;
+  model?: string;
+  metrics: WorkspaceSnapshot['metrics'];
+  cacheTtlMs?: number;
+}
 
-function cacheEntryTtlMs(entry) {
+const insightCache = new Map<string, CachedInsight>();
+
+/** Gemini errors carry the HTTP status; anything else yields NaN (as `Number(undefined)` did). */
+function errorStatus(error: unknown) {
+  return typeof error === 'object' && error !== null && 'status' in error ? Number(error.status) : NaN;
+}
+
+function cacheEntryTtlMs(entry: CachedInsight) {
   return entry?.cacheTtlMs ?? CACHE_TTL_MS;
 }
 
-function resolvedScope(req) {
-  const role = req.user?.role;
+function resolvedScope(req: { user?: { role?: string }; query: { scope?: unknown } }) {
+  const role = req.user?.role ?? ''; // '' is never an allowed scope, same as undefined
   const q = String(req.query.scope || '').trim();
   if (role === 'admin' && ALLOWED_SCOPES.has(q)) return q;
   if (ALLOWED_SCOPES.has(role)) return role;
@@ -23,7 +45,7 @@ function resolvedScope(req) {
 }
 
 /** GET /api/insights/workspace?scope=&language=eng|kiny&refresh=1 */
-export async function getWorkspaceInsight(req, res) {
+export async function getWorkspaceInsight(req: Request, res: Response) {
   const companyId = req.user.companyId;
   if (!companyId) {
     return res.status(400).json({ error: 'No company on session.' });
@@ -51,7 +73,7 @@ export async function getWorkspaceInsight(req, res) {
     });
   }
 
-  let metrics = null;
+  let metrics: WorkspaceSnapshot['metrics'] | null = null;
   try {
     const snapshot = await buildWorkspaceSnapshot(companyId, scope, req.user.id);
     metrics = snapshot.metrics;
@@ -105,8 +127,8 @@ export async function getWorkspaceInsight(req, res) {
 
     return res.json(payload);
   } catch (error) {
-    console.error('[insights/workspace]', error.message || error);
-    const statusCode = Number(error.status);
+    console.error('[insights/workspace]', errorMessage(error) || error);
+    const statusCode = errorStatus(error);
     const isCapacityError =
       statusCode === 429 || statusCode === 503 || statusCode === 529;
 
@@ -151,13 +173,18 @@ export async function getWorkspaceInsight(req, res) {
   }
 }
 
+/** The part of a Gemini generateContent response that the chat reads. */
+interface GeminiChatResponse {
+  candidates?: { content?: { parts?: { text?: string }[] } }[];
+}
+
 /**
  * POST /api/insights/chat
  * Body: { message: string, history: [{role:'user'|'model', text:string}], scope?: string, language?: string }
  * Sends a user message to Gemini with the live workspace snapshot as context.
  * history = previous turns (max 10) so Gemini can follow the conversation.
  */
-export async function chatWithInsights(req, res) {
+export async function chatWithInsights(req: Request, res: Response) {
   const companyId = req.user.companyId;
   if (!companyId) return res.status(400).json({ error: 'No company on session.' });
 
@@ -219,19 +246,19 @@ BEHAVIOUR RULES:
 
     if (!geminiRes.ok) {
       const errText = await geminiRes.text().catch(() => '');
-      const err = new Error(`Gemini HTTP ${geminiRes.status}: ${errText.slice(0, 200)}`);
-      err.status = geminiRes.status;
-      throw err;
+      throw Object.assign(new Error(`Gemini HTTP ${geminiRes.status}: ${errText.slice(0, 200)}`), {
+        status: geminiRes.status,
+      });
     }
 
-    const data = await geminiRes.json();
+    const data = (await geminiRes.json()) as GeminiChatResponse;
     const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
     if (!reply) throw new Error('Empty response from AI.');
 
     return res.json({ ok: true, reply, model });
   } catch (e) {
-    console.error('[insights/chat]', e.message || e);
-    const statusCode = Number(e.status);
+    console.error('[insights/chat]', errorMessage(e) || e);
+    const statusCode = errorStatus(e);
     if (statusCode === 429) return res.status(429).json({ error: 'AI is busy right now. Try again in a moment.' });
     return res.status(500).json({ error: 'Unable to get a response. Please try again.' });
   }

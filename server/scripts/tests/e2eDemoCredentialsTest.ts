@@ -4,9 +4,59 @@
  *   E2E_API_URL=https://e-cunga-platform.onrender.com/api DEMO_PASSWORD='...' node scripts/tests/e2eDemoCredentialsTest.js
  */
 import 'dotenv/config';
+import { errorMessage } from '../../src/utils/errors.js';
+
+interface LoginResponse {
+  token?: string;
+  user?: { id?: string; _id?: string; fullName?: string; role?: string } | null;
+  error?: string;
+}
+
+interface HealthResponse {
+  ok?: boolean;
+  mode?: string;
+}
+
+interface IdRecord {
+  _id?: string;
+  id?: string;
+  status?: string;
+}
+
+interface ApiBody {
+  error?: string;
+  details?: string;
+  raw?: string;
+  requisition?: IdRecord;
+  invoice?: IdRecord;
+  requisitions?: unknown[];
+  invoices?: unknown[];
+  stockItems?: unknown[];
+  notifications?: unknown[];
+  messages?: unknown[];
+  activities?: unknown[];
+  items?: unknown[];
+  suppliers?: unknown[];
+}
+
+interface ApiResult {
+  ok: boolean;
+  status: number;
+  data: ApiBody | null;
+  text: string;
+}
+
+interface StepResult {
+  role: string;
+  step: string;
+  ok: boolean;
+  detail: unknown;
+}
+
+type Tokens = Partial<Record<string, string>>;
 
 const args = process.argv.slice(2);
-function arg(name, fallback) {
+function arg(name: string, fallback: string): string {
   const i = args.indexOf(name);
   return i >= 0 && args[i + 1] ? args[i + 1] : fallback;
 }
@@ -21,11 +71,11 @@ const USERS = {
   supplier: 'benithehirwa@gmail.com',
 };
 
-const results = [];
+const results: StepResult[] = [];
 let passed = 0;
 let failed = 0;
 
-function record(role, step, ok, detail = '') {
+function record(role: string, step: string, ok: boolean, detail: unknown = '') {
   const row = { role, step, ok, detail };
   results.push(row);
   if (ok) {
@@ -37,30 +87,30 @@ function record(role, step, ok, detail = '') {
   }
 }
 
-async function login(email, password) {
+async function login(email: string, password: string) {
   const res = await fetch(`${API_ROOT}/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password }),
   });
-  const data = await res.json().catch(() => ({}));
+  const data = (await res.json().catch(() => ({}))) as LoginResponse;
   if (!res.ok) throw new Error(data.error || res.statusText || `HTTP ${res.status}`);
   if (!data.token) throw new Error('No token returned');
   return { token: data.token, user: data.user || null };
 }
 
-async function api(method, path, token, body) {
-  const headers = { Authorization: `Bearer ${token}` };
-  let reqBody;
+async function api(method: string, path: string, token: string, body?: unknown): Promise<ApiResult> {
+  const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
+  let reqBody: string | undefined;
   if (body !== undefined) {
     headers['Content-Type'] = 'application/json';
     reqBody = JSON.stringify(body);
   }
   const res = await fetch(`${API_ROOT}${path}`, { method, headers, body: reqBody });
   const text = await res.text();
-  let data = null;
+  let data: ApiBody | null = null;
   try {
-    data = text ? JSON.parse(text) : null;
+    data = text ? (JSON.parse(text) as ApiBody) : null;
   } catch {
     data = { raw: text };
   }
@@ -69,37 +119,37 @@ async function api(method, path, token, body) {
 
 async function testHealth() {
   const healthUrl = API_ROOT.replace(/\/api\/?$/, '/api/health');
-  const res = await fetch(healthUrl).then((r) => r.json()).catch(() => null);
+  const res = await fetch(healthUrl).then((r) => r.json() as Promise<HealthResponse>).catch(() => null);
   record('system', 'API health', Boolean(res?.ok || res?.mode), `mode=${res?.mode || 'unknown'} url=${healthUrl}`);
   return res;
 }
 
 async function testRoleLogins() {
-  const tokens = {};
+  const tokens: Tokens = {};
   for (const [role, email] of Object.entries(USERS)) {
     try {
       const { token, user } = await login(email, PASSWORD);
       tokens[role] = token;
       record(role, 'Login', true, `${user?.fullName || email} (${user?.role})`);
     } catch (err) {
-      record(role, 'Login', false, err.message);
+      record(role, 'Login', false, errorMessage(err));
     }
   }
   return tokens;
 }
 
-async function testPortalState(role, token) {
+async function testPortalState(role: string, token: string) {
   const r = await api('GET', '/portal/state', token);
   if (!r.ok) {
     record(role, 'Portal state', false, `${r.status}: ${r.data?.error || r.text}`);
     return null;
   }
-  const s = r.data || {};
+  const s: ApiBody = r.data || {};
   record(role, 'Portal state', true, `reqs=${(s.requisitions || []).length} inv=${(s.invoices || []).length} stock=${(s.stockItems || []).length}`);
   return s;
 }
 
-async function testInternalWorkflow(tokens) {
+async function testInternalWorkflow(tokens: Tokens) {
   const { clerk: clerkTok, supervisor: superTok, supplier: supTok, accountant: acctTok } = tokens;
   if (!clerkTok || !superTok || !supTok || !acctTok) {
     record('workflow', 'Internal supplier flow', false, 'Missing role tokens');
@@ -120,8 +170,9 @@ async function testInternalWorkflow(tokens) {
   }
   const reqId = r.data?.requisition?._id || r.data?.requisition?.id;
   record('workflow', 'Clerk create requisition', Boolean(reqId), reqId);
+  if (!reqId) return; // previously carried on against /requisitions/undefined/...
 
-  const supProfile = (await api('GET', '/portal/state', supTok)).data;
+  await api('GET', '/portal/state', supTok);
   const supplierUserId = String(
     (await login(USERS.supplier, PASSWORD)).user?.id ||
     (await login(USERS.supplier, PASSWORD)).user?._id ||
@@ -176,7 +227,7 @@ async function testInternalWorkflow(tokens) {
   return { reqId, invoiceId };
 }
 
-async function testExternalWorkflow(tokens) {
+async function testExternalWorkflow(tokens: Tokens) {
   const { clerk: clerkTok, supervisor: superTok, accountant: acctTok } = tokens;
   if (!clerkTok || !superTok || !acctTok) {
     record('workflow', 'External supplier flow', false, 'Missing role tokens');
@@ -197,6 +248,7 @@ async function testExternalWorkflow(tokens) {
   }
   const reqId = r.data?.requisition?._id || r.data?.requisition?.id;
   record('workflow', 'External: clerk create', Boolean(reqId), reqId);
+  if (!reqId) return; // previously carried on against /requisitions/undefined/...
 
   r = await api('PATCH', `/requisitions/${encodeURIComponent(reqId)}/review`, superTok, {
     decision: 'approved',
@@ -244,7 +296,7 @@ async function testExternalWorkflow(tokens) {
   }
 }
 
-async function testRoleEndpoints(tokens) {
+async function testRoleEndpoints(tokens: Tokens) {
   for (const role of ['clerk', 'supervisor', 'accountant', 'supplier']) {
     const token = tokens[role];
     if (!token) continue;
@@ -286,7 +338,8 @@ async function main() {
 
   console.log('\n--- Portal state per role ---');
   for (const role of Object.keys(USERS)) {
-    if (tokens[role]) await testPortalState(role, tokens[role]);
+    const token = tokens[role];
+    if (token) await testPortalState(role, token);
   }
 
   console.log('\n--- Role endpoint access ---');
@@ -312,6 +365,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error('\nFatal:', err.message);
+  console.error('\nFatal:', errorMessage(err));
   process.exit(1);
 });

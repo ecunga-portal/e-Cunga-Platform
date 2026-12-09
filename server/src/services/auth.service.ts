@@ -2,18 +2,19 @@ import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { nextUserIncrementalId } from './sequence.service.js';
 import Company from '../models/Company.js';
-import User from '../models/User.js';
+import User, { type UserRecord } from '../models/User.js';
 import { canonicalIndustryFromInput } from '../utils/industry.js';
-import { resolveEffectivePermissions } from '../utils/permissions.js';
+import { resolveEffectivePermissions, type Permission } from '../utils/permissions.js';
+import type { HydratedDocument } from 'mongoose';
 import { isDatabaseReady } from '../config/database.js';
 
-function normalizeEmail(email) {
+function normalizeEmail(email: unknown) {
   return String(email || '').trim().toLowerCase();
 }
 
-export function toAuthUser(doc) {
+export function toAuthUser(doc: UserRecord | HydratedDocument<UserRecord> | null | undefined) {
   if (!doc) return null;
-  const u = doc.toObject ? doc.toObject() : doc;
+  const u: UserRecord = 'toObject' in doc ? doc.toObject() : doc;
   return {
     id: u._id,
     _id: u._id,
@@ -43,7 +44,7 @@ export function toAuthUser(doc) {
   };
 }
 
-async function attachResolvedPermissions(user, companyPlan) {
+async function attachResolvedPermissions(user: ReturnType<typeof toAuthUser>, companyPlan?: string | null) {
   if (!user) return null;
   let plan = companyPlan;
   if (!plan && user.companyId) {
@@ -56,10 +57,20 @@ async function attachResolvedPermissions(user, companyPlan) {
   };
 }
 
-/**
- * @returns {{ ok: true, user: object } | { ok: false, pendingCompany?: boolean, inactive?: boolean, message?: string }}
- */
-export async function authenticateMongoUser(identifier, password) {
+type AuthUserProfile = NonNullable<ReturnType<typeof toAuthUser>>;
+
+export type AuthenticateResult =
+  | { ok: true; user: NonNullable<Awaited<ReturnType<typeof attachResolvedPermissions>>> }
+  | {
+      ok: false;
+      invitePending?: boolean;
+      rejectedCompany?: boolean;
+      pendingCompany?: boolean;
+      inactive?: boolean;
+      message?: string;
+    };
+
+export async function authenticateMongoUser(identifier: unknown, password: unknown): Promise<AuthenticateResult> {
   const normalized = String(identifier || '').trim().toLowerCase();
   
   // Try finding by email first, then by phone
@@ -104,6 +115,7 @@ export async function authenticateMongoUser(identifier, password) {
     };
   }
   const user = await attachResolvedPermissions(toAuthUser(row), company?.plan);
+  if (!user) return { ok: false };
   return { ok: true, user };
 }
 
@@ -116,6 +128,15 @@ export async function createMongoWorkspaceUser({
   logoUrl,
   phone = '',
   jobTitle = '',
+}: {
+  companyName: string;
+  fullName: string;
+  email: string;
+  password: string;
+  industry?: string | null;
+  logoUrl?: string | null;
+  phone?: string | null;
+  jobTitle?: string | null;
 }) {
   const normalizedEmail = normalizeEmail(email);
   const exists = await User.findOne({ email: normalizedEmail });
@@ -186,7 +207,25 @@ export async function createMongoWorkspaceUser({
   };
 }
 
-export async function createMongoSupplierUser({ fullName, email, password, companyName, industry, phone, location, logoUrl }) {
+export async function createMongoSupplierUser({
+  fullName,
+  email,
+  password,
+  companyName,
+  industry,
+  phone,
+  location,
+  logoUrl,
+}: {
+  fullName: string;
+  email: string;
+  password: string;
+  companyName: string;
+  industry?: string | null;
+  phone?: string | null;
+  location?: string | null;
+  logoUrl?: string | null;
+}) {
   const normalizedEmail = normalizeEmail(email);
   const exists = await User.findOne({ email: normalizedEmail });
   if (exists) {
@@ -257,7 +296,7 @@ export async function createMongoSupplierUser({ fullName, email, password, compa
   };
 }
 
-export async function getMongoUserById(id, emailFallback) {
+export async function getMongoUserById(id: unknown, emailFallback?: string | null) {
   const sid = id != null ? String(id).trim() : '';
   let row = null;
   if (sid) {
@@ -271,16 +310,45 @@ export async function getMongoUserById(id, emailFallback) {
   return attachResolvedPermissions(toAuthUser(row), co?.plan);
 }
 
-export function normalizeEmailAuth(email) {
+export function normalizeEmailAuth(email: unknown) {
   return String(email || '').trim().toLowerCase();
 }
 
-export async function passwordMatchesExisting(user, candidatePassword) {
+export async function passwordMatchesExisting(
+  user: { passwordHash?: string | null } | null | undefined,
+  candidatePassword: unknown
+) {
   if (!user?.passwordHash) return false;
   return bcrypt.compare(String(candidatePassword), user.passwordHash);
 }
 
-export function safeUser(user) {
+/** Profile fields serialized for the client (an AuthUser or a hydrated User document). */
+export type SafeUserSource = Pick<
+  AuthUserProfile,
+  | 'id'
+  | 'fullName'
+  | 'email'
+  | 'role'
+  | 'companyId'
+  | 'companyName'
+  | 'industry'
+  | 'team'
+  | 'department'
+  | 'location'
+  | 'phone'
+  | 'jobTitle'
+  | 'timeZone'
+  | 'notifyEmailDigest'
+  | 'notifySecurityAlerts'
+  | 'notifyProductUpdates'
+  | 'notifyWorkflowEmails'
+  | 'isActive'
+  | 'logoUrl'
+  | 'createdAt'
+  | 'updatedAt'
+>;
+
+export function safeUser(user: SafeUserSource) {
   return {
     id: user.id,
     _id: user.id,
@@ -307,10 +375,10 @@ export function safeUser(user) {
   };
 }
 
-export async function publicUserProfile(user) {
+export async function publicUserProfile(user: SafeUserSource) {
   const base = safeUser(user);
   
-  let perms = [];
+  let perms: Permission[] = [];
   const co = user?.companyId ? await Company.findById(user.companyId).select('plan isPlatformTenant').lean() : null;
   if (user && ['supervisor', 'admin'].includes(user.role)) {
     perms = resolveEffectivePermissions(user, co?.plan);

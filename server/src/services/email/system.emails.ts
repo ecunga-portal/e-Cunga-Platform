@@ -12,10 +12,25 @@ import {
   portalOnboardingPaths,
 } from './layout.js';
 
+/** The user fields the welcome email reads. */
+interface WelcomeEmailUser {
+  email: string;
+  role: string;
+  fullName?: string | null;
+}
+
+/** A stock item as listed in the low-stock alert. */
+interface LowStockEmailItem {
+  name: string;
+  quantity: number;
+  unit?: string | null;
+  minThreshold: number;
+}
+
 /**
  * Send welcome email to a new user
  */
-export async function sendWelcomeEmail(user) {
+export async function sendWelcomeEmail(user: WelcomeEmailUser) {
   const isPending = ['supervisor', 'supplier'].includes(user.role);
   const subject = isPending
     ? `${mailSubjectPrefix()} Registration received`
@@ -93,7 +108,7 @@ export async function sendWelcomeEmail(user) {
 /**
  * Low stock alert
  */
-export async function sendLowStockAlert(email, items) {
+export async function sendLowStockAlert(email: string, items: readonly LowStockEmailItem[]) {
   const subject = `${mailSubjectPrefix()} Low stock — ${items.length} item(s)`;
   const rows = items
     .map(

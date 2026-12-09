@@ -1,5 +1,40 @@
+/**
+ * The user fields read for org scoping. Accepts an AuthUser, a lean UserRecord or a User document.
+ */
+export interface ScopeUser {
+  id?: unknown;
+  _id?: unknown;
+  role?: string | null;
+  companyId?: string | null;
+  location?: string | null;
+  department?: string | null;
+  team?: string | null;
+}
+
+/** A stock item, requisition or similar record placed in a location + department. */
+export interface ScopedRecord {
+  ownerId?: string | null;
+  clerkId?: string | null;
+  location?: string | null;
+  department?: string | null;
+  team?: string | null;
+  requestingDepartment?: string | null;
+}
+
+/** A portal message or notification row: addressed to one user, or broadcast to a scope. */
+export interface PortalScopedRow {
+  userId?: unknown;
+  scopeDepartment?: string | null;
+  scopeLocation?: string | null;
+}
+
+export interface NotifyScope {
+  scopeDepartment?: string;
+  scopeLocation?: string;
+}
+
 /** Normalize location / department strings for consistent scope matching (aligned with stock clerk pooling). */
-export function normalizeOrgScopePart(value) {
+export function normalizeOrgScopePart(value: unknown) {
   const v = String(value || '')
     .trim()
     .toLowerCase()
@@ -18,7 +53,7 @@ export function normalizeOrgScopePart(value) {
   return v;
 }
 
-export function userOrgScopeKey(userLike) {
+export function userOrgScopeKey(userLike: ScopeUser | null | undefined) {
   const location = normalizeOrgScopePart(userLike?.location);
   const department = normalizeOrgScopePart(userLike?.department || userLike?.team);
   if (!location || !department) return '';
@@ -29,7 +64,7 @@ export function userOrgScopeKey(userLike) {
  * Clerks may manage records they own or any stock in their assigned department + location
  * (including items added by supervisors). Mirrors client `getClerkVisibleRecords`.
  */
-export function clerkCanAccessStockItem(actor, item) {
+export function clerkCanAccessStockItem(actor: ScopeUser | null | undefined, item: ScopedRecord | null | undefined) {
   const actorId = String(actor?.id ?? actor?._id ?? '').trim();
   if (!actorId) return false;
 
@@ -47,7 +82,7 @@ export function clerkCanAccessStockItem(actor, item) {
 }
 
 /** Role broadcast: visible to whole role when unscoped or for company-wide managerial roles; otherwise matching dept+location. */
-export function portalBroadcastMatchesUser(row, userLike) {
+export function portalBroadcastMatchesUser(row: PortalScopedRow, userLike: ScopeUser | null | undefined) {
   const role = String(userLike?.role || '').trim().toLowerCase();
   if (['supervisor', 'accountant', 'admin'].includes(role)) return true;
 
@@ -60,7 +95,7 @@ export function portalBroadcastMatchesUser(row, userLike) {
   return rKey === uKey;
 }
 
-export function portalRowVisibleToUser(row, userLike) {
+export function portalRowVisibleToUser(row: PortalScopedRow, userLike: ScopeUser | null | undefined) {
   const uid = row.userId != null ? String(row.userId).trim() : '';
   if (uid) {
     const viewer = String(userLike?.id ?? userLike?._id ?? '').trim();
@@ -69,7 +104,7 @@ export function portalRowVisibleToUser(row, userLike) {
   return portalBroadcastMatchesUser(row, userLike);
 }
 
-export function requisitionNotifyScope(reqDoc, actor) {
+export function requisitionNotifyScope(reqDoc: ScopedRecord | null | undefined, actor: ScopeUser | null | undefined) {
   const scopeLocation = String(reqDoc?.location || actor?.location || '').trim();
   const scopeDepartment = String(
     reqDoc?.requestingDepartment || actor?.department || actor?.team || ''
@@ -77,32 +112,38 @@ export function requisitionNotifyScope(reqDoc, actor) {
   return { scopeDepartment, scopeLocation };
 }
 
-export function stockItemNotifyScope(item) {
+export function stockItemNotifyScope(item: ScopedRecord | null | undefined) {
   return {
     scopeDepartment: String(item?.department || '').trim(),
     scopeLocation: String(item?.location || '').trim(),
   };
 }
 
-function escapeRegex(value) {
+function escapeRegex(value: unknown) {
   return String(value || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function normalizeOrgScopeRegex(value) {
+function normalizeOrgScopeRegex(value: unknown) {
   const normalized = normalizeOrgScopePart(value);
   if (!normalized) return null;
   const escaped = normalized.split(' ').map(escapeRegex).join('\\s+');
   return new RegExp(`^${escaped}$`, 'i');
 }
 
-export function compactNotifyScope({ scopeDepartment, scopeLocation }) {
+export function compactNotifyScope({
+  scopeDepartment,
+  scopeLocation,
+}: {
+  scopeDepartment?: unknown;
+  scopeLocation?: unknown;
+}): NotifyScope {
   const sd = String(scopeDepartment || '').trim();
   const sl = String(scopeLocation || '').trim();
   if (!sd || !sl) return {};
   return { scopeDepartment: sd, scopeLocation: sl };
 }
 
-export function requisitionScopeQuery(userLike) {
+export function requisitionScopeQuery(userLike: ScopeUser | null | undefined) {
   const role = String(userLike?.role || '').trim();
   const companyId = String(userLike?.companyId || '').trim();
   const userId = String((userLike?.id ?? userLike?._id) || '').trim();
@@ -136,7 +177,7 @@ export function requisitionScopeQuery(userLike) {
   return { companyId };
 }
 
-export function canOpenDirectMessage(viewer, peer) {
+export function canOpenDirectMessage(viewer: ScopeUser | null | undefined, peer: ScopeUser | null | undefined) {
   if (!viewer || !peer) return false;
   const a = String(viewer.role || '').trim();
   const b = String(peer.role || '').trim();
@@ -172,7 +213,7 @@ export function canOpenDirectMessage(viewer, peer) {
   return false;
 }
 
-export function requisitionCompactNotifyScope(reqDoc) {
+export function requisitionCompactNotifyScope(reqDoc: ScopedRecord | null | undefined): NotifyScope {
   if (!reqDoc) return {};
   return compactNotifyScope(requisitionNotifyScope(reqDoc, null));
 }

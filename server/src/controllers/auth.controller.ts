@@ -1,5 +1,7 @@
+import type { Request, Response } from 'express';
 import crypto from 'node:crypto';
 import { signAuthToken } from '../utils/authToken.js';
+import { errorMessage } from '../utils/errors.js';
 import { isDatabaseReady } from '../config/database.js';
 import bcrypt from 'bcryptjs';
 import {
@@ -28,7 +30,7 @@ import {
   sendPasswordResetLinkEmail,
 } from '../services/email/auth.emails.js';
 
-export function getDemoCredentials(_req, res) {
+export function getDemoCredentials(_req: Request, res: Response) {
   res.json({
     password: '',
     accounts: [],
@@ -36,7 +38,7 @@ export function getDemoCredentials(_req, res) {
   });
 }
 
-export async function login(req, res) {
+export async function login(req: Request, res: Response) {
   const { email, password } = req.body || {};
   if (!isDatabaseReady()) {
     return res.status(503).json({
@@ -45,25 +47,25 @@ export async function login(req, res) {
     });
   }
   const result = await authenticateMongoUser(email, password);
-  if (result.rejectedCompany) {
+  if (!result.ok && result.rejectedCompany) {
     return res.status(403).json({
       error: result.message,
       code: 'REGISTRATION_REJECTED',
     });
   }
-  if (result.pendingCompany) {
+  if (!result.ok && result.pendingCompany) {
     return res.status(403).json({
       error: result.message,
       code: 'PENDING_COMPANY_APPROVAL',
     });
   }
-  if (result.invitePending) {
+  if (!result.ok && result.invitePending) {
     return res.status(403).json({
       error: result.message,
       code: 'INVITE_ACTIVATION_REQUIRED',
     });
   }
-  if (result.inactive) {
+  if (!result.ok && result.inactive) {
     return res.status(403).json({
       error: result.message || 'This account is not active.',
       code: 'ACCOUNT_INACTIVE',
@@ -84,7 +86,7 @@ export async function login(req, res) {
   });
 }
 
-export async function register(req, res) {
+export async function register(req: Request, res: Response) {
   try {
     const { companyName, fullName, email, password, industry, role, phone, location, position } = req.body || {};
     let { logoUrl } = req.body || {};
@@ -98,6 +100,7 @@ export async function register(req, res) {
         configureCloudinary();
         const folder = `ecunga/registrations/${email.replace(/[^a-zA-Z0-9]/g, '_')}`;
         const result = await uploadBufferToCloudinary(req.file.buffer, { folder });
+        if (!result) throw new Error('Cloudinary returned no upload result.'); // same 400 path as before
         logoUrl = result.secure_url;
       } catch (uploadErr) {
         console.error('[auth] logo upload failed:', uploadErr);
@@ -144,11 +147,11 @@ export async function register(req, res) {
       role: role,
     });
   } catch (error) {
-    return res.status(400).json({ error: error.message || 'Unable to create account.' });
+    return res.status(400).json({ error: errorMessage(error, 'Unable to create account.') });
   }
 }
 
-export async function getMe(req, res) {
+export async function getMe(req: Request, res: Response) {
   try {
     const profile = await publicUserProfile(req.user);
     res.json({ user: profile });
@@ -158,7 +161,7 @@ export async function getMe(req, res) {
   }
 }
 
-export async function updateMe(req, res) {
+export async function updateMe(req: Request, res: Response) {
   try {
     const b = req.body || {};
     if (!isDatabaseReady()) {
@@ -192,7 +195,9 @@ export async function updateMe(req, res) {
     });
 
     const lean = await User.findById(user._id).lean();
-    const profile = await publicUserProfile(toAuthUser(lean));
+    const authUser = toAuthUser(lean);
+    if (!authUser) throw new Error('User not found after profile update.'); // previously threw inside publicUserProfile; same 500
+    const profile = await publicUserProfile(authUser);
     res.json({ user: profile });
   } catch (e) {
     console.error('[auth] PATCH /me:', e);
@@ -200,7 +205,7 @@ export async function updateMe(req, res) {
   }
 }
 
-export async function changePassword(req, res) {
+export async function changePassword(req: Request, res: Response) {
   try {
     const { currentPassword, newPassword, otp } = req.body || {};
     if (!currentPassword || !newPassword) {
@@ -276,7 +281,7 @@ export async function changePassword(req, res) {
 }
 
 /** Request a 6-digit OTP to the user's email before changing their password. */
-export async function requestPasswordOtp(req, res) {
+export async function requestPasswordOtp(req: Request, res: Response) {
   try {
     if (!isDatabaseReady()) {
       return res.status(503).json({ error: 'Database not available.' });
@@ -332,7 +337,7 @@ export async function requestPasswordOtp(req, res) {
   }
 }
 
-export async function forgotPassword(req, res) {
+export async function forgotPassword(req: Request, res: Response) {
   const rawEmail = req.body?.email;
   const email = normalizeEmailAuth(rawEmail);
 
@@ -363,7 +368,7 @@ export async function forgotPassword(req, res) {
 }
 
 /** Invited clerk / accountant / supplier: set password with email + OTP from invite mail. */
-export async function completeInvite(req, res) {
+export async function completeInvite(req: Request, res: Response) {
   try {
     if (!isDatabaseReady()) {
       return res.status(503).json({ error: 'Database mode required.' });
@@ -415,7 +420,7 @@ export async function completeInvite(req, res) {
   }
 }
 
-export async function resendInviteOtp(req, res) {
+export async function resendInviteOtp(req: Request, res: Response) {
   try {
     if (!isDatabaseReady()) {
       return res.status(503).json({ error: 'Database mode required.' });
@@ -452,7 +457,7 @@ export async function resendInviteOtp(req, res) {
   }
 }
 
-export async function resetPassword(req, res) {
+export async function resetPassword(req: Request, res: Response) {
   const { token, password } = req.body || {};
   if (!token || !password) {
     return res.status(400).json({ error: 'Token and password are required.' });
@@ -500,22 +505,23 @@ export async function resetPassword(req, res) {
   });
 }
 
-export function startGoogleOAuth(req, res) {
+export function startGoogleOAuth(_req: Request, res: Response) {
   const clientUrl = String(process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/+$/, '');
-  if (!isOAuthConfigured('google')) {
+  const config = getOAuthConfig();
+  const clientId = config.google.clientID;
+  if (!isOAuthConfigured('google') || !clientId) {
     return res.redirect(
       `${clientUrl}/login?error=${encodeURIComponent('Google sign-in is not configured. Use email and password, or ask your administrator.')}`
     );
   }
   
   const state = generateOAuthState();
-  const config = getOAuthConfig();
   
   // Store state in session or cookie (simplified here)
   res.cookie('oauth_state', state, { httpOnly: true, secure: false, maxAge: 600000 }); // 10 minutes
   
   const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
-  authUrl.searchParams.set('client_id', config.google.clientID);
+  authUrl.searchParams.set('client_id', clientId);
   authUrl.searchParams.set('redirect_uri', config.google.callbackURL);
   authUrl.searchParams.set('response_type', 'code');
   authUrl.searchParams.set('scope', config.google.scope.join(' '));
@@ -524,7 +530,7 @@ export function startGoogleOAuth(req, res) {
   res.redirect(authUrl.toString());
 }
 
-export async function googleOAuthCallback(req, res) {
+export async function googleOAuthCallback(req: Request, res: Response) {
   try {
     const { code, state } = req.query;
     const storedState = req.cookies.oauth_state;
@@ -535,7 +541,8 @@ export async function googleOAuthCallback(req, res) {
     
     res.clearCookie('oauth_state');
     
-    const result = await handleGoogleCallback(code, state);
+    if (typeof code !== 'string') throw new Error('Missing authorization code.');
+    const result = await handleGoogleCallback(code, String(state));
     
     // Redirect to frontend with token
     const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
@@ -543,27 +550,28 @@ export async function googleOAuthCallback(req, res) {
   } catch (error) {
     console.error('[auth] Google OAuth error:', error);
     const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
-    res.redirect(`${clientUrl}/login?error=${encodeURIComponent(error.message)}`);
+    res.redirect(`${clientUrl}/login?error=${encodeURIComponent(errorMessage(error))}`);
   }
 }
 
 // Microsoft OAuth routes
-export function startMicrosoftOAuth(req, res) {
+export function startMicrosoftOAuth(_req: Request, res: Response) {
   const clientUrl = String(process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/+$/, '');
-  if (!isOAuthConfigured('microsoft')) {
+  const config = getOAuthConfig();
+  const clientId = config.microsoft.clientID;
+  if (!isOAuthConfigured('microsoft') || !clientId) {
     return res.redirect(
       `${clientUrl}/login?error=${encodeURIComponent('Microsoft sign-in is not configured. Use email and password, or ask your administrator.')}`
     );
   }
   
   const state = generateOAuthState();
-  const config = getOAuthConfig();
   
   // Store state in session or cookie (simplified here)
   res.cookie('oauth_state', state, { httpOnly: true, secure: false, maxAge: 600000 }); // 10 minutes
   
   const authUrl = new URL(config.microsoft.authorizationURL);
-  authUrl.searchParams.set('client_id', config.microsoft.clientID);
+  authUrl.searchParams.set('client_id', clientId);
   authUrl.searchParams.set('redirect_uri', config.microsoft.callbackURL);
   authUrl.searchParams.set('response_type', 'code');
   authUrl.searchParams.set('scope', config.microsoft.scope.join(' '));
@@ -572,7 +580,7 @@ export function startMicrosoftOAuth(req, res) {
   res.redirect(authUrl.toString());
 }
 
-export async function microsoftOAuthCallback(req, res) {
+export async function microsoftOAuthCallback(req: Request, res: Response) {
   try {
     const { code, state } = req.query;
     const storedState = req.cookies.oauth_state;
@@ -583,7 +591,8 @@ export async function microsoftOAuthCallback(req, res) {
     
     res.clearCookie('oauth_state');
     
-    const result = await handleMicrosoftCallback(code, state);
+    if (typeof code !== 'string') throw new Error('Missing authorization code.');
+    const result = await handleMicrosoftCallback(code, String(state));
     
     // Redirect to frontend with token
     const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
@@ -591,6 +600,6 @@ export async function microsoftOAuthCallback(req, res) {
   } catch (error) {
     console.error('[auth] Microsoft OAuth error:', error);
     const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
-    res.redirect(`${clientUrl}/login?error=${encodeURIComponent(error.message)}`);
+    res.redirect(`${clientUrl}/login?error=${encodeURIComponent(errorMessage(error))}`);
   }
 }

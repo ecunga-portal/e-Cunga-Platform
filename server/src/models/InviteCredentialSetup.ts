@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+import mongoose, { type InferSchemaType } from 'mongoose';
 
 const inviteCredentialSetupSchema = new mongoose.Schema(
   {
@@ -12,5 +12,6 @@ const inviteCredentialSetupSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-export default mongoose.models.InviteCredentialSetup ||
-  mongoose.model('InviteCredentialSetup', inviteCredentialSetupSchema);
+export type InviteCredentialSetupRecord = InferSchemaType<typeof inviteCredentialSetupSchema>;
+
+export default mongoose.model('InviteCredentialSetup', inviteCredentialSetupSchema);

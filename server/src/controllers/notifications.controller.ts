@@ -1,7 +1,9 @@
+import type { Request, Response } from 'express';
+import { errorMessage } from '../utils/errors.js';
 import PortalNotification from '../models/PortalNotification.js';
 import { portalRowVisibleToUser } from '../services/orgScope.service.js';
 
-export async function listNotifications(req, res) {
+export async function listNotifications(req: Request, res: Response) {
   const role = req.user.role;
   const userId = req.user.id;
   // Also include notifications targeted directly to this user (for independent suppliers)
@@ -27,7 +29,7 @@ export async function listNotifications(req, res) {
   });
 }
 
-export async function markNotificationRead(req, res) {
+export async function markNotificationRead(req: Request, res: Response) {
   try {
     const n = await PortalNotification.findById(req.params.id);
     if (!n) return res.status(404).json({ error: 'Not found' });
@@ -36,11 +38,11 @@ export async function markNotificationRead(req, res) {
     await n.save();
     res.json({ ok: true });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: errorMessage(error) });
   }
 }
 
-export async function deleteNotification(req, res) {
+export async function deleteNotification(req: Request, res: Response) {
   try {
     const n = await PortalNotification.findById(req.params.id);
     if (!n) return res.status(404).json({ error: 'Not found' });
@@ -48,6 +50,6 @@ export async function deleteNotification(req, res) {
     await PortalNotification.deleteOne({ _id: n._id });
     res.json({ ok: true });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: errorMessage(error) });
   }
 }

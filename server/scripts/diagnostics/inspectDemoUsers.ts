@@ -12,7 +12,9 @@ const EMAILS = [
 const TEST_PASSWORD = process.argv[2] || process.env.DEMO_PASSWORD || 'Masangano@16';
 
 async function main() {
-  await mongoose.connect(process.env.MONGODB_URI);
+  const uri = process.env.MONGODB_URI;
+  if (!uri) throw new Error('MONGODB_URI is not set.');
+  await mongoose.connect(uri);
   for (const email of EMAILS) {
     const u = await User.findOne({ email: new RegExp(`^${email.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') }).select('+passwordHash');
     if (!u) {

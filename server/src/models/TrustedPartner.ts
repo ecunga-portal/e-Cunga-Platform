@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+import mongoose, { type InferSchemaType } from 'mongoose';
 
 const trustedPartnerSchema = new mongoose.Schema(
   {
@@ -13,5 +13,7 @@ const trustedPartnerSchema = new mongoose.Schema(
 );
 
 trustedPartnerSchema.index({ isActive: 1, sortOrder: 1, name: 1 });
+
+export type TrustedPartnerRecord = InferSchemaType<typeof trustedPartnerSchema>;
 
 export default mongoose.model('TrustedPartner', trustedPartnerSchema);

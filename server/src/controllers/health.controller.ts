@@ -1,5 +1,8 @@
+import type { Request, Response } from 'express';
+import type { DatabaseStatus } from '../config/database.js';
+
 /** GET / — tells visitors this host is the API, not the web app. */
-export function getServiceInfo(_req, res) {
+export function getServiceInfo(_req: Request, res: Response) {
   const clientUrl = process.env.CLIENT_URL?.trim();
   res.json({
     service: 'e-Cunga Portal API',
@@ -10,8 +13,8 @@ export function getServiceInfo(_req, res) {
 }
 
 /** GET /health, /api/health — liveness + database / Cloudinary status. */
-export function getHealth(database) {
-  return async function healthHandler(_req, res) {
+export function getHealth(database: DatabaseStatus) {
+  return async function healthHandler(_req: Request, res: Response) {
     let cloudinary = 'off';
     try {
       const { isCloudinaryConfigured } = await import('../config/cloudinary.js');
@@ -31,6 +34,6 @@ export function getHealth(database) {
 }
 
 /** HEAD /health, /api/health — cheap probe for uptime monitors. */
-export function headHealth(_req, res) {
+export function headHealth(_req: Request, res: Response) {
   res.status(200).end();
 }

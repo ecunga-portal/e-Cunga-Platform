@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+import mongoose, { type InferSchemaType } from 'mongoose';
 
 const consumptionSchema = new mongoose.Schema(
   {
@@ -21,4 +21,6 @@ const consumptionSchema = new mongoose.Schema(
 
 consumptionSchema.index({ companyId: 1, createdAt: -1 });
 
-export default mongoose.models.Consumption || mongoose.model('Consumption', consumptionSchema);
+export type ConsumptionRecord = InferSchemaType<typeof consumptionSchema>;
+
+export default mongoose.model('Consumption', consumptionSchema);

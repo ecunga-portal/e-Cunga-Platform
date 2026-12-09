@@ -2,7 +2,21 @@ import StockItem from '../models/StockItem.js';
 import User from '../models/User.js';
 import Consumption from '../models/Consumption.js';
 
-function escapeRegex(s) {
+/** The requisition fields read when closing a workflow (a Requisition document or lean record). */
+export interface FulfilledRequisition {
+  _id: unknown;
+  clerkId?: string | null;
+  location?: string | null;
+  requestingDepartment?: string | null;
+  lines?: ReadonlyArray<{
+    description?: string | null;
+    quantity?: number | null;
+    suppliedQuantity?: number | null;
+    unit?: string | null;
+  }> | null;
+}
+
+function escapeRegex(s: unknown) {
   return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
@@ -10,14 +24,14 @@ function escapeRegex(s) {
  * Increase on-hand stock from requisition lines when a workflow closes.
  * Matches by item name within the same location/department scope as the clerk.
  */
-export async function applyRequisitionLinesToStock(companyId, reqDoc) {
+export async function applyRequisitionLinesToStock(companyId: string, reqDoc: FulfilledRequisition | null | undefined) {
   if (!reqDoc?.lines?.length) return { updated: [] };
   
   const clerkId = reqDoc.clerkId;
   const clerk = await User.findById(clerkId).lean();
   const loc = String(clerk?.location || '').trim();
   const dept = String(clerk?.department || '').trim();
-  const updated = [];
+  const updated: { itemId: string; name: string; added: number }[] = [];
 
   for (const line of reqDoc.lines) {
     const desc = String(line.description || '').trim();

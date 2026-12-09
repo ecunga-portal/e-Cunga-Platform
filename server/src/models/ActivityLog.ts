@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+import mongoose, { type InferSchemaType } from 'mongoose';
 
 const activityLogSchema = new mongoose.Schema(
   {
@@ -12,4 +12,6 @@ const activityLogSchema = new mongoose.Schema(
 
 activityLogSchema.index({ companyId: 1, createdAt: -1 });
 
-export default mongoose.models.ActivityLog || mongoose.model('ActivityLog', activityLogSchema);
+export type ActivityLogRecord = InferSchemaType<typeof activityLogSchema>;
+
+export default mongoose.model('ActivityLog', activityLogSchema);

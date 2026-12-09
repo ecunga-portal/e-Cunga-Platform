@@ -16,9 +16,57 @@ import {
   portalOnboardingPaths,
 } from './layout.js';
 
-function humanizeRole(role) {
+export interface CompanyRegistrationEmailData {
+  /** Passed by callers; not shown in the email. */
+  companyId?: string | null;
+  companyName: string;
+  industry?: string | null;
+  supervisorName: string;
+  supervisorEmail: string;
+  registeredAt?: Date | string | null;
+}
+
+/** Identifies the company whose supervisors / suppliers are emailed. */
+export interface CompanyEmailTarget {
+  companyId: string;
+  companyName: string;
+}
+
+/** A single recipient plus the organization they belong to. */
+export interface WorkspaceUserEmailData {
+  to: string;
+  fullName?: string | null;
+  companyName?: string | null;
+}
+
+export interface SupervisorDisabledEmailData extends WorkspaceUserEmailData {
+  userCountDisabled?: number | null;
+}
+
+export interface InviteOtpEmailData {
+  to: string;
+  fullName?: string | null;
+  companyName: string;
+  role: string;
+  otp: string;
+  activateUrl: string;
+}
+
+export interface TemporaryPasswordInviteEmailData {
+  to: string;
+  fullName?: string | null;
+  companyName: string;
+  role: string;
+  temporaryPassword: string;
+  /** HTTPS URL of the organization logo (Company.logoUrl). */
+  companyLogoUrl?: string | null;
+  /** `organization` when a supervisor/facility admin invites into their company; `platform` when ops creates a new tenant on e-Cunga Portal. */
+  inviteSource?: 'organization' | 'platform';
+}
+
+function humanizeRole(role: string | null | undefined) {
   const r = String(role || '').toLowerCase();
-  const labels = {
+  const labels: Record<string, string> = {
     supervisor: 'Supervisor',
     clerk: 'Inventory clerk',
     accountant: 'Accountant',
@@ -28,13 +76,13 @@ function humanizeRole(role) {
   return labels[r] || (r ? r.charAt(0).toUpperCase() + r.slice(1) : 'Team member');
 }
 
-function indefiniteArticle(word) {
+function indefiniteArticle(word: string) {
   const w = String(word || '').trim();
   if (!w) return 'a';
   return /^[aeiou]/i.test(w) ? 'an' : 'a';
 }
 
-function roleWelcomeBlurb(role) {
+function roleWelcomeBlurb(role: string | null | undefined) {
   const r = String(role || '').toLowerCase();
   if (r === 'supervisor') {
     return `As a <strong>Supervisor</strong>, you can invite your team, approve requisitions, monitor stock and invoices, and keep procurement on track.`;
@@ -54,7 +102,7 @@ function roleWelcomeBlurb(role) {
 /**
  * Notify Platform Admins about a new company registration
  */
-export async function emailNewCompanyRegistrationToAdmins(payload) {
+export async function emailNewCompanyRegistrationToAdmins(payload: CompanyRegistrationEmailData) {
   const { companyName, industry, supervisorName, supervisorEmail, registeredAt } = payload;
   
   const targets = await getPlatformAdminNotifyTargets();
@@ -89,7 +137,7 @@ export async function emailNewCompanyRegistrationToAdmins(payload) {
 /**
  * Notify Supervisors/Suppliers that their company has been approved
  */
-export async function emailUserAccountApproved({ companyId, companyName }) {
+export async function emailUserAccountApproved({ companyId, companyName }: CompanyEmailTarget) {
   const users = await User.find({
     companyId,
     role: { $in: ['supervisor', 'supplier'] },
@@ -163,7 +211,7 @@ export async function emailUserAccountApproved({ companyId, companyName }) {
 /**
  * Notify a user that their portal account was removed by an administrator.
  */
-export async function emailWorkspaceUserDeleted({ to, fullName, companyName }) {
+export async function emailWorkspaceUserDeleted({ to, fullName, companyName }: WorkspaceUserEmailData) {
   const name = escapeHtml(String(fullName || 'there').trim() || 'there');
   const org = escapeHtml(String(companyName || 'your organization').trim() || 'your organization');
   const base = clientBaseUrl();
@@ -202,7 +250,7 @@ export async function emailWorkspaceUserDeleted({ to, fullName, companyName }) {
  * and that all user accounts in their company have also been deactivated.
  * Includes footer contact information for inquiries.
  */
-export async function emailSupervisorAccountDisabled({ to, fullName, companyName, userCountDisabled }) {
+export async function emailSupervisorAccountDisabled({ to, fullName, companyName, userCountDisabled }: SupervisorDisabledEmailData) {
   const name = escapeHtml(String(fullName || 'there').trim() || 'there');
   const org = escapeHtml(String(companyName || 'your organization').trim() || 'your organization');
   const base = clientBaseUrl();
@@ -294,7 +342,7 @@ export async function emailSupervisorAccountDisabled({ to, fullName, companyName
   return sendMail({ to, subject, html, text });
 }
 
-export async function emailCompanyRegistrationRejected({ companyId, companyName }) {
+export async function emailCompanyRegistrationRejected({ companyId, companyName }: CompanyEmailTarget) {
   const users = await User.find({
     companyId,
     role: { $in: ['supervisor', 'supplier'] },
@@ -340,7 +388,7 @@ export async function emailCompanyRegistrationRejected({ companyId, companyName 
   }
 }
 
-function ctaPathFromActivateUrl(activateUrl) {
+function ctaPathFromActivateUrl(activateUrl: string) {
   try {
     const u = new URL(activateUrl);
     return `${u.pathname}${u.search}`;
@@ -353,7 +401,7 @@ function ctaPathFromActivateUrl(activateUrl) {
 /**
  * Invitation: OTP activation (supplier flow)
  */
-export async function emailInviteOtp({ to, fullName, companyName, role, otp, activateUrl }) {
+export async function emailInviteOtp({ to, fullName, companyName, role, otp, activateUrl }: InviteOtpEmailData) {
   const subject = `${mailSubjectPrefix()} Complete your invitation — ${companyName}`;
   const cn = escapeHtml(companyName);
   const rl = escapeHtml(humanizeRole(role));
@@ -386,13 +434,7 @@ export async function emailInviteOtp({ to, fullName, companyName, role, otp, act
   });
 }
 
-/**
- * Clerk / accountant / supervisor: temporary password; must change after first login.
- *
- * @param {object} opts
- * @param {string} [opts.companyLogoUrl] — HTTPS URL of the organization logo (Company.logoUrl).
- * @param {'organization'|'platform'} [opts.inviteSource] — `organization` when a supervisor/facility admin invites into their company; `platform` when ops creates a new tenant on e-Cunga Portal.
- */
+/** Clerk / accountant / supervisor: temporary password; must change after first login. */
 export async function emailWorkspaceInviteTemporaryPassword({
   to,
   fullName,
@@ -401,7 +443,7 @@ export async function emailWorkspaceInviteTemporaryPassword({
   temporaryPassword,
   companyLogoUrl = '',
   inviteSource = 'platform',
-}) {
+}: TemporaryPasswordInviteEmailData) {
   const base = clientBaseUrl();
   const fn = escapeHtml(fullName || 'there');
   const cn = escapeHtml(companyName);

@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+import mongoose, { type InferSchemaType } from 'mongoose';
 
 const mediaItemSchema = new mongoose.Schema(
   {
@@ -49,4 +49,6 @@ const portalChatMessageSchema = new mongoose.Schema(
 
 portalChatMessageSchema.index({ threadId: 1, createdAt: 1 });
 
-export default mongoose.models.PortalChatMessage || mongoose.model('PortalChatMessage', portalChatMessageSchema);
+export type PortalChatMessageRecord = InferSchemaType<typeof portalChatMessageSchema>;
+
+export default mongoose.model('PortalChatMessage', portalChatMessageSchema);

@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+import mongoose, { type InferSchemaType } from 'mongoose';
 
 export const INVOICE_STATUSES = [
   'draft',
@@ -74,4 +74,6 @@ invoiceSchema.pre('save', function syncStockRequestId(next) {
   next();
 });
 
-export default mongoose.models.Invoice || mongoose.model('Invoice', invoiceSchema);
+export type InvoiceRecord = InferSchemaType<typeof invoiceSchema>;
+
+export default mongoose.model('Invoice', invoiceSchema);

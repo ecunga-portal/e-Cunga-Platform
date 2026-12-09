@@ -1,12 +1,16 @@
 import mongoose from 'mongoose';
+import { errorMessage } from '../utils/errors.js';
+
+export interface DatabaseStatus {
+  connected: boolean;
+  reason: string;
+}
 
 /**
  * Connects to MongoDB using MONGODB_URI. Never throws: when the URI is missing or the
  * connection fails the API starts in "demo mode" and DB-backed routes answer 503.
- *
- * @returns {Promise<{ connected: boolean; reason: string }>}
  */
-export async function connectDatabase() {
+export async function connectDatabase(): Promise<DatabaseStatus> {
   const mongoUri = process.env.MONGODB_URI?.trim();
   if (!mongoUri) {
     return { connected: false, reason: 'No MONGODB_URI provided. Running in demo mode.' };
@@ -25,7 +29,7 @@ export async function connectDatabase() {
   } catch (error) {
     return {
       connected: false,
-      reason: `MongoDB unavailable. Running in demo mode. ${error.message}`,
+      reason: `MongoDB unavailable. Running in demo mode. ${errorMessage(error)}`,
     };
   }
 }

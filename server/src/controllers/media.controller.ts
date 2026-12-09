@@ -1,9 +1,10 @@
+import type { Request, Response } from 'express';
 import PortalChatThread from '../models/PortalChatThread.js';
 import PortalChatMessage from '../models/PortalChatMessage.js';
 import { uploadBufferToCloudinary } from '../config/cloudinary.js';
 import { rasterImageToWebpIfNeeded } from '../utils/imageToWebp.js';
 
-export async function uploadMedia(req, res) {
+export async function uploadMedia(req: Request, res: Response) {
   try {
     if (!req.file?.buffer) {
       return res.status(400).json({ error: 'No file.' });
@@ -13,7 +14,7 @@ export async function uploadMedia(req, res) {
     const userId = String(req.user.id || '').replace(/[^a-zA-Z0-9_-]/g, '_');
     const folder = `ecunga/${companyId}/${userId}`;
 
-    let resourceType = 'auto';
+    let resourceType: 'auto' | 'image' | 'video' | 'raw' = 'auto';
     if (req.file.mimetype.startsWith('image/')) resourceType = 'image';
     else if (req.file.mimetype.startsWith('video/')) resourceType = 'video';
     else if (req.file.mimetype === 'application/pdf') resourceType = 'raw';
@@ -33,6 +34,7 @@ export async function uploadMedia(req, res) {
         ? `${(req.file.originalname || 'document').replace(/\.[^/.]+$/, '')}_${Date.now()}.pdf`
         : undefined,
     });
+    if (!result) throw new Error('Cloudinary returned no upload result.'); // same 500 path as before
 
     res.status(201).json({
       url: result.secure_url,
@@ -49,7 +51,7 @@ export async function uploadMedia(req, res) {
   }
 }
 
-export async function listMediaLibrary(req, res) {
+export async function listMediaLibrary(req: Request, res: Response) {
   try {
     const userId = String(req.user.id);
     const threads = await PortalChatThread.find({

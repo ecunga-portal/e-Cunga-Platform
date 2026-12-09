@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import User from '../../src/models/User.js';
 
 const uri = process.env.MONGODB_URI;
+if (!uri) throw new Error('MONGODB_URI is not set.');
 await mongoose.connect(uri);
 
 const companyId = 'company_22533735-c82a-48ce-95d4-f26e1f710417';

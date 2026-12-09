@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+import mongoose, { type InferSchemaType } from 'mongoose';
 
 const masterStockItemSchema = new mongoose.Schema(
   {
@@ -14,4 +14,6 @@ const masterStockItemSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-export default mongoose.models.MasterStockItem || mongoose.model('MasterStockItem', masterStockItemSchema);
+export type MasterStockItemRecord = InferSchemaType<typeof masterStockItemSchema>;
+
+export default mongoose.model('MasterStockItem', masterStockItemSchema);

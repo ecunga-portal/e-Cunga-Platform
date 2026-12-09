@@ -1,3 +1,4 @@
+import type { Request, Response } from 'express';
 import MasterStockItem from '../models/MasterStockItem.js';
 import Requisition from '../models/Requisition.js';
 import Company from '../models/Company.js';
@@ -8,14 +9,14 @@ import { isHealthcareBuyerType } from '../utils/industry.js';
  * Healthcare-ecosystem master catalog sorted by how often lines appear on buyer requisitions.
  * Same item shape as GET / — used by healthcare suppliers to mirror clerk-style catalog with demand ranking.
  */
-export async function listTrendingItems(req, res) {
+export async function listTrendingItems(req: Request, res: Response) {
   try {
     const sector = req.query.sector;
     const days = Math.min(365, Math.max(30, Number(req.query.days) || 120));
     const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 
     const q =
-      sector && sector !== 'General'
+      typeof sector === 'string' && sector && sector !== 'General'
         ? { sector: { $regex: sector.split('/')[0].trim(), $options: 'i' } }
         : {};
     const items = await MasterStockItem.find(q).sort({ name: 1 }).lean();
@@ -27,7 +28,7 @@ export async function listTrendingItems(req, res) {
       return res.json({ masterStock: items });
     }
 
-    const lineAgg = await Requisition.aggregate([
+    const lineAgg = await Requisition.aggregate<{ _id: string | null; requests: number; units: number }>([
       {
         $match: {
           companyId: { $in: healthcareCompanyIds },
@@ -55,11 +56,11 @@ export async function listTrendingItems(req, res) {
           Number(row.requests || 0) * 2 + Math.min(Number(row.units || 0), 1000) * 0.02;
         return { k, sc };
       })
-      .filter(Boolean);
+      .filter((x) => x !== null);
 
     const descToScore = new Map(topDesc.map((x) => [x.k, x.sc]));
 
-    function scoreItem(m) {
+    function scoreItem(m: { name?: string | null }) {
       const name = String(m.name || '').trim().toLowerCase();
       if (!name) return 0;
       let s = descToScore.get(name) || 0;
@@ -82,12 +83,12 @@ export async function listTrendingItems(req, res) {
 }
 
 // Get items filtered by sector (optional, case-insensitive partial match)
-export async function listMasterStockItems(req, res) {
+export async function listMasterStockItems(req: Request, res: Response) {
   try {
     const sector = req.query.sector;
     // Build query: if sector provided, do a case-insensitive partial match
     // so 'Healthcare / enterprise' matches items with sector 'Healthcare'
-    const q = sector && sector !== 'General'
+    const q = typeof sector === 'string' && sector && sector !== 'General'
       ? { sector: { $regex: sector.split('/')[0].trim(), $options: 'i' } }
       : {};
     const items = await MasterStockItem.find(q).sort({ name: 1 }).lean();
@@ -99,7 +100,7 @@ export async function listMasterStockItems(req, res) {
 }
 
 // Admin only: Add/Update master items
-export async function createMasterStockItem(req, res) {
+export async function createMasterStockItem(req: Request, res: Response) {
   try {
     const b = req.body || {};
     const id = b.id || `m_stk_${Date.now()}`;

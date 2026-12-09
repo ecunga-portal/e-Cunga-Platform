@@ -1,3 +1,4 @@
+import type { Request, Response } from 'express';
 import mongoose from 'mongoose';
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
@@ -21,7 +22,13 @@ import { isBlank } from '../utils/validation.js';
 import { safeMember } from '../services/user.service.js';
 import { sessionCompanyId } from '../utils/request.js';
 
-export async function listUsers(req, res) {
+/** Match a user by string id or legacy ObjectId; non-admins are also limited to their company. */
+interface UserIdQuery {
+  $or: ({ _id: string } | { _id: mongoose.Types.ObjectId })[];
+  companyId?: string;
+}
+
+export async function listUsers(req: Request, res: Response) {
   try {
     const actorCompany = await Company.findById(sessionCompanyId(req)).select('isPlatformTenant').lean();
     const scopeAll = req.user.role === 'admin' && actorCompany?.isPlatformTenant;
@@ -39,7 +46,7 @@ export async function listUsers(req, res) {
   }
 }
 
-export async function inviteUser(req, res) {
+export async function inviteUser(req: Request, res: Response) {
   try {
     const company = await Company.findById(sessionCompanyId(req));
     if (!company) return res.status(404).json({ error: 'Company not found.' });
@@ -50,7 +57,6 @@ export async function inviteUser(req, res) {
     let targetCompanyId = sessionCompanyId(req);
     let targetCompanyName = company.name;
     let targetIndustry = company.industry;
-    let targetLimit = company.usersLimit;
 
     const isPlatformNewTenant =
       req.user.role === 'admin' && company.isPlatformTenant && b.companyName && ['supervisor', 'supplier'].includes(role);
@@ -73,7 +79,6 @@ export async function inviteUser(req, res) {
       targetCompanyId = newComp._id;
       targetCompanyName = newComp.name;
       targetIndustry = newComp.industry;
-      targetLimit = newComp.usersLimit;
     }
 
     const email = String(b.email || '').trim().toLowerCase();
@@ -211,6 +216,7 @@ export async function inviteUser(req, res) {
     }
 
     const created = await User.findById(userId).select('-passwordHash').lean();
+    if (!created) throw new Error('Invited user not found after create.'); // was a TypeError in safeMember; same 400
     res.status(201).json({
       user: safeMember(created),
       temporaryPassword:
@@ -224,9 +230,9 @@ export async function inviteUser(req, res) {
   }
 }
 
-export async function toggleUserActive(req, res) {
+export async function toggleUserActive(req: Request, res: Response) {
   try {
-    const query = {
+    const query: UserIdQuery = {
       $or: [
         { _id: req.params.id },
         ...(mongoose.Types.ObjectId.isValid(req.params.id) ? [{ _id: new mongoose.Types.ObjectId(req.params.id) }] : [])
@@ -307,6 +313,7 @@ export async function toggleUserActive(req, res) {
     });
 
     const updated = await User.findById(user._id).select('-passwordHash').lean();
+    if (!updated) throw new Error('User not found after update.'); // was a TypeError on updated.companyId; same 400
     const cnToggle =
       (await Company.findById(updated.companyId).select('name').lean())?.name || updated.companyName || '';
     res.json({
@@ -321,9 +328,9 @@ export async function toggleUserActive(req, res) {
   }
 }
 
-export async function updateUser(req, res) {
+export async function updateUser(req: Request, res: Response) {
   try {
-    const query = {
+    const query: UserIdQuery = {
       $or: [
         { _id: req.params.id },
         ...(mongoose.Types.ObjectId.isValid(req.params.id) ? [{ _id: new mongoose.Types.ObjectId(req.params.id) }] : [])
@@ -394,7 +401,8 @@ export async function updateUser(req, res) {
       const allowedList = isSuperOrAdmin 
         ? getPlanAllowedPermissions('custom') 
         : getPlanAllowedPermissions(targetCompany.plan || 'essential');
-      const invalid = b.permissions.filter(p => !allowedList.includes(p));
+      const allowedNames: readonly string[] = allowedList;
+      const invalid = b.permissions.filter((p: string) => !allowedNames.includes(p));
       if (invalid.length > 0) {
         return res.status(400).json({
           error: `Permissions [${invalid.join(', ')}] are not allowed under your company's active plan (${targetCompany.plan || 'essential'}). Please upgrade your plan to unlock these premium features.`
@@ -454,6 +462,7 @@ export async function updateUser(req, res) {
     }
 
     const updated = await User.findById(user._id).select('-passwordHash').lean();
+    if (!updated) throw new Error('User not found after update.'); // was a TypeError on updated.companyId; same 400
     const cn =
       (await Company.findById(updated.companyId).select('name').lean())?.name || updated.companyName || '';
     res.json({ user: safeMember(updated, { companyName: cn }) });
@@ -463,9 +472,9 @@ export async function updateUser(req, res) {
   }
 }
 
-export async function deleteUser(req, res) {
+export async function deleteUser(req: Request, res: Response) {
   try {
-    const query = {
+    const query: UserIdQuery = {
       $or: [
         { _id: req.params.id },
         ...(mongoose.Types.ObjectId.isValid(req.params.id) ? [{ _id: new mongoose.Types.ObjectId(req.params.id) }] : [])

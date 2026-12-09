@@ -1,8 +1,7 @@
 import { runBatchAutoRequisitions, autoSubmitDrafts } from '../services/autoRequisition.service.js';
 import Invoice from '../models/Invoice.js';
-import Company from '../models/Company.js';
-import User from '../models/User.js';
 import { notifyUser, notifyRole } from '../services/notify.service.js';
+import { errorMessage } from '../utils/errors.js';
 
 /**
  * Send overdue / due-soon payment reminders to accountants.
@@ -21,15 +20,14 @@ async function sendPaymentDueReminders() {
     }).lean();
 
     for (const inv of pending) {
+      if (!inv.paymentDeadline) continue; // excluded by the query; narrows the type
       const deadline = new Date(inv.paymentDeadline);
       deadline.setHours(0, 0, 0, 0);
-      const daysLeft = Math.round((deadline - now) / 86400000);
+      const daysLeft = Math.round((deadline.getTime() - now.getTime()) / 86400000);
 
       // Only notify at exactly 7 days and 1 day remaining
       if (daysLeft !== 7 && daysLeft !== 1) continue;
 
-      const company = await Company.findById(inv.companyId).select('name').lean();
-      const companyName = company?.name || 'your organization';
       const balanceDue = Math.max(0, Number(inv.amount || 0) - Number(inv.amountPaid || 0));
       const currency = inv.currency || 'RWF';
       const when = daysLeft === 1 ? 'tomorrow' : 'in 7 days';
@@ -74,8 +72,8 @@ export function startInternalScheduler() {
 
   // Store the date of the last run to avoid multiple runs in the same hour window
   // (though checking hour === 2 is usually enough for a 1h interval).
-  let lastRunDate = null;
-  let lastReminderDate = null;
+  let lastRunDate: string | null = null;
+  let lastReminderDate: string | null = null;
 
   setInterval(async () => {
     try {
@@ -137,7 +135,7 @@ function startKeepAlive() {
       const duration = Date.now() - start;
       console.log(`[scheduler] Keep-alive ping to ${pingUrl} -> HTTP ${res.status} (${duration}ms)`);
     } catch (err) {
-      console.error('[scheduler] Keep-alive ping error:', err.message);
+      console.error('[scheduler] Keep-alive ping error:', errorMessage(err));
     }
   }
 }

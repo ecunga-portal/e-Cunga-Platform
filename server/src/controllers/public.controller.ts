@@ -1,3 +1,4 @@
+import type { Request, Response } from 'express';
 import ActivityLog from '../models/ActivityLog.js';
 import Company from '../models/Company.js';
 import Invoice from '../models/Invoice.js';
@@ -22,7 +23,7 @@ const INVENTORY_ACTIVITY_OR = {
  * GET /api/public/home-stats
  * Aggregate snapshot for the marketing homepage (no auth). Scoped to non-pending companies.
  */
-export async function getHomeStats(_req, res) {
+export async function getHomeStats(_req: Request, res: Response) {
   try {
     const companyIds = await Company.find({ registrationStatus: { $ne: 'pending' } }).distinct('_id');
     if (!companyIds.length) {
@@ -119,7 +120,7 @@ export async function getHomeStats(_req, res) {
  * GET /api/public/trusted-partners
  * Active partner logos for the marketing homepage (no auth).
  */
-export async function listTrustedPartners(_req, res) {
+export async function listTrustedPartners(_req: Request, res: Response) {
   try {
     const rows = await TrustedPartner.find({ isActive: true })
       .sort({ sortOrder: 1, name: 1 })

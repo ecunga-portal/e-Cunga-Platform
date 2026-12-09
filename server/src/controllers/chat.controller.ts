@@ -1,3 +1,4 @@
+import type { Request, Response } from 'express';
 import crypto from 'node:crypto';
 import User from '../models/User.js';
 import PortalChatThread from '../models/PortalChatThread.js';
@@ -10,7 +11,17 @@ const EDIT_WINDOW_MS = 15 * 60 * 1000;
 
 const MAX_BODY = 8000;
 
-export async function listThreads(req, res) {
+/** A media attachment as sent by the client; every field is validated before use. */
+interface ChatMediaInput {
+  url?: unknown;
+  publicId?: unknown;
+  resourceType?: unknown;
+  format?: unknown;
+  bytes?: unknown;
+  originalName?: unknown;
+}
+
+export async function listThreads(req: Request, res: Response) {
   try {
     const userId = String(req.user.id);
     const threads = await PortalChatThread.find({
@@ -41,7 +52,7 @@ export async function listThreads(req, res) {
         return {
           id: t._id,
           peerUserId: otherId,
-          peerName: nameMap[otherId] || 'Teammate',
+          peerName: nameMap[String(otherId)] || 'Teammate',
           peerRole: peer?.role || '',
           lastPreview: t.lastPreview || '',
           lastMessageAt: t.lastMessageAt ? new Date(t.lastMessageAt).toISOString() : new Date().toISOString(),
@@ -54,7 +65,7 @@ export async function listThreads(req, res) {
   }
 }
 
-export async function openThread(req, res) {
+export async function openThread(req: Request, res: Response) {
   try {
     const peerUserId = String(req.body?.peerUserId || '').trim();
     if (!peerUserId) {
@@ -112,7 +123,7 @@ export async function openThread(req, res) {
   }
 }
 
-export async function listThreadMessages(req, res) {
+export async function listThreadMessages(req: Request, res: Response) {
   try {
     const { threadId } = req.params;
     const thread = await PortalChatThread.findById(threadId).lean();
@@ -165,7 +176,7 @@ export async function listThreadMessages(req, res) {
   }
 }
 
-export async function sendThreadMessage(req, res) {
+export async function sendThreadMessage(req: Request, res: Response) {
   try {
     const { threadId } = req.params;
     const thread = await PortalChatThread.findById(threadId).lean();
@@ -186,10 +197,10 @@ export async function sendThreadMessage(req, res) {
 
     const body = typeof req.body?.body === 'string' ? req.body.body.trim() : '';
     const replyToId = req.body?.replyToId ? String(req.body.replyToId).trim() : null;
-    const media = Array.isArray(req.body?.media) ? req.body.media : [];
+    const media: ChatMediaInput[] = Array.isArray(req.body?.media) ? req.body.media : [];
 
     const cleanedMedia = media
-      .filter((x) => x && typeof x.url === 'string' && x.url.startsWith('http'))
+      .filter((x): x is ChatMediaInput & { url: string } => Boolean(x) && typeof x.url === 'string' && x.url.startsWith('http'))
       .slice(0, 6)
       .map((x) => ({
         url: String(x.url).slice(0, 2048),
@@ -261,7 +272,7 @@ export async function sendThreadMessage(req, res) {
   }
 }
 
-export async function editMessage(req, res) {
+export async function editMessage(req: Request, res: Response) {
   try {
     const { messageId } = req.params;
     const nextBody = typeof req.body?.body === 'string' ? req.body.body.trim() : '';
@@ -302,7 +313,7 @@ export async function editMessage(req, res) {
   }
 }
 
-export async function toggleReaction(req, res) {
+export async function toggleReaction(req: Request, res: Response) {
   try {
     const { messageId } = req.params;
     const emoji = typeof req.body?.emoji === 'string' ? req.body.emoji.trim() : '';
@@ -334,7 +345,7 @@ export async function toggleReaction(req, res) {
     } else {
       next = [...list.filter((r) => r.userId !== uid), { userId: uid, emoji }];
     }
-    msg.reactions = next;
+    msg.set('reactions', next); // same as assigning the path; accepts plain objects
     await msg.save();
     res.json({
       ok: true,

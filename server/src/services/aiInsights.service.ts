@@ -10,8 +10,36 @@ import User from '../models/User.js';
 const GEMINI_URL_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
 const MS_DAY = 86400000;
 
+/** Extra metrics added to the snapshot for the supplier scope. */
+interface SupplierSnapshotMetrics {
+  catalogSkuCount: number;
+  openInvoiceCount: number;
+  totalInvoiceCount: number;
+  overdueInvoiceCount: number;
+  openInvoicePercentOfTheirs: number;
+}
+
+interface SupplierSnapshotFields {
+  supplierCatalogItems?: number;
+  supplierOpenInvoices?: number;
+  supplierInvoiceTotalCount?: number;
+  supplierOverdueInvoices?: number;
+  metrics: { supplier?: SupplierSnapshotMetrics };
+}
+
+/** Section shape the model is asked to return (see the OUTPUT FORMAT RULES in the prompt). */
+export interface InsightSection {
+  title: string;
+  points?: string[];
+}
+
+/** The subset of the Gemini generateContent response this service reads. */
+interface GeminiResponse {
+  candidates?: { content?: { parts?: { text?: string }[] } }[];
+}
+
 /** Percentage 0–100 with one decimal; safe for division by zero. */
-export function pct(part, whole) {
+export function pct(part: unknown, whole: unknown) {
   const w = Number(whole);
   const p = Number(part);
   if (!w || w <= 0 || Number.isNaN(w)) return 0;
@@ -19,22 +47,22 @@ export function pct(part, whole) {
   return Math.round((1000 * p) / w) / 10;
 }
 
-function sumMapValues(obj) {
+function sumMapValues(obj: Record<string, unknown> | null | undefined) {
   if (!obj || typeof obj !== 'object') return 0;
-  return Object.values(obj).reduce((a, b) => a + (Number(b) || 0), 0);
+  return Object.values(obj).reduce<number>((a, b) => a + (Number(b) || 0), 0);
 }
 
-function sumStatuses(map, keys) {
+function sumStatuses(map: Record<string, unknown>, keys: readonly string[]) {
   return keys.reduce((s, k) => s + (Number(map[k]) || 0), 0);
 }
 
-function scopeSystemPrompt(scope, langNote) {
+function scopeSystemPrompt(scope: string, langNote: string) {
   const base = `You are Cunga AI, an expert operational advisor embedded inside e-Cunga — an inventory and procurement portal used by hospitals, clinics, and organisations in Rwanda and similar markets.
 ${langNote}
 
 YOUR MISSION: Turn raw workspace data into SPECIFIC, ACTIONABLE advice that saves the user time or prevents a real problem TODAY. Never give generic management theory. Always anchor every recommendation to a concrete number from the snapshot.`;
 
-  const focus = {
+  const focus: Record<string, string> = {
     clerk: `ROLE FOCUS — Inventory Clerk:
 - Flag every low-stock item by name and how far below threshold it is.
 - Highlight items expiring within 30 days — name them if available in lowStockItems.
@@ -84,7 +112,7 @@ YOUR MISSION: Turn raw workspace data into SPECIFIC, ACTIONABLE advice that save
 - If a metric is zero or the dataset is small, say so honestly instead of guessing.`;
 }
 
-export async function buildWorkspaceSnapshot(companyId, scope, userId) {
+export async function buildWorkspaceSnapshot(companyId: string, scope: string, userId: string) {
   const asOf = new Date();
   const asOfIso = asOf.toISOString();
   const t0 = asOf.getTime();
@@ -93,7 +121,7 @@ export async function buildWorkspaceSnapshot(companyId, scope, userId) {
   const now = new Date();
 
   const user = await User.findById(userId).lean();
-  const baseFilter = { companyId };
+  const baseFilter: { companyId: string; location?: string; $or?: Record<string, string>[] } = { companyId };
   if (scope === 'clerk' && user) {
     if (user.location) baseFilter.location = user.location;
     if (user.department || user.team) {
@@ -388,7 +416,7 @@ export async function buildWorkspaceSnapshot(companyId, scope, userId) {
     },
   };
 
-  const snapshot = {
+  const baseSnapshot = {
     scope,
     asOf: asOfIso,
     metrics,
@@ -401,6 +429,7 @@ export async function buildWorkspaceSnapshot(companyId, scope, userId) {
     activityEventsLast7Days: activityLast7,
     activityEventsPrevious7Days: activityPrev7,
   };
+  const snapshot: typeof baseSnapshot & SupplierSnapshotFields = baseSnapshot;
 
   // ── Supplier-specific enrichment ───────────────────────────────────────────
   if (scope === 'supplier' && userId) {
@@ -436,7 +465,17 @@ export async function buildWorkspaceSnapshot(companyId, scope, userId) {
   return snapshot;
 }
 
-export async function generateWorkspaceInsight({ snapshot, role, language }) {
+export type WorkspaceSnapshot = Awaited<ReturnType<typeof buildWorkspaceSnapshot>>;
+
+export async function generateWorkspaceInsight({
+  snapshot,
+  language,
+}: {
+  snapshot: WorkspaceSnapshot;
+  /** Accepted from callers; the prompt is chosen by `snapshot.scope`. */
+  role?: string;
+  language?: string;
+}) {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     return { source: 'disabled', body: null, sections: null };
@@ -469,22 +508,20 @@ export async function generateWorkspaceInsight({ snapshot, role, language }) {
 
   if (!res.ok) {
     const errText = await res.text().catch(() => '');
-    const err = new Error(`Gemini HTTP ${res.status}: ${errText.slice(0, 200)}`);
-    err.status = res.status;
-    throw err;
+    throw Object.assign(new Error(`Gemini HTTP ${res.status}: ${errText.slice(0, 200)}`), { status: res.status });
   }
 
-  const data = await res.json();
+  const data = (await res.json()) as GeminiResponse;
   const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
   if (!rawText) throw new Error('Empty model response');
 
   // Parse structured JSON from Gemini
-  let sections = null;
+  let sections: InsightSection[] | null = null;
   let body = '';
   try {
-    const parsed = JSON.parse(rawText);
+    const parsed = JSON.parse(rawText) as { sections?: unknown } | null;
     if (Array.isArray(parsed?.sections)) {
-      sections = parsed.sections;
+      sections = parsed.sections as InsightSection[];
       // Also build a flat text body for backward compat / fallback rendering
       body = sections
         .map((s) => `${s.title}\n${(s.points || []).map((p) => `• ${p}`).join('\n')}`)

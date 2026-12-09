@@ -7,7 +7,7 @@
  * Requires MONGODB_URI in .env (or environment).
  */
 import 'dotenv/config';
-import mongoose from 'mongoose';
+import mongoose, { type FilterQuery, type Model, type UpdateQuery } from 'mongoose';
 import User from '../../src/models/User.js';
 import Company from '../../src/models/Company.js';
 import StockItem from '../../src/models/StockItem.js';
@@ -25,8 +25,8 @@ if (!uri) {
 const BAD_LOCATION = /^Silver\s+Back\s+Mall$/i;
 const CANONICAL = 'Silverback Mall';
 
-async function reportUpdate(Model, label, filter, update) {
-  const res = await Model.updateMany(filter, update);
+async function reportUpdate<T>(model: Model<T>, label: string, filter: FilterQuery<T>, update: UpdateQuery<T>) {
+  const res = await model.updateMany(filter, update);
   if (res.matchedCount > 0) {
     console.log(`${label}: matched ${res.matchedCount}, modified ${res.modifiedCount}`);
   }

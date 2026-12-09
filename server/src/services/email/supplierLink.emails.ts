@@ -1,4 +1,5 @@
 import { sendMail, isMailConfigured } from './transport.js';
+import { errorMessage } from '../../utils/errors.js';
 import {
   MAIL_PRODUCT_NAME,
   buildEmailDocument,
@@ -10,23 +11,23 @@ import {
   mailSubjectPrefix,
 } from './layout.js';
 
-/**
- * When a buyer supervisor or admin connects to a supplier from the marketplace, notify that supplier's users.
- *
- * @param {object} opts
- * @param {{ email: string, fullName?: string }[]} opts.recipients
- * @param {string} opts.supplierCompanyName
- * @param {string} opts.buyerCompanyName
- * @param {string} [opts.buyerIndustry]
- * @param {string} [opts.linkedByName] — Name of the user who clicked Connect
- */
+export interface SupplierLinkedEmailOptions {
+  recipients: readonly { email?: string | null; fullName?: string | null }[];
+  supplierCompanyName: string;
+  buyerCompanyName: string;
+  buyerIndustry?: string | null;
+  /** Name of the user who clicked Connect. */
+  linkedByName?: string | null;
+}
+
+/** When a buyer supervisor or admin connects to a supplier from the marketplace, notify that supplier's users. */
 export async function emailSupplierLinkedByBuyer({
   recipients,
   supplierCompanyName,
   buyerCompanyName,
   buyerIndustry,
   linkedByName,
-}) {
+}: SupplierLinkedEmailOptions) {
   if (!isMailConfigured()) return;
   const list = Array.isArray(recipients)
     ? recipients.filter((r) => r && String(r.email || '').trim())
@@ -43,7 +44,7 @@ export async function emailSupplierLinkedByBuyer({
   for (const r of list) {
     const email = String(r.email).trim();
     const fn = escapeHtml(r.fullName || 'there');
-    const cardRows = [
+    const cardRows: [string, string][] = [
       ['Buyer organization', buyer],
       ['Industry', escapeHtml(industryLabel)],
     ];
@@ -91,7 +92,7 @@ export async function emailSupplierLinkedByBuyer({
     try {
       await sendMail({ to: email, subject, html, text: textLines.join('\n') });
     } catch (err) {
-      console.error('[emailSupplierLinkedByBuyer] send failed:', err?.message || err);
+      console.error('[emailSupplierLinkedByBuyer] send failed:', errorMessage(err) || err);
     }
   }
 }

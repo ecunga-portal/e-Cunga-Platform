@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+import mongoose, { type InferSchemaType } from 'mongoose';
 
 const replyAttachmentSchema = new mongoose.Schema(
   {
@@ -42,4 +42,6 @@ const contactInquirySchema = new mongoose.Schema(
 contactInquirySchema.index({ createdAt: -1 });
 contactInquirySchema.index({ status: 1 });
 
-export default mongoose.models.ContactInquiry || mongoose.model('ContactInquiry', contactInquirySchema);
+export type ContactInquiryRecord = InferSchemaType<typeof contactInquirySchema>;
+
+export default mongoose.model('ContactInquiry', contactInquirySchema);

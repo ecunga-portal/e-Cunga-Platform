@@ -1,6 +1,8 @@
 /** User serializers for workspace/team APIs. */
 
-export function safeMember(u, opts = {}) {
+import type { UserRecord } from '../models/User.js';
+
+export function safeMember(u: UserRecord, opts: { companyName?: string | null } = {}) {
   return {
     id: u._id,
     incrementalId: u.incrementalId ?? null,

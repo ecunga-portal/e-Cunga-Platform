@@ -1,12 +1,17 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
-import { MongoClient } from 'mongodb';
+import { MongoClient, type Document } from 'mongodb';
+
+/** consumptions use string ids, not ObjectIds. */
+interface StringIdDocument extends Document {
+  _id: string;
+}
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.join(__dirname, '../../.env') });
 
-const uri = process.env.MONGODB_URI?.trim();
+const uri = process.env.MONGODB_URI?.trim() ?? '';
 if (!uri) {
   console.error('MONGODB_URI is not set. Add it to server/.env.');
   process.exit(1);
@@ -34,7 +39,7 @@ async function main() {
 
       if (stockItem) {
         const cid = 'con_fulfillment_' + Date.now() + '_' + Math.random().toString(16).slice(2, 6);
-        await db.collection('consumptions').insertOne({
+        await db.collection<StringIdDocument>('consumptions').insertOne({
           _id: cid,
           companyId,
           itemId: stockItem._id,
@@ -60,7 +65,7 @@ async function main() {
     const movementCount = await db.collection('consumptions').countDocuments({ itemId: item._id });
     if (movementCount === 0 && item.quantity > 0) {
       const cid = 'con_initial_' + Date.now() + '_' + Math.random().toString(16).slice(2, 6);
-      await db.collection('consumptions').insertOne({
+      await db.collection<StringIdDocument>('consumptions').insertOne({
         _id: cid,
         companyId,
         itemId: item._id,
