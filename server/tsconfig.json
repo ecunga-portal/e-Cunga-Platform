@@ -11,7 +11,7 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
 
-    "allowJs": true,
+    "allowJs": false,
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
     "noEmit": true
