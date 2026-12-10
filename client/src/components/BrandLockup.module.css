@@ -1,0 +1,20 @@
+.lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ec-space-2);
+}
+
+.mark {
+  display: block;
+  width: 28px;
+  height: 28px;
+}
+
+.name {
+  font-family: var(--ec-font-brand);
+  font-size: var(--ec-fs-lg);
+  line-height: var(--ec-lh-lg);
+  font-weight: var(--ec-fw-extrabold);
+  letter-spacing: var(--ec-tracking-tight);
+  color: var(--ec-color-text);
+}

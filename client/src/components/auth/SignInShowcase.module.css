@@ -1,0 +1,210 @@
+/* Brand panel: plum in both colour modes. */
+.panel {
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: var(--ec-space-8);
+  overflow: hidden;
+  color: var(--ec-ink-0);
+  background:
+    radial-gradient(120% 80% at 50% 0%, var(--ec-plum-600) 0%, transparent 60%),
+    var(--ec-plum-700);
+  border-radius: var(--ec-radius-2xl);
+}
+
+.carousel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--ec-space-8);
+  min-height: 0;
+}
+
+/* All slides share one grid cell, so the panel never jumps between slides. */
+.slides {
+  display: grid;
+}
+
+.slide {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  opacity: 0;
+  transform: translateX(16px);
+  visibility: hidden;
+  transition:
+    opacity var(--ec-duration-slow) var(--ec-ease-out),
+    transform var(--ec-duration-slow) var(--ec-ease-out),
+    visibility 0s linear var(--ec-duration-slow);
+}
+
+.slide[data-active='true'] {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+  transition:
+    opacity var(--ec-duration-slow) var(--ec-ease-out),
+    transform var(--ec-duration-slow) var(--ec-ease-out);
+}
+
+/* Fixed height so captions stay put as slides change */
+.art {
+  width: 100%;
+  height: 260px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: var(--ec-space-5);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--ec-fs-lg);
+  line-height: var(--ec-lh-lg);
+  font-weight: var(--ec-fw-bold);
+  letter-spacing: var(--ec-tracking-tight);
+}
+
+.text {
+  margin: var(--ec-space-2) 0 0;
+  max-width: 360px;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  color: var(--ec-plum-100);
+}
+
+/* Controls */
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ec-space-8);
+}
+
+.arrow {
+  font: inherit;
+  color: var(--ec-ink-0);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  transition: background-color var(--ec-duration-fast) var(--ec-ease-standard);
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--ec-radius-full);
+}
+
+.arrow:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+
+.dots {
+  display: flex;
+  gap: var(--ec-space-1);
+}
+
+/* 24px hit area around an 8px dot */
+.dot {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: var(--ec-radius-full);
+  cursor: pointer;
+  position: relative;
+}
+
+.dot::after {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border-radius: var(--ec-radius-full);
+  background: var(--ec-plum-300);
+  transition: background-color var(--ec-duration-base) var(--ec-ease-standard),
+    transform var(--ec-duration-base) var(--ec-ease-standard);
+}
+
+.dot[aria-current='true']::after {
+  background: var(--ec-ink-0);
+  transform: scale(1.15);
+}
+
+
+.arrow:focus-visible,
+.dot:focus-visible {
+  outline: 2px solid var(--ec-ink-0);
+  outline-offset: 2px;
+}
+
+/* Partner logos */
+.partners {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ec-space-3);
+  padding-top: var(--ec-space-5);
+}
+
+.partnersLabel {
+  margin: 0;
+  font-size: var(--ec-fs-xs);
+  line-height: var(--ec-lh-xs);
+  font-weight: var(--ec-fw-semibold);
+  color: var(--ec-plum-200);
+}
+
+.partnerList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--ec-space-2);
+}
+
+.partner {
+  height: 36px;
+  padding: var(--ec-space-2) var(--ec-space-3);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  background: var(--ec-ink-0); /* logos have white backgrounds */
+  border-radius: var(--ec-radius-md);
+}
+
+.partner img {
+  display: block;
+  height: 100%;
+  width: auto;
+  max-width: 110px;
+  object-fit: contain;
+}
+
+/* Short screens: tighten so the panel still fits without scrolling */
+@media (max-height: 820px) {
+  .panel {
+    padding: var(--ec-space-6) var(--ec-space-8);
+  }
+
+  .carousel {
+    gap: var(--ec-space-6);
+  }
+
+  .art {
+    height: 220px;
+    margin-bottom: var(--ec-space-4);
+  }
+
+  /* Shrink the illustration to fit the shorter box */
+  .art > * {
+    transform: scale(0.85);
+  }
+}

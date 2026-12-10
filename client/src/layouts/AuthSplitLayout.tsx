@@ -1,0 +1,37 @@
+import type { ReactNode } from 'react';
+import { Link, Outlet } from 'react-router-dom';
+import BrandLockup from '../components/BrandLockup.tsx';
+import { GlobalFlashBanner } from '../context/FlashContext.tsx';
+import styles from './AuthSplitLayout.module.css';
+
+interface AuthSplitLayoutProps {
+  /** Plum panel on the right. Hidden below 1024px so the form comes first. */
+  aside: ReactNode;
+  /** Optional link on the right of the header, e.g. a secondary way in. */
+  headerAction?: ReactNode;
+}
+
+/** Public auth shell: form column on the left, brand panel on the right. */
+export default function AuthSplitLayout({ aside, headerAction }: AuthSplitLayoutProps) {
+  return (
+    <div className={styles.page}>
+      <GlobalFlashBanner />
+
+      <div className={styles.formColumn}>
+        <header className={styles.header}>
+          <Link to="/" className={styles.brand} aria-label="e-Cunga Portal home">
+            <BrandLockup />
+          </Link>
+          {headerAction ? <div className={styles.headerAction}>{headerAction}</div> : null}
+        </header>
+
+        <main className={styles.main}>
+          <Outlet />
+        </main>
+      </div>
+
+      <aside className={styles.aside}>{aside}</aside>
+
+    </div>
+  );
+}

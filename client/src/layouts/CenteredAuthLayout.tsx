@@ -1,7 +1,6 @@
 import { Link, Outlet } from 'react-router-dom';
 import { useI18n } from '../i18n/I18nContext.tsx';
 import { EcungaWordmarkAdaptive } from '../components/EcungaLogo.tsx';
-import HelpWidget from '../components/HelpWidget.tsx';
 import '../theme.css';
 import styles from './CenteredAuthLayout.module.css';
 
@@ -42,7 +41,6 @@ export default function CenteredAuthLayout() {
           <span>{t('auth.layoutSecureLedger')}</span>
         </div>
       </div>
-      <HelpWidget />
     </div>
   );
 }

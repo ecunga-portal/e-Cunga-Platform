@@ -1,0 +1,114 @@
+/* Public auth shell: white form column + plum brand panel. */
+
+.page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  background: var(--ec-color-bg);
+  color: var(--ec-color-text);
+  font-family: var(--ec-font-brand);
+  font-size: var(--ec-fs-md);
+  line-height: var(--ec-lh-md);
+}
+
+/* Left: form column */
+.formColumn {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: var(--ec-space-6) var(--ec-gutter);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ec-space-4);
+}
+
+.headerAction {
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  color: var(--ec-color-text-secondary);
+  text-align: right;
+}
+
+.headerAction a {
+  font-weight: var(--ec-fw-semibold);
+  color: var(--ec-color-action-text);
+  text-decoration: none;
+  white-space: nowrap;
+  border-radius: var(--ec-radius-xs);
+}
+
+.headerAction a:hover {
+  color: var(--ec-color-action-hover);
+  text-decoration: underline;
+}
+
+.headerAction a:focus-visible {
+  outline: none;
+  box-shadow: var(--ec-focus-ring);
+}
+
+.brand {
+  display: inline-flex;
+  text-decoration: none;
+  border-radius: var(--ec-radius-sm);
+}
+
+.main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-block: var(--ec-space-8);
+}
+
+
+.brand:focus-visible {
+  outline: none;
+  box-shadow: var(--ec-focus-ring);
+}
+
+/* Right: plum panel, inset with soft corners and pinned to the viewport */
+.aside {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  padding: var(--ec-space-4) var(--ec-space-4) var(--ec-space-4) 0;
+  box-sizing: border-box;
+}
+
+@media (max-height: 760px) {
+  .formColumn {
+    padding-block: var(--ec-space-4);
+  }
+
+  .main {
+    padding-block: var(--ec-space-4);
+  }
+}
+
+@media (max-width: 1023px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .aside {
+    display: none;
+  }
+}
+
+@media (max-width: 639px) {
+  .formColumn {
+    padding-block: var(--ec-space-5) var(--ec-space-6);
+  }
+
+  .main {
+    align-items: flex-start;
+    padding-block: var(--ec-space-8);
+  }
+}

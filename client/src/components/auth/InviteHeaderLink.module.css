@@ -1,0 +1,10 @@
+.text {
+  margin: 0;
+}
+
+/* Phones: keep the header on one line, link only. */
+@media (max-width: 479px) {
+  .prompt {
+    display: none;
+  }
+}

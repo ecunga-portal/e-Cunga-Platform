@@ -5,7 +5,9 @@ import { I18nProvider } from './i18n/I18nContext.tsx';
 import ProtectedRoute from './components/ProtectedRoute.tsx';
 import RoleHomeRedirect from './components/RoleHomeRedirect.tsx';
 import MainLayout from './layouts/MainLayout.tsx';
-import SplitAuthLayout from './layouts/SplitAuthLayout.tsx';
+import AuthSplitLayout from './layouts/AuthSplitLayout.tsx';
+import SignInShowcase from './components/auth/SignInShowcase.tsx';
+import InviteHeaderLink from './components/auth/InviteHeaderLink.tsx';
 import RegisterLayout from './layouts/RegisterLayout.tsx';
 import CenteredAuthLayout from './layouts/CenteredAuthLayout.tsx';
 import ResetPasswordLayout from './layouts/ResetPasswordLayout.tsx';
@@ -49,7 +51,7 @@ export default function App() {
 
           <Route path="auth/callback" element={<OAuthCallbackPage />} />
 
-          <Route path="login" element={<SplitAuthLayout />}>
+          <Route path="login" element={<AuthSplitLayout aside={<SignInShowcase />} headerAction={<InviteHeaderLink />} />}>
             <Route index element={<LoginPage />} />
           </Route>
 

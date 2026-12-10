@@ -80,6 +80,12 @@
   --ec-color-border: var(--ec-ink-200); /* dividers, card edges */
   --ec-color-border-strong: var(--ec-ink-300); /* inputs, hover edges */
 
+  /* Warm — the public site's soft, plum-tinted look (design C) */
+  --ec-color-bg-warm: #fbf7f9; /* public page background */
+  --ec-color-surface-warm: #f6eef3; /* tinted panels and tiles */
+  --ec-color-border-warm: #eee4ea; /* card edges on warm pages */
+  --ec-color-border-warm-strong: #ddd2d8; /* inputs and outline buttons */
+
   /* Action — plum. One primary action per view. */
   --ec-color-action: var(--ec-plum-700);
   --ec-color-action-hover: var(--ec-plum-800);
@@ -137,6 +143,7 @@
   --ec-fw-medium: 500;
   --ec-fw-semibold: 600;
   --ec-fw-bold: 700;
+  --ec-fw-extrabold: 800; /* display headings on the public site */
 
   --ec-tracking-tighter: -0.03em; /* display */
   --ec-tracking-tight: -0.02em; /* headings 24px+ */
@@ -227,6 +234,11 @@
 
   --ec-color-border: var(--ec-ink-800);
   --ec-color-border-strong: var(--ec-ink-700);
+
+  --ec-color-bg-warm: var(--ec-ink-950);
+  --ec-color-surface-warm: rgb(231 175 207 / 0.07);
+  --ec-color-border-warm: var(--ec-ink-800);
+  --ec-color-border-warm-strong: var(--ec-ink-700);
 
   --ec-color-action: var(--ec-plum-300); /* 9.3:1 on surface */
   --ec-color-action-hover: var(--ec-plum-200);
