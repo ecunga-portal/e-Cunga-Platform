@@ -143,3 +143,82 @@ export async function downloadOrderSheet(order: SupplierOrder, companyName: stri
   }
   pdf.save(`${order.ref || 'purchase-order'}`);
 }
+
+const CHANNEL_LABEL: Record<string, string> = {
+  bank_transfer: 'Bank transfer',
+  mobile_money: 'Mobile money',
+  cash: 'Cash',
+  check: 'Cheque',
+  credit_card: 'Card',
+  other: 'Other',
+};
+
+export function paymentChannelLabel(channel?: string) {
+  return channel ? CHANNEL_LABEL[channel] || channel : '';
+}
+
+/** Receipt number derived from the order, so re-generating gives the same number. */
+export function receiptNumber(order: SupplierOrder) {
+  return `RCT-${order.ref.replace(/^(PO|REQ)-?/i, '')}`;
+}
+
+/** Builds a payment receipt for what the facility has paid so far, as an uploadable File. */
+export async function buildReceiptPdf(order: SupplierOrder, issuer: Issuer, note = ''): Promise<File> {
+  const inv = order.invoice;
+  const number = receiptNumber(order);
+  const issued = new Date();
+  const pdf = await createPdf({
+    title: 'Payment Receipt',
+    companyName: issuer.companyName,
+    logoUrl: issuer.logoUrl,
+    subtitle: `${number} · Issued to ${order.facility}`,
+    period: `Issued ${shortDate(issued.toISOString())}`,
+  });
+
+  pdf.section('Issued by');
+  pdf.kv('Supplier', issuer.companyName, { shaded: true });
+  if (issuer.contactName) pdf.kv('Contact person', issuer.contactName);
+  if (issuer.phone) pdf.kv('Phone', issuer.phone, { shaded: true });
+  if (issuer.email) pdf.kv('Email', issuer.email);
+  if (issuer.location) pdf.kv('Address', issuer.location, { shaded: true });
+
+  pdf.section('Received from');
+  pdf.kv('Health facility', order.facility, { shaded: true });
+  pdf.kv('Purchase order', order.ref);
+  if (inv?.reference) pdf.kv('Quotation', inv.reference, { shaded: true });
+  if (inv?.invoiceNumber) pdf.kv('Invoice number', inv.invoiceNumber);
+
+  const paidInstallments = (inv?.installments || []).filter((x) => x.paid && Number(x.amount) > 0);
+  if (paidInstallments.length > 1) {
+    pdf.section('Payments', { count: paidInstallments.length });
+    pdf.table(
+      ['#', 'Date', 'Amount'],
+      paidInstallments.map((x, i) => [i + 1, x.paidAt ? shortDate(x.paidAt) : '—', money(x.amount, order.currency)]),
+      { colWidths: [12, 90, 80] }
+    );
+  }
+
+  pdf.section('Payment');
+  pdf.kv('Order total', money(order.amount, order.currency), { shaded: true });
+  pdf.kv('Amount received', money(order.amountPaid, order.currency), { valueColor: '#15803d' });
+  pdf.kv('Balance remaining', money(order.balance, order.currency), { shaded: true });
+  if (inv?.paidAt) pdf.kv('Paid on', shortDate(inv.paidAt));
+  const channel = paymentChannelLabel(inv?.paymentChannel);
+  if (channel) pdf.kv('Payment method', channel, { shaded: true });
+
+  if (note.trim()) {
+    pdf.spacer(2);
+    pdf.para(note.trim());
+  }
+  pdf.spacer(3);
+  pdf.callout(
+    order.balance > 0
+      ? `Received with thanks. ${money(order.balance, order.currency)} remains due on this order.`
+      : 'Received with thanks. This order is paid in full.',
+    'info'
+  );
+
+  pdf.footer();
+  const blob = pdf.doc.output('blob');
+  return new File([blob], `${number}.pdf`, { type: 'application/pdf' });
+}

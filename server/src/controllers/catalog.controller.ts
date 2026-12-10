@@ -1,6 +1,8 @@
 import type { Request, Response } from 'express';
 import crypto from 'node:crypto';
 import SupplierCatalogItem, { type SupplierCatalogItemRecord } from '../models/SupplierCatalogItem.js';
+import ActivityLog from '../models/ActivityLog.js';
+import Requisition from '../models/Requisition.js';
 import { logActivity } from '../services/activityLog.service.js';
 import { sessionCompanyId } from '../utils/request.js';
 
@@ -131,7 +133,10 @@ export async function saveCatalogItem(req: Request, res: Response) {
   }
 }
 
-/** POST /api/catalog/:id/adjust — { direction: 'in' | 'out', quantity, reason } */
+/**
+ * POST /api/catalog/:id/adjust — { direction: 'in' | 'out', quantity, reason, orderId?, orderRef? }
+ * A stock out may name the purchase order it was supplied for; each product can be issued once per order.
+ */
 export async function adjustCatalogStock(req: Request, res: Response) {
   try {
     const row = await findOwnListing(req, res);
@@ -145,6 +150,29 @@ export async function adjustCatalogStock(req: Request, res: Response) {
     const current = Number(row.quantity || 0);
     if (direction === 'out' && qty > current) {
       return res.status(400).json({ error: `Only ${current} ${row.unit} in stock.` });
+    }
+
+    /* Optional link to the purchase order this stock out was delivered against. */
+    const orderId = direction === 'out' ? String(req.body?.orderId || '').trim().slice(0, 120) : '';
+    let orderRef = '';
+    if (orderId) {
+      const order = await Requisition.findById(orderId).select('supplierId status').lean<{ supplierId?: string; status?: string }>();
+      if (!order || String(order.supplierId || '') !== String(row.supplierId || '')) {
+        return res.status(400).json({ error: 'That purchase order is not one of yours.' });
+      }
+      if (order.status === 'rejected' || order.status === 'cancelled') {
+        return res.status(400).json({ error: 'That purchase order was cancelled.' });
+      }
+      const already = await ActivityLog.exists({
+        companyId: sessionCompanyId(req),
+        action: MOVEMENT_ACTIONS.issued,
+        'payload.meta.listingId': row._id,
+        'payload.meta.orderId': orderId,
+      });
+      if (already) {
+        return res.status(409).json({ error: `Stock out for ${row.name} is already recorded on this order.` });
+      }
+      orderRef = String(req.body?.orderRef || '').trim().slice(0, 60);
     }
 
     const delta = direction === 'in' ? qty : -qty;
@@ -164,6 +192,7 @@ export async function adjustCatalogStock(req: Request, res: Response) {
           delta,
           quantityAfter: row.quantity,
           reason: reason || (direction === 'in' ? 'Stock received' : 'Stock issued'),
+          ...(orderId ? { orderId, orderRef } : {}),
         },
       }
     );

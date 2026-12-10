@@ -181,6 +181,8 @@ export interface Invoice {
   deliveryNoteUrl: string;
   finalInvoiceUrl: string;
   paymentProofUrl: string;
+  receiptUrl: string;
+  receiptSentAt: string;
   paymentChannel: string;
   dueDate: string;
   paymentDeadline: string;

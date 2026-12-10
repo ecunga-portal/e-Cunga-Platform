@@ -308,6 +308,8 @@ function mapInvoice(i: InvoiceRecord) {
     deliveryNoteUrl: i.deliveryNoteUrl || '',
     finalInvoiceUrl: i.finalInvoiceUrl || '',
     paymentProofUrl: i.paymentProofUrl || '',
+    receiptUrl: i.receiptUrl || '',
+    receiptSentAt: i.receiptSentAt ? new Date(i.receiptSentAt).toISOString() : '',
     paymentChannel: i.paymentChannel || '',
     dueDate: i.dueDate ? new Date(i.dueDate).toISOString() : '',
     paymentDeadline: i.paymentDeadline ? new Date(i.paymentDeadline).toISOString() : '',

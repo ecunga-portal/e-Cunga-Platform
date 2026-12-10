@@ -517,6 +517,21 @@ function ChevronDownIcon() {
   );
 }
 
+/** Line icons for the supplier account menu (lucide paths, 16px, 1.75 stroke). */
+const MENU_GLYPHS = {
+  building: 'M3 21h18M5 21V7l8-4v18M19 21V11l-6-4M9 9v.01M9 12v.01M9 15v.01M9 18v.01',
+  shield: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',
+  logout: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',
+} as const;
+
+function MenuGlyph({ name }: { name: keyof typeof MENU_GLYPHS }) {
+  return (
+    <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d={MENU_GLYPHS[name]} />
+    </svg>
+  );
+}
+
 function SunIcon() {
   return (
     <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -689,6 +704,10 @@ export default function AppShell() {
   const profileTarget = role === 'supplier' ? 'settings' : 'profile';
   /** Supplier workspace is intentionally focused: no messages, AI insights panel or right-hand quick rail. */
   const isSupplier = role === 'supplier';
+  /* The supplier workspace is English-only, so it has no language switch; keep it in English. */
+  useEffect(() => {
+    if (isSupplier && language !== 'eng') setLanguage('eng');
+  }, [isSupplier, language, setLanguage]);
   const initials = (user?.fullName || user?.email || 'EC')
     .split(/\s+/)
     .slice(0, 2)
@@ -1008,26 +1027,28 @@ export default function AppShell() {
                 <span className={styles.insightCount}>{openWorkflowCount}</span>
               </button>
             ) : null}
-            <div className={styles.langSwitch} role="group" aria-label={t('shell.langAria')}>
-              <button
-                type="button"
-                className={language === 'eng' ? `${styles.langBtn} ${styles.langBtnActive}` : styles.langBtn}
-                onClick={() => setLanguage('eng')}
-                title="English"
-              >
-                <LangFlag lang="eng" className={styles.langFlag} />
-                ENG
-              </button>
-              <button
-                type="button"
-                className={language === 'kiny' ? `${styles.langBtn} ${styles.langBtnActive}` : styles.langBtn}
-                onClick={() => setLanguage('kiny')}
-                title="Kinyarwanda"
-              >
-                <LangFlag lang="kiny" className={styles.langFlag} />
-                KINY
-              </button>
-            </div>
+            {!isSupplier ? (
+              <div className={styles.langSwitch} role="group" aria-label={t('shell.langAria')}>
+                <button
+                  type="button"
+                  className={language === 'eng' ? `${styles.langBtn} ${styles.langBtnActive}` : styles.langBtn}
+                  onClick={() => setLanguage('eng')}
+                  title="English"
+                >
+                  <LangFlag lang="eng" className={styles.langFlag} />
+                  ENG
+                </button>
+                <button
+                  type="button"
+                  className={language === 'kiny' ? `${styles.langBtn} ${styles.langBtnActive}` : styles.langBtn}
+                  onClick={() => setLanguage('kiny')}
+                  title="Kinyarwanda"
+                >
+                  <LangFlag lang="kiny" className={styles.langFlag} />
+                  KINY
+                </button>
+              </div>
+            ) : null}
             <div className={styles.accountMenuWrap} ref={accountMenuRef}>
               <button
                 type="button"
@@ -1061,7 +1082,39 @@ export default function AppShell() {
                 </span>
               </button>
 
-              {accountMenuOpen ? (
+              {accountMenuOpen && isSupplier ? (
+                <div className={styles.accountMenu} role="menu" aria-label="Account">
+                  <div className={styles.accountMenuHeader}>
+                    {avatar.hasImage ? (
+                      <span className={`${styles.accountMenuAvatar} ${styles.accountMenuAvatarImage}`} aria-hidden>
+                        <img src={avatar.url} alt="" className={styles.accountMenuAvatarImg} onError={avatar.onImgError} />
+                      </span>
+                    ) : (
+                      <span className={styles.accountMenuAvatar} aria-hidden>
+                        {initials}
+                      </span>
+                    )}
+                    <div className={styles.accountMenuIdentity}>
+                      <strong>{user.fullName || user.email}</strong>
+                      <span>{user.email}</span>
+                    </div>
+                  </div>
+                  <div className={styles.accountMenuGroup}>
+                    <button type="button" className={styles.accountMenuItem} onClick={() => goTo('settings')} role="menuitem">
+                      <MenuGlyph name="building" /> Business profile
+                    </button>
+                    <button type="button" className={styles.accountMenuItem} onClick={() => goTo('settings?tab=security')} role="menuitem">
+                      <MenuGlyph name="shield" /> Password
+                    </button>
+                  </div>
+                  <div className={styles.accountMenuGroup}>
+                    <button type="button" className={styles.accountMenuItem} onClick={signOut} role="menuitem">
+                      <MenuGlyph name="logout" /> Sign out
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+              {accountMenuOpen && !isSupplier ? (
                 <div className={styles.accountMenu} role="menu" aria-label={t('shell.accountMenuAria')}>
                   <div className={styles.accountMenuHeader}>
                     {avatar.hasImage ? (
@@ -1084,16 +1137,14 @@ export default function AppShell() {
 
                   <div className={styles.accountMenuGroup}>
                     <button type="button" className={styles.accountMenuItem} onClick={() => goTo(profileTarget)} role="menuitem">
-                      {isSupplier ? 'Business profile' : t('shell.myProfile')}
+                      {t('shell.myProfile')}
                     </button>
-                    <button type="button" className={styles.accountMenuItem} onClick={() => goTo(isSupplier ? 'settings?tab=security' : accountSettingsSegment)} role="menuitem">
-                      {isSupplier ? 'Password & security' : t('shell.accountSettings')}
+                    <button type="button" className={styles.accountMenuItem} onClick={() => goTo(accountSettingsSegment)} role="menuitem">
+                      {t('shell.accountSettings')}
                     </button>
-                    {!isSupplier ? (
-                      <button type="button" className={styles.accountMenuItem} onClick={() => goTo(messageTarget)} role="menuitem">
-                        {t('shell.messages')}
-                      </button>
-                    ) : null}
+                    <button type="button" className={styles.accountMenuItem} onClick={() => goTo(messageTarget)} role="menuitem">
+                      {t('shell.messages')}
+                    </button>
                   </div>
 
                   <div className={styles.accountMenuGroup}>

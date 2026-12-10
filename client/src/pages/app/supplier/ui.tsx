@@ -1,5 +1,5 @@
 /* Supplier workspace — shared presentational building blocks. */
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import s from './supplier.module.css';
 import type { Tone } from './supplierModel.ts';
@@ -231,6 +231,88 @@ export function Segmented<K extends string>({
   );
 }
 
+/* ── Pagination ──────────────────────────────────────────────────────────── */
+
+/**
+ * Pages a list. The page returns to 1 whenever `resetKey` changes (a new search or filter),
+ * and is clamped when rows disappear (e.g. after a delete on the last page).
+ */
+export function usePaged<T>(rows: T[], pageSize = 10, resetKey: unknown = '') {
+  const key = JSON.stringify(resetKey);
+  const [state, setState] = useState({ key, page: 1 });
+  const pages = Math.max(1, Math.ceil(rows.length / pageSize));
+  const page = state.key === key ? Math.min(state.page, pages) : 1;
+  const setPage = useCallback((p: number) => setState({ key, page: p }), [key]);
+  const start = (page - 1) * pageSize;
+  return { page, pages, setPage, pageSize, total: rows.length, items: rows.slice(start, start + pageSize) };
+}
+
+/** Page numbers with gaps: 1 … 4 5 6 … 12 */
+function pageList(page: number, pages: number): (number | '…')[] {
+  if (pages <= 7) return Array.from({ length: pages }, (_, i) => i + 1);
+  const out: (number | '…')[] = [1];
+  const from = Math.max(2, page - 1);
+  const to = Math.min(pages - 1, page + 1);
+  if (from > 2) out.push('…');
+  for (let i = from; i <= to; i += 1) out.push(i);
+  if (to < pages - 1) out.push('…');
+  out.push(pages);
+  return out;
+}
+
+export function Pagination({
+  page,
+  pages,
+  total,
+  pageSize,
+  setPage,
+  noun = 'row',
+}: {
+  page: number;
+  pages: number;
+  total: number;
+  pageSize: number;
+  setPage: (p: number) => void;
+  noun?: string;
+}) {
+  if (total <= pageSize) return null;
+  const from = (page - 1) * pageSize + 1;
+  const to = Math.min(total, page * pageSize);
+  return (
+    <nav className={s.pager} aria-label="Pagination">
+      <span className={s.pagerInfo}>
+        {from.toLocaleString()}–{to.toLocaleString()} of {total.toLocaleString()} {total === 1 ? noun : noun.endsWith('y') ? `${noun.slice(0, -1)}ies` : `${noun}s`}
+      </span>
+      <div className={s.pagerBtns}>
+        <button type="button" className={s.pagerBtn} onClick={() => setPage(page - 1)} disabled={page <= 1} aria-label="Previous page">
+          <Icon name="chevronRight" size={16} className={s.pagerPrev} />
+        </button>
+        {pageList(page, pages).map((p, i) =>
+          p === '…' ? (
+            <span key={`gap-${i}`} className={s.pagerGap} aria-hidden="true">
+              …
+            </span>
+          ) : (
+            <button
+              key={p}
+              type="button"
+              className={cx(s.pagerBtn, p === page && s.pagerActive)}
+              onClick={() => setPage(p)}
+              aria-label={`Page ${p}`}
+              aria-current={p === page ? 'page' : undefined}
+            >
+              {p}
+            </button>
+          )
+        )}
+        <button type="button" className={s.pagerBtn} onClick={() => setPage(page + 1)} disabled={page >= pages} aria-label="Next page">
+          <Icon name="chevronRight" size={16} />
+        </button>
+      </div>
+    </nav>
+  );
+}
+
 /* ── Empty state ─────────────────────────────────────────────────────────── */
 
 export function EmptyState({
@@ -276,50 +358,6 @@ function useEscape(open: boolean, onClose: () => void) {
   }, [open]);
 }
 
-export function Drawer({
-  open,
-  onClose,
-  title,
-  subtitle,
-  headerExtra,
-  footer,
-  children,
-}: {
-  open: boolean;
-  onClose: () => void;
-  title: ReactNode;
-  subtitle?: ReactNode;
-  headerExtra?: ReactNode;
-  footer?: ReactNode;
-  children: ReactNode;
-}) {
-  useEscape(open, onClose);
-  const titleId = useId();
-  if (!open) return null;
-  return createPortal(
-    <>
-      <div className={s.overlay} onClick={onClose} aria-hidden="true" />
-      <aside className={s.drawer} role="dialog" aria-modal="true" aria-labelledby={titleId}>
-        <div className={s.drawerHead}>
-          <div style={{ display: 'grid', gap: '0.3em', minWidth: 0 }}>
-            <h2 id={titleId} style={{ fontSize: '1.3em', fontWeight: 700, lineHeight: 1.25 }}>
-              {title}
-            </h2>
-            {subtitle ? <div className={s.muted}>{subtitle}</div> : null}
-            {headerExtra}
-          </div>
-          <button type="button" className={s.iconBtn} onClick={onClose} aria-label="Close">
-            <Icon name="x" size={20} />
-          </button>
-        </div>
-        <div className={s.drawerBody}>{children}</div>
-        {footer ? <div className={s.drawerFoot}>{footer}</div> : null}
-      </aside>
-    </>,
-    document.body
-  );
-}
-
 export function Modal({
   open,
   onClose,
@@ -352,7 +390,7 @@ export function Modal({
       >
         <div className={s.drawerHead}>
           <div style={{ display: 'grid', gap: '0.25em' }}>
-            <h2 id={titleId} style={{ fontSize: '1.2em', fontWeight: 700 }}>
+            <h2 id={titleId} style={{ fontSize: '1.2em', fontWeight: 600 }}>
               {title}
             </h2>
             {subtitle ? <p className={s.muted}>{subtitle}</p> : null}
@@ -539,25 +577,402 @@ export function Callout({
 }
 
 /** Small click-away dropdown menu. */
-export function Menu({ label, children }: { label: string; children: (close: () => void) => ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return undefined;
-    const onDoc = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener('mousedown', onDoc);
-    return () => document.removeEventListener('mousedown', onDoc);
-  }, [open]);
+/* ── Row actions ─────────────────────────────────────────────────────────── */
+
+/** Inline actions at the end of a table row: shown right away, no ⋯ menu. */
+export function RowActions({ children }: { children: ReactNode }) {
+  return <span className={s.rowActions}>{children}</span>;
+}
+
+/**
+ * One row action. `label` always names it for screen readers; pass `iconOnly`
+ * for secondary actions (delete, download) so the column stays narrow.
+ */
+export function ActionButton({
+  icon,
+  label,
+  onClick,
+  danger,
+  iconOnly,
+  disabled,
+}: {
+  icon: IconName;
+  label: string;
+  onClick: () => void;
+  danger?: boolean;
+  iconOnly?: boolean;
+  disabled?: boolean;
+}) {
   return (
-    <div className={s.menuWrap} ref={ref}>
-      <button type="button" className={s.iconBtn} aria-label={label} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-        <Icon name="more" size={20} />
-      </button>
-      {open ? <div className={s.menu} role="menu">{children(() => setOpen(false))}</div> : null}
-    </div>
+    <button
+      type="button"
+      className={cx(s.actBtn, iconOnly && s.actIcon, danger && s.actDanger)}
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={iconOnly ? label : undefined}
+      title={iconOnly ? label : undefined}
+    >
+      <Icon name={icon} size={16} />
+      {iconOnly ? null : <span>{label}</span>}
+    </button>
   );
 }
 
 export { s as styles };
+
+/* ── Dropdowns ─────────────────────────────────────────────────────────────
+ * Native <select> and <datalist> popups are drawn by the browser and cannot be
+ * styled, so the workspace uses its own listbox: same surface, hairline, radius
+ * and type as the rest of the pages, keyboard and screen-reader friendly.
+ */
+
+export interface SelectOption<V extends string = string> {
+  value: V;
+  label: ReactNode;
+  /** Muted text on the right of the option, e.g. a count or category. */
+  hint?: ReactNode;
+  /** Plain text used for type-ahead when `label` is not a string. */
+  text?: string;
+}
+
+const optionText = (o: { label: ReactNode; text?: string; value: string }) =>
+  o.text ?? (typeof o.label === 'string' || typeof o.label === 'number' ? String(o.label) : o.value);
+
+interface PopoverPos {
+  left: number;
+  width: number;
+  top?: number;
+  bottom?: number;
+  maxHeight: number;
+}
+
+/** Fixed-position list anchored to a trigger; flips above when there is no room below. */
+function usePopoverPosition(anchor: RefObject<HTMLElement | null>, open: boolean, minWidth = 0) {
+  const [pos, setPos] = useState<PopoverPos | null>(null);
+  const update = useCallback(() => {
+    const el = anchor.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const gap = 6;
+    const below = window.innerHeight - r.bottom - gap - 8;
+    const above = r.top - gap - 8;
+    const width = Math.max(r.width, minWidth);
+    const left = Math.min(r.left, window.innerWidth - width - 8);
+    if (below < 220 && above > below) {
+      setPos({ left, width, bottom: window.innerHeight - r.top + gap, maxHeight: Math.min(320, above) });
+    } else {
+      setPos({ left, width, top: r.bottom + gap, maxHeight: Math.min(320, below) });
+    }
+  }, [anchor, minWidth]);
+  useLayoutEffect(() => {
+    if (!open) return undefined;
+    update();
+    window.addEventListener('resize', update);
+    window.addEventListener('scroll', update, true);
+    return () => {
+      window.removeEventListener('resize', update);
+      window.removeEventListener('scroll', update, true);
+    };
+  }, [open, update]);
+  return pos;
+}
+
+function OptionList<V extends string>({
+  id,
+  options,
+  value,
+  active,
+  pos,
+  onHover,
+  onPick,
+  label,
+}: {
+  id: string;
+  options: SelectOption<V>[];
+  value?: string;
+  active: number;
+  pos: PopoverPos | null;
+  onHover: (i: number) => void;
+  onPick: (o: SelectOption<V>) => void;
+  label: string;
+}) {
+  const listRef = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    listRef.current?.querySelector<HTMLElement>(`[data-index="${active}"]`)?.scrollIntoView({ block: 'nearest' });
+  }, [active]);
+  if (!pos) return null;
+  return createPortal(
+    <ul
+      ref={listRef}
+      id={id}
+      role="listbox"
+      aria-label={label}
+      className={s.popover}
+      style={{ left: pos.left, top: pos.top, bottom: pos.bottom, minWidth: pos.width, maxHeight: pos.maxHeight }}
+      onMouseDown={(e) => e.preventDefault()}
+    >
+      {options.map((o, i) => {
+        const selected = value != null && o.value === value;
+        return (
+          <li
+            key={o.value}
+            id={`${id}-${i}`}
+            data-index={i}
+            role="option"
+            aria-selected={selected}
+            className={cx(s.option, i === active && s.optionActive, selected && s.optionSelected)}
+            onMouseMove={() => i !== active && onHover(i)}
+            onClick={() => onPick(o)}
+          >
+            <span className={s.optionLabel}>{o.label}</span>
+            {o.hint != null ? <span className={s.optionHint}>{o.hint}</span> : null}
+            <span className={s.optionCheck} aria-hidden="true">
+              {selected ? <Icon name="check" size={16} /> : null}
+            </span>
+          </li>
+        );
+      })}
+    </ul>,
+    document.body
+  );
+}
+
+/** Single-choice dropdown. `prefix` renders a muted label inside the trigger (filter bars). */
+export function Select<V extends string>({
+  value,
+  onChange,
+  options,
+  label,
+  prefix,
+  variant = 'field',
+  placeholder = 'Select',
+  id,
+  disabled,
+}: {
+  value: V;
+  onChange: (value: V) => void;
+  options: SelectOption<V>[];
+  label: string;
+  prefix?: string;
+  variant?: 'field' | 'filter';
+  placeholder?: string;
+  id?: string;
+  disabled?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const listId = useId();
+  const typed = useRef({ text: '', at: 0 });
+  const pos = usePopoverPosition(triggerRef, open, variant === 'filter' ? 200 : 0);
+  const selectedIndex = options.findIndex((o) => o.value === value);
+  const selected = options[selectedIndex];
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const close = (e: MouseEvent) => {
+      if (!triggerRef.current?.contains(e.target as Node) && !document.getElementById(listId)?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, [open, listId]);
+
+  function show(index = selectedIndex) {
+    setActive(index < 0 ? 0 : index);
+    setOpen(true);
+  }
+
+  function pick(o: SelectOption<V>) {
+    onChange(o.value);
+    setOpen(false);
+    triggerRef.current?.focus();
+  }
+
+  function onKeyDown(e: ReactKeyboardEvent<HTMLButtonElement>) {
+    const last = options.length - 1;
+    switch (e.key) {
+      case 'ArrowDown':
+        e.preventDefault();
+        if (!open) show();
+        else setActive((a) => Math.min(last, a + 1));
+        return;
+      case 'ArrowUp':
+        e.preventDefault();
+        if (!open) show();
+        else setActive((a) => Math.max(0, a - 1));
+        return;
+      case 'Home':
+        if (open) {
+          e.preventDefault();
+          setActive(0);
+        }
+        return;
+      case 'End':
+        if (open) {
+          e.preventDefault();
+          setActive(last);
+        }
+        return;
+      case 'Enter':
+      case ' ':
+        e.preventDefault();
+        if (open && options[active]) pick(options[active]);
+        else show();
+        return;
+      case 'Escape':
+        if (open) {
+          e.preventDefault();
+          e.stopPropagation();
+          setOpen(false);
+        }
+        return;
+      case 'Tab':
+        setOpen(false);
+        return;
+      default:
+        if (e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey) {
+          const now = Date.now();
+          typed.current = { text: (now - typed.current.at < 600 ? typed.current.text : '') + e.key.toLowerCase(), at: now };
+          const hit = options.findIndex((o) => optionText(o).toLowerCase().startsWith(typed.current.text));
+          if (hit >= 0) {
+            if (open) setActive(hit);
+            else onChange(options[hit].value);
+          }
+        }
+    }
+  }
+
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        id={id}
+        type="button"
+        role="combobox"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        aria-activedescendant={open && active >= 0 ? `${listId}-${active}` : undefined}
+        aria-label={prefix ? undefined : label}
+        disabled={disabled}
+        className={variant === 'filter' ? s.fSelect : s.selTrigger}
+        onClick={() => (open ? setOpen(false) : show())}
+        onKeyDown={onKeyDown}
+        title={prefix ? label : undefined}
+      >
+        {prefix ? <span className={s.fSelectLabel}>{prefix}</span> : null}
+        <span className={cx(s.fSelectValue, !selected && s.selPlaceholder)}>{selected ? selected.label : placeholder}</span>
+        <Icon name="chevronDown" size={16} className={cx(s.fSelectChevron, open && s.selChevronOpen)} />
+      </button>
+      {open ? (
+        <OptionList id={listId} options={options} value={value} active={active} pos={pos} onHover={setActive} onPick={pick} label={label} />
+      ) : null}
+    </>
+  );
+}
+
+/** Compact labelled dropdown used in the filter bars. */
+export function FilterSelect<V extends string>({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string;
+  value: V;
+  onChange: (value: V) => void;
+  options: SelectOption<V>[];
+}) {
+  return <Select variant="filter" prefix={label} label={label} value={value} onChange={onChange} options={options} />;
+}
+
+/** Text input with a suggestion list: free text is allowed, suggestions fill it in. */
+export function Combobox({
+  value,
+  onChange,
+  options,
+  filter = true,
+  placeholder,
+  autoFocus,
+  label,
+  id,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  options: SelectOption[];
+  /** Narrow the list by what is typed. Off when the caller already filtered it. */
+  filter?: boolean;
+  placeholder?: string;
+  autoFocus?: boolean;
+  label: string;
+  id?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [typing, setTyping] = useState(false);
+  const [active, setActive] = useState(-1);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const listId = useId();
+  const pos = usePopoverPosition(wrapRef, open);
+  const q = value.trim().toLowerCase();
+  const shown = filter && typing && q ? options.filter((o) => optionText(o).toLowerCase().includes(q)) : options;
+  const visible = open && shown.length > 0;
+
+  function pick(o: SelectOption) {
+    onChange(o.value);
+    setTyping(false);
+    setOpen(false);
+  }
+
+  function onKeyDown(e: ReactKeyboardEvent<HTMLInputElement>) {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (!open) setOpen(true);
+      setActive((a) => Math.min(shown.length - 1, a + 1));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActive((a) => Math.max(0, a - 1));
+    } else if (e.key === 'Enter' && visible && shown[active]) {
+      e.preventDefault();
+      pick(shown[active]);
+    } else if (e.key === 'Escape' && visible) {
+      e.preventDefault();
+      e.stopPropagation();
+      setOpen(false);
+    }
+  }
+
+  return (
+    <div ref={wrapRef} className={s.comboWrap}>
+      <input
+        id={id}
+        className={s.input}
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded={visible}
+        aria-controls={visible ? listId : undefined}
+        aria-activedescendant={visible && active >= 0 ? `${listId}-${active}` : undefined}
+        aria-label={label}
+        autoComplete="off"
+        value={value}
+        placeholder={placeholder}
+        autoFocus={autoFocus}
+        onChange={(e) => {
+          onChange(e.target.value);
+          setTyping(true);
+          setActive(-1);
+          setOpen(true);
+        }}
+        onFocus={() => {
+          setTyping(false);
+          setOpen(true);
+        }}
+        onClick={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        onKeyDown={onKeyDown}
+      />
+      {visible ? (
+        <OptionList id={listId} options={shown} value={value} active={active} pos={pos} onHover={setActive} onPick={pick} label={label} />
+      ) : null}
+    </div>
+  );
+}

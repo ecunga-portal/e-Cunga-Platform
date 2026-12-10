@@ -162,10 +162,11 @@ export interface PortalActions {
   cancelAutoDraft: (requisitionId: string) => Promise<void>;
   attachDeliveryNote: (invoiceId: string, deliveryNoteUrl?: string) => Promise<void>;
   attachFinalInvoice: (invoiceId: string, finalInvoiceUrl?: string) => Promise<void>;
+  sendSupplierReceipt: (invoiceId: string, receiptUrl: string) => Promise<void>;
   upsertSupplierCatalogItem: (payload: CatalogItemInput) => Promise<void>;
   adjustSupplierStock: (
     listingId: string,
-    payload: { direction: 'in' | 'out'; quantity: number; reason?: string }
+    payload: { direction: 'in' | 'out'; quantity: number; reason?: string; orderId?: string; orderRef?: string }
   ) => Promise<void>;
   deleteSupplierCatalogItem: (listingId: string) => Promise<void>;
   inviteWorkspaceUser: (payload: InviteUserInput) => Promise<InviteUserResult | null>;
@@ -755,6 +756,18 @@ export function PortalStateProvider({ children }: { children: ReactNode }) {
     [portalUsesLive, refreshPortalState]
   );
 
+  const sendSupplierReceipt = useCallback<PortalActions['sendSupplierReceipt']>(
+    async (invoiceId, receiptUrl) => {
+      requireApiWorkspace(portalUsesLive);
+      await apiFetch(`/invoices/${encodeURIComponent(invoiceId)}/receipt`, {
+        method: 'POST',
+        body: JSON.stringify({ receiptUrl }),
+      });
+      await refreshPortalState({ force: true });
+    },
+    [portalUsesLive, refreshPortalState]
+  );
+
   const upsertSupplierCatalogItem = useCallback<PortalActions['upsertSupplierCatalogItem']>(
     async (payload) => {
       requireApiWorkspace(portalUsesLive);
@@ -793,6 +806,7 @@ export function PortalStateProvider({ children }: { children: ReactNode }) {
           direction: payload.direction,
           quantity: Number(payload.quantity) || 0,
           reason: String(payload.reason || ''),
+          ...(payload.orderId ? { orderId: payload.orderId, orderRef: String(payload.orderRef || '') } : {}),
         }),
       });
       await refreshPortalState({ force: true });
@@ -1009,6 +1023,7 @@ export function PortalStateProvider({ children }: { children: ReactNode }) {
       cancelAutoDraft,
       attachDeliveryNote,
       attachFinalInvoice,
+      sendSupplierReceipt,
       upsertSupplierCatalogItem,
       adjustSupplierStock,
       deleteSupplierCatalogItem,
@@ -1061,6 +1076,7 @@ export function PortalStateProvider({ children }: { children: ReactNode }) {
       cancelAutoDraft,
       attachDeliveryNote,
       attachFinalInvoice,
+      sendSupplierReceipt,
       upsertSupplierCatalogItem,
       adjustSupplierStock,
       deleteSupplierCatalogItem,

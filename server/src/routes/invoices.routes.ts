@@ -15,6 +15,7 @@ router.post('/:id/mark-paid', requireRoles('accountant', 'admin'), invoicesContr
 router.post('/:id/partial-payment', requireRoles('accountant', 'admin'), invoicesController.recordPartialPayment);
 router.post('/:id/mark-credit-purchase', requireRoles('accountant', 'admin'), invoicesController.markCreditPurchase);
 router.post('/:id/delivery-note', requireRoles('clerk', 'admin', 'supplier'), invoicesController.submitDeliveryNote);
+router.post('/:id/receipt', requireRoles('supplier', 'admin'), invoicesController.sendSupplierReceipt);
 router.post('/:id/final-invoice', requireRoles('supplier', 'admin', 'clerk'), invoicesController.submitFinalInvoice);
 router.patch('/:id/attach-payment-proof', requireRoles('accountant', 'admin'), invoicesController.attachPaymentProof);
 

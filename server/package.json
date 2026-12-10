@@ -21,6 +21,7 @@
     "db:migrate-clerk-depts": "tsx scripts/migrations/migrateClerkDepartments.ts",
     "db:fix-silverback-mall-label": "tsx scripts/migrations/fixSilverBackMallTypo.ts",
     "db:purge-activity": "tsx scripts/db/purgeActivityLogs.ts",
+    "db:backfill-paid-amounts": "tsx scripts/migrations/backfillPaidAmounts.ts",
     "e2e:requisition": "tsx scripts/tests/e2eRequisitionFlow.ts",
     "test:scope": "tsx scripts/tests/testOrgScope.ts",
     "build": "tsc -p tsconfig.build.json",

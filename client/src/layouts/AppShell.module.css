@@ -2414,7 +2414,7 @@
   --sw-ink-2: #5e554a;
   --sw-ink-3: #786f63;
   --sw-line: rgb(31 27 22 / 0.09);
-  --sw-side: #2b1525;
+  --sw-side: #22141d;
   --sw-side-text: rgb(255 255 255 / 0.74);
   --sw-side-line: rgb(255 255 255 / 0.1);
 
@@ -2429,7 +2429,7 @@
 
   background: var(--sw-paper);
   font-size: 15px;
-  font-family: 'Plus Jakarta Sans', var(--ec-font-sans);
+  font-family: var(--ec-font-sans);
 }
 
 .app[data-workspace='supplier'] :where(button, input, select, textarea) {
@@ -2481,7 +2481,7 @@
   height: 34px;
   border-radius: 9px;
   background: #fcfaf6;
-  color: #2b1525;
+  color: #22141d;
   font-size: 19px;
   font-weight: 600;
   line-height: 1;
@@ -2680,4 +2680,124 @@
 .app[data-workspace='supplier'] .avatar {
   background: var(--sw-raised);
   color: var(--sw-ink-2);
+}
+
+/* Supplier account menu — same panel, row and type rules as the supplier pages. */
+.app[data-workspace='supplier'] .profileBtn {
+  padding: 4px 8px 4px 4px;
+  border-radius: 10px;
+  transition: background-color 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.app[data-workspace='supplier'] .profileBtn:hover,
+.app[data-workspace='supplier'] .profileBtn[aria-expanded='true'] {
+  background: var(--sw-raised);
+}
+
+.app[data-workspace='supplier'] .profileBtn:focus-visible {
+  outline: 2px solid var(--ec-primary);
+  outline-offset: 2px;
+}
+
+.app[data-workspace='supplier'] .accountMenu {
+  top: calc(100% + 8px);
+  min-width: 272px;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid var(--sw-line);
+  background: var(--sw-card);
+  box-shadow: 0 8px 24px rgb(31 27 22 / 0.08), 0 1px 2px rgb(31 27 22 / 0.05);
+  animation: swMenuIn 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: top right;
+}
+
+@keyframes swMenuIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app[data-workspace='supplier'] .accountMenu {
+    animation: none;
+  }
+}
+
+.app[data-workspace='supplier'] .accountMenuHeader {
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 12px;
+  border-bottom: 1px solid var(--sw-line);
+}
+
+.app[data-workspace='supplier'] .accountMenuAvatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--sw-raised);
+  color: var(--sw-ink-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.app[data-workspace='supplier'] .accountMenuIdentity {
+  gap: 2px;
+}
+
+.app[data-workspace='supplier'] .accountMenuIdentity strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sw-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app[data-workspace='supplier'] .accountMenuIdentity span {
+  font-size: 13px;
+  color: var(--sw-ink-3);
+  overflow-wrap: normal;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app[data-workspace='supplier'] .accountMenuGroup {
+  gap: 2px;
+  padding-top: 6px;
+}
+
+.app[data-workspace='supplier'] .accountMenuGroup + .accountMenuGroup {
+  margin-top: 6px;
+  border-top: 1px solid var(--sw-line);
+}
+
+.app[data-workspace='supplier'] .accountMenuItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--sw-ink);
+  transition: background-color 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.app[data-workspace='supplier'] .accountMenuItem svg {
+  color: var(--sw-ink-3);
+  flex: 0 0 auto;
+}
+
+.app[data-workspace='supplier'] .accountMenuItem:hover,
+.app[data-workspace='supplier'] .accountMenuItem:focus-visible {
+  background: var(--sw-raised);
+  color: var(--sw-ink);
+  outline: none;
+}
+
+:root[data-ec-theme='dark'] .app[data-workspace='supplier'] .accountMenu {
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
 }

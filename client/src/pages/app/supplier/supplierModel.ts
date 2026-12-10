@@ -21,7 +21,7 @@ export const STAGE_META: Record<OrderStage, { label: string; short: string; tone
   quoted: {
     label: 'Quotation under review',
     short: 'Under review',
-    tone: 'info',
+    tone: 'neutral',
     hint: 'Your quotation was sent and the facility is reviewing it.',
   },
   approved: {
@@ -33,13 +33,13 @@ export const STAGE_META: Record<OrderStage, { label: string; short: string; tone
   invoiced: {
     label: 'Invoiced — awaiting delivery',
     short: 'Invoiced',
-    tone: 'ok',
+    tone: 'info',
     hint: 'Deliver the items with your delivery note. The facility confirms receipt.',
   },
   completed: {
     label: 'Completed',
     short: 'Completed',
-    tone: 'neutral',
+    tone: 'ok',
     hint: 'Goods received and the order is closed.',
   },
   cancelled: {
@@ -171,9 +171,16 @@ export function buildOrders(requisitions: Requisition[], invoices: Invoice[]): S
       const stage = stageOf(req, invoice);
       const lines = (req.lines || []) as OrderLine[];
       const amount = Number(invoice?.amount) || 0;
-      const amountPaid = Number(invoice?.amountPaid) || 0;
-      const balance = invoice ? Number(invoice.balanceDue ?? Math.max(0, amount - amountPaid)) || Math.max(0, amount - amountPaid) : 0;
       const payable = stage === 'approved' || stage === 'invoiced' || stage === 'completed';
+      const payment = payable ? paymentStateOf(invoice) : null;
+      /* "Mark as paid" only flips the status on older records, so a paid quotation counts as fully received. */
+      const amountPaid = payment === 'paid' ? Math.max(amount, Number(invoice?.amountPaid) || 0) : Number(invoice?.amountPaid) || 0;
+      const balance =
+        payment === 'paid'
+          ? 0
+          : invoice
+            ? Number(invoice.balanceDue ?? Math.max(0, amount - amountPaid)) || Math.max(0, amount - amountPaid)
+            : 0;
       const names = lines.map((l) => l.description).filter(Boolean);
       return {
         id: req.id,
@@ -181,7 +188,7 @@ export function buildOrders(requisitions: Requisition[], invoices: Invoice[]): S
         req,
         invoice,
         stage,
-        payment: payable ? paymentStateOf(invoice) : null,
+        payment,
         facility: req.buyerCompanyName || 'Health facility',
         facilityLogo: req.buyerLogoUrl || '',
         requester: req.reviewedByName || req.clerkName || '',
@@ -415,6 +422,9 @@ export interface StockMovement {
   reason: string;
   actor: string;
   at: string;
+  /** Purchase order a stock out was delivered against, when linked. */
+  orderId: string;
+  orderRef: string;
 }
 
 export const MOVEMENT_META: Record<MovementKind, { label: string; tone: Tone }> = {
@@ -459,13 +469,50 @@ export function buildMovements(activity: ActivityEntry[]): StockMovement[] {
       reason: String(meta.reason || ''),
       actor: a.actorName || '',
       at: a.createdAt,
+      orderId: String(meta.orderId || ''),
+      orderRef: String(meta.orderRef || ''),
     });
   }
   return out.sort((x, y) => ts(y.at) - ts(x.at));
 }
 
+/* ── Order ↔ stock out ───────────────────────────────────────────────────── */
+
+export const SUPPLIED_REASON = 'Supplied to facility';
+
+/** Orders past approval: the goods are being, or have been, delivered. */
+export const DELIVERABLE_STAGES: OrderStage[] = ['approved', 'invoiced', 'completed'];
+
+const normName = (v: unknown) => String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
+
+/** Whether an order line names this product (exact, or one name contains the other). */
+export function lineMatchesProduct(line: OrderLine, productName: string) {
+  const a = normName(line.description);
+  const b = normName(productName);
+  return !!a && !!b && (a === b || a.includes(b) || b.includes(a));
+}
+
+/** The quantity being delivered: what was quoted, else what was requested. */
+export function deliveredQty(line: OrderLine) {
+  return Math.max(0, Math.floor(Number(line.suppliedQuantity ?? line.quantity) || 0));
+}
+
+/** Best product for an order line: exact name first, then a partial match. */
+export function matchProduct<T extends { id: string; name: string }>(line: OrderLine, products: T[]): T | undefined {
+  const exact = products.find((p) => normName(p.name) === normName(line.description));
+  return exact || products.find((p) => lineMatchesProduct(line, p.name));
+}
+
+export function stockOutRecorded(movements: StockMovement[], orderId: string, listingId: string) {
+  return movements.find((m) => m.kind === 'issued' && m.orderId === orderId && m.listingId === listingId) || null;
+}
+
+export function suppliedReason(order: { facility: string; ref: string }) {
+  return `Supplied to ${order.facility} · ${order.ref}`;
+}
+
 export const STOCK_IN_REASONS = ['New delivery from manufacturer', 'Customer return', 'Stock count correction', 'Transfer in'];
-export const STOCK_OUT_REASONS = ['Supplied to facility', 'Expired — disposed', 'Damaged / quality rejected', 'Stock count correction', 'Product recall'];
+export const STOCK_OUT_REASONS = [SUPPLIED_REASON, 'Expired — disposed', 'Damaged / quality rejected', 'Stock count correction', 'Product recall'];
 
 /* ── Formatting ──────────────────────────────────────────────────────────── */
 
