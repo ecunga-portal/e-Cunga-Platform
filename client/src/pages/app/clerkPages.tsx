@@ -1902,6 +1902,13 @@ export const ClerkInventory = React.memo(function ClerkInventory() {
         </div>
 
         <div className={ui.inventoryRows}>
+          {inventoryPager.pageSlice.length === 0 ? (
+            <div style={{ padding: '1.75rem 1rem', textAlign: 'center', color: 'var(--ec-muted)', fontSize: '0.84rem' }}>
+              {items.length === 0
+                ? 'No stock items recorded yet. Add an item from the recommended catalog below or click "+ Add Item".'
+                : 'No items match your current filter criteria.'}
+            </div>
+          ) : null}
           {inventoryPager.pageSlice.map((item) => {
             const status = stockStatus(item);
             const minT = Number(item.minThreshold);
@@ -2028,7 +2035,16 @@ export const ClerkInventory = React.memo(function ClerkInventory() {
         <section className={ui.inventoryAlertCard}>
             <p className={ui.inventoryAlertEyebrow}>{t('shell.cungaAi')}</p>
             <h2 className={ui.inventoryAlertTitle}>Stock guidance</h2>
-            
+            <p className={ui.inventoryAlertText}>
+              {items.length === 0
+                ? 'Your inventory ledger is empty. Use "+ Add Item" or pick from the recommended catalog below to begin tracking stock.'
+                : (() => {
+                    const lowOrOut = items.filter((i) => stockStatus(i) !== 'In stock').length;
+                    return lowOrOut > 0
+                      ? `${lowOrOut} of ${items.length} tracked ${items.length === 1 ? 'item needs' : 'items need'} attention (low or out of stock).`
+                      : `All ${items.length} tracked ${items.length === 1 ? 'item is' : 'items are'} within healthy stock levels.`;
+                  })()}
+            </p>
         </section>
         ) : (
           <section className={ui.inventoryAlertCard} aria-live="polite">
@@ -2045,14 +2061,14 @@ export const ClerkInventory = React.memo(function ClerkInventory() {
 
         <div className={ui.inventoryMetricStack}>
           <article className={`${ui.inventoryMetricCard} ${ui.inventoryMetricBlue}`}>
-            <p className={ui.inventoryMetricLabel}>Stock turn rate</p>
-            <p className={ui.inventoryMetricValue}>4.2x</p>
-            <span className={ui.inventoryMetricMeta}>+2.4% vs last mo</span>
+            <p className={ui.inventoryMetricLabel}>Total SKUs</p>
+            <p className={ui.inventoryMetricValue}>{items.length}</p>
+            <span className={ui.inventoryMetricMeta}>In your stock ledger</span>
           </article>
           <article className={`${ui.inventoryMetricCard} ${ui.inventoryMetricGreen}`}>
-            <p className={ui.inventoryMetricLabel}>Asset health score</p>
-            <p className={ui.inventoryMetricValue}>A+</p>
-            <span className={ui.inventoryMetricMeta}>99.8% accurate</span>
+            <p className={ui.inventoryMetricLabel}>Healthy stock</p>
+            <p className={ui.inventoryMetricValue}>{items.filter((i) => stockStatus(i) === 'In stock').length}</p>
+            <span className={ui.inventoryMetricMeta}>Above minimum level</span>
           </article>
         </div>
 
