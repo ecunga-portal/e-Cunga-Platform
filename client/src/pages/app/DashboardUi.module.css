@@ -17804,6 +17804,7 @@ button.adminSettingsProfileCard {
 :global(:root[data-ec-theme='dark']) .accountantVendorAvatarGroup span,
 :global(:root[data-ec-theme='dark']) .accountantVendorAvatarGroup small {
   background: rgb(9 17 28 / 0.75);
+}
 .inventoryMetricCard {
   border-radius: 1rem;
   padding: 1.15rem;
