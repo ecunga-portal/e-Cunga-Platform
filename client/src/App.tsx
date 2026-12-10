@@ -6,9 +6,7 @@ import ProtectedRoute from './components/ProtectedRoute.tsx';
 import RoleHomeRedirect from './components/RoleHomeRedirect.tsx';
 import MainLayout from './layouts/MainLayout.tsx';
 import AuthSplitLayout from './layouts/AuthSplitLayout.tsx';
-import SignInShowcase from './components/auth/SignInShowcase.tsx';
-import InviteHeaderLink from './components/auth/InviteHeaderLink.tsx';
-import RegisterLayout from './layouts/RegisterLayout.tsx';
+import AuthShowcase from './components/auth/AuthShowcase.tsx';
 import CenteredAuthLayout from './layouts/CenteredAuthLayout.tsx';
 import ResetPasswordLayout from './layouts/ResetPasswordLayout.tsx';
 import AppShell from './layouts/AppShell.tsx';
@@ -51,13 +49,11 @@ export default function App() {
 
           <Route path="auth/callback" element={<OAuthCallbackPage />} />
 
-          <Route path="login" element={<AuthSplitLayout aside={<SignInShowcase />} headerAction={<InviteHeaderLink />} />}>
+          <Route path="login" element={<AuthSplitLayout aside={<AuthShowcase />} />}>
             <Route index element={<LoginPage />} />
           </Route>
 
-          <Route path="register" element={<RegisterLayout />}>
-            <Route index element={<RegisterPage />} />
-          </Route>
+          <Route path="register" element={<RegisterPage />} />
 
           <Route path="forgot-password" element={<CenteredAuthLayout />}>
             <Route index element={<ForgotPasswordPage />} />

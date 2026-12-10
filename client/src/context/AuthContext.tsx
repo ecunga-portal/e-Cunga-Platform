@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { apiFetch, getToken, readStoredUser, setSession } from '../api/client.ts';
+import { apiFetch, apiPostFormWithProgress, getToken, readStoredUser, setSession } from '../api/client.ts';
 import { isValidRole } from '../constants/rbac.ts';
 import type { SessionUser } from '../types/user.ts';
 
@@ -43,7 +43,11 @@ export interface AuthContextValue {
   user: SessionUser | null;
   bootstrapping: boolean;
   login: (credentials: { email: string; password: string }) => Promise<SessionUser>;
-  register: (payload: RegisterPayload) => Promise<SessionUser | PendingRegistration>;
+  /** With a logo file, `onUploadProgress` reports the upload (0–100). */
+  register: (
+    payload: RegisterPayload,
+    options?: { onUploadProgress?: (percent: number) => void },
+  ) => Promise<SessionUser | PendingRegistration>;
   logout: () => void;
   updateProfile: (patch: ProfilePatch) => Promise<SessionUser>;
   changePassword: (change: PasswordChange & { otp: string }) => Promise<void>;
@@ -111,7 +115,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return next;
   }, []);
 
-  const register = useCallback<AuthContextValue['register']>(async (payload) => {
+  const register = useCallback<AuthContextValue['register']>(async (payload, options) => {
     const isFile = payload.logo instanceof File;
     let body: FormData | string;
     const headers: Record<string, string> = {};
@@ -130,11 +134,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       headers['Content-Type'] = 'application/json';
     }
 
-    const data = await apiFetch<RegisterResponse | null>('/auth/register', {
-      method: 'POST',
-      headers,
-      body,
-    });
+    const data =
+      body instanceof FormData && options?.onUploadProgress
+        ? await apiPostFormWithProgress<RegisterResponse | null>('/auth/register', body, options.onUploadProgress)
+        : await apiFetch<RegisterResponse | null>('/auth/register', {
+            method: 'POST',
+            headers,
+            body,
+          });
 
     if (data?.pendingApproval) {
       return {

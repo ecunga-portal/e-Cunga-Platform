@@ -1,8 +1,8 @@
 import { useEffect, useState, type ComponentType } from 'react';
 import { useI18n } from '../../i18n/I18nContext.tsx';
-import { useTrustedPartners } from '../../hooks/useTrustedPartners.ts';
+import TrustedPartners from './TrustedPartners.tsx';
 import { ApprovalArt, PaymentArt, ProformaArt, StockArt } from './ShowcaseArt.tsx';
-import styles from './SignInShowcase.module.css';
+import styles from './AuthShowcase.module.css';
 
 const SLIDES: { id: string; Art: ComponentType }[] = [
   { id: 'stock', Art: StockArt },
@@ -31,11 +31,10 @@ function Chevron({ dir }: { dir: 'left' | 'right' }) {
   );
 }
 
-/** Plum panel beside the sign-in form: a slow carousel of product moments. It holds still on hover,
+/** Plum panel beside the auth forms: a slow carousel of product moments. It holds still on hover,
  * on keyboard focus, and for people who prefer reduced motion. */
-export default function SignInShowcase() {
+export default function AuthShowcase() {
   const { t } = useI18n();
-  const partners = useTrustedPartners().slice(0, 4);
   const [index, setIndex] = useState(0);
   const [stopped] = useState(prefersReducedMotion);
   const [hovered, setHovered] = useState(false);
@@ -107,18 +106,7 @@ export default function SignInShowcase() {
         </div>
       </section>
 
-      {partners.length > 0 ? (
-        <div className={styles.partners}>
-          <p className={styles.partnersLabel}>{t('auth.trustedBy')}</p>
-          <ul className={styles.partnerList}>
-            {partners.map((p) => (
-              <li key={p.name} className={styles.partner}>
-                <img src={p.logo} alt={p.name} loading="lazy" decoding="async" />
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+      <TrustedPartners />
     </div>
   );
 }

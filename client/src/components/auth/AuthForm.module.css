@@ -1,4 +1,4 @@
-/* Sign-in form (design C). Shell and panel live in AuthSplitLayout. */
+/* Shared auth form styles (sign in, sign up). Shell and panel live in AuthSplitLayout. */
 
 .page {
   width: 100%;
@@ -290,5 +290,16 @@
 @media (pointer: fine) {
   .input {
     font-size: var(--ec-fs-sm);
+  }
+}
+
+/* Short laptop screens: tighter rhythm so longer forms still fit without scrolling. */
+@media (max-height: 760px) and (min-width: 1024px) {
+  .page {
+    gap: var(--ec-space-3);
+  }
+
+  .form {
+    gap: var(--ec-space-3);
   }
 }

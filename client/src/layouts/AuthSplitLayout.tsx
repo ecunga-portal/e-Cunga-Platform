@@ -9,10 +9,12 @@ interface AuthSplitLayoutProps {
   aside: ReactNode;
   /** Optional link on the right of the header, e.g. a secondary way in. */
   headerAction?: ReactNode;
+  /** Page content. Without it, the nested route renders here. */
+  children?: ReactNode;
 }
 
 /** Public auth shell: form column on the left, brand panel on the right. */
-export default function AuthSplitLayout({ aside, headerAction }: AuthSplitLayoutProps) {
+export default function AuthSplitLayout({ aside, headerAction, children }: AuthSplitLayoutProps) {
   return (
     <div className={styles.page}>
       <GlobalFlashBanner />
@@ -26,12 +28,11 @@ export default function AuthSplitLayout({ aside, headerAction }: AuthSplitLayout
         </header>
 
         <main className={styles.main}>
-          <Outlet />
+          {children ?? <Outlet />}
         </main>
       </div>
 
       <aside className={styles.aside}>{aside}</aside>
-
     </div>
   );
 }

@@ -1,0 +1,47 @@
+/* "Trusted by" logos at the bottom of a plum auth panel. */
+/* Sits in the last row of the panel's 1fr / auto / 1fr grid. */
+.partners {
+  grid-row: 3;
+  align-self: end;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ec-space-3);
+  padding-top: var(--ec-space-5);
+}
+
+.partnersLabel {
+  margin: 0;
+  font-size: var(--ec-fs-xs);
+  line-height: var(--ec-lh-xs);
+  font-weight: var(--ec-fw-semibold);
+  color: var(--ec-plum-200);
+}
+
+.partnerList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--ec-space-2);
+}
+
+.partner {
+  height: 36px;
+  padding: var(--ec-space-2) var(--ec-space-3);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  background: var(--ec-ink-0); /* logos have white backgrounds */
+  border-radius: var(--ec-radius-md);
+}
+
+.partner img {
+  display: block;
+  height: 100%;
+  width: auto;
+  max-width: 110px;
+  object-fit: contain;
+}

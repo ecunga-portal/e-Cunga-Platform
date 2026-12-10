@@ -1,0 +1,128 @@
+/* Header step indicator: 1 — 2 — 3 with labels where there is room. */
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+}
+
+.step {
+  display: flex;
+  align-items: center;
+}
+
+/* Connector before every step but the first */
+.step + .step::before {
+  content: '';
+  width: 24px;
+  height: 2px;
+  margin: 0 var(--ec-space-2);
+  border-radius: var(--ec-radius-full);
+  background: var(--ec-color-border-warm-strong);
+}
+
+.step[data-state='done'] + .step::before {
+  background: var(--ec-color-action);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--ec-space-2);
+  padding: 0;
+  font: inherit;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  color: var(--ec-color-text-tertiary);
+  background: none;
+  border: 0;
+  border-radius: var(--ec-radius-full);
+}
+
+button.item {
+  cursor: pointer;
+}
+
+button.item:hover .label {
+  text-decoration: underline;
+}
+
+button.item:focus-visible {
+  outline: none;
+  box-shadow: var(--ec-focus-ring);
+}
+
+.marker {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--ec-fs-xs);
+  font-weight: var(--ec-fw-bold);
+  border: 1.5px solid var(--ec-color-border-warm-strong);
+  border-radius: var(--ec-radius-full);
+  transition: background-color var(--ec-duration-base) var(--ec-ease-standard),
+    border-color var(--ec-duration-base) var(--ec-ease-standard);
+}
+
+.label {
+  font-weight: var(--ec-fw-medium);
+  white-space: nowrap;
+}
+
+.step[data-state='current'] .item {
+  color: var(--ec-color-text);
+}
+
+.step[data-state='current'] .marker {
+  color: var(--ec-color-on-action);
+  background: var(--ec-color-action);
+  border-color: var(--ec-color-action);
+  box-shadow: 0 0 0 3px var(--ec-color-action-subtle);
+}
+
+.step[data-state='current'] .label {
+  font-weight: var(--ec-fw-semibold);
+}
+
+.step[data-state='done'] .item {
+  color: var(--ec-color-text-secondary);
+}
+
+.step[data-state='done'] .marker {
+  color: var(--ec-color-action-text);
+  background: var(--ec-color-action-subtle);
+  border-color: var(--ec-color-action-subtle);
+}
+
+/* Narrower columns: only the current step keeps its label. */
+@media (max-width: 1279px) {
+  .step:not([data-state='current']) .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .step + .step::before {
+    width: 16px;
+  }
+}
+
+/* Phones: numbers only (labels stay for screen readers). */
+@media (max-width: 479px) {
+  .step .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
