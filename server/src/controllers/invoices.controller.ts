@@ -595,14 +595,32 @@ export async function submitFinalInvoice(req: Request, res: Response) {
         return res.status(403).json({ error: 'Only the assigned supplier can upload the final invoice for this requisition.' });
       }
     }
-    if (!['paid', 'creditPurchase', 'deliveryNoteAttached'].includes(doc.status)) {
-      return res.status(400).json({ error: 'Workflow state does not allow final invoice yet.' });
+    /** Payment already settled (or released on credit): the row becomes the final invoice. */
+    const settledStatuses = ['paid', 'creditPurchase', 'deliveryNoteAttached'];
+    /** Quotation approved but not fully paid: attach the invoice and keep the row in finance's payment queue. */
+    const approvedUnpaidStatuses = ['proformaApproved', 'partiallyPaid'];
+    if (![...settledStatuses, ...approvedUnpaidStatuses].includes(doc.status)) {
+      return res.status(400).json({ error: 'The quotation must be approved before a final invoice can be attached.' });
     }
+    const isSettled = settledStatuses.includes(doc.status);
 
     doc.finalInvoiceUrl = String(req.body?.finalInvoiceUrl || 'final-invoice.pdf');
-    doc.type = 'final';
-    doc.status = String(doc.deliveryNoteUrl || '').trim() ? 'closed' : doc.status;
+    if (isSettled) {
+      // Finance payment screens list `type: 'proforma'` rows; only switch type once payment is done.
+      doc.type = 'final';
+      doc.status = String(doc.deliveryNoteUrl || '').trim() ? 'closed' : doc.status;
+    }
     await doc.save();
+
+    if (!isSettled) {
+      await notifyRole(
+        doc.companyId,
+        'accountant',
+        'Final invoice received',
+        `${doc.reference}: the supplier attached the official invoice${doc.invoiceNumber ? ` (${doc.invoiceNumber})` : ''}. Payment is still pending.`,
+        'neutral'
+      );
+    }
 
     const reqDoc = doc.requisitionId
       ? await Requisition.findById(doc.requisitionId)

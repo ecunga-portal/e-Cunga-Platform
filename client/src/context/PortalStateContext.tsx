@@ -163,6 +163,11 @@ export interface PortalActions {
   attachDeliveryNote: (invoiceId: string, deliveryNoteUrl?: string) => Promise<void>;
   attachFinalInvoice: (invoiceId: string, finalInvoiceUrl?: string) => Promise<void>;
   upsertSupplierCatalogItem: (payload: CatalogItemInput) => Promise<void>;
+  adjustSupplierStock: (
+    listingId: string,
+    payload: { direction: 'in' | 'out'; quantity: number; reason?: string }
+  ) => Promise<void>;
+  deleteSupplierCatalogItem: (listingId: string) => Promise<void>;
   inviteWorkspaceUser: (payload: InviteUserInput) => Promise<InviteUserResult | null>;
   toggleWorkspaceUserActive: (userId: string) => Promise<ToggleUserActiveResult | null>;
   updateWorkspaceUser: (userId: string, patch: JsonPatch) => Promise<void>;
@@ -779,6 +784,31 @@ export function PortalStateProvider({ children }: { children: ReactNode }) {
     [portalUsesLive, refreshPortalState]
   );
 
+  const adjustSupplierStock = useCallback<PortalActions['adjustSupplierStock']>(
+    async (listingId, payload) => {
+      requireApiWorkspace(portalUsesLive);
+      await apiFetch(`/catalog/${encodeURIComponent(listingId)}/adjust`, {
+        method: 'POST',
+        body: JSON.stringify({
+          direction: payload.direction,
+          quantity: Number(payload.quantity) || 0,
+          reason: String(payload.reason || ''),
+        }),
+      });
+      await refreshPortalState({ force: true });
+    },
+    [portalUsesLive, refreshPortalState]
+  );
+
+  const deleteSupplierCatalogItem = useCallback<PortalActions['deleteSupplierCatalogItem']>(
+    async (listingId) => {
+      requireApiWorkspace(portalUsesLive);
+      await apiFetch(`/catalog/${encodeURIComponent(listingId)}`, { method: 'DELETE' });
+      await refreshPortalState({ force: true });
+    },
+    [portalUsesLive, refreshPortalState]
+  );
+
   const inviteWorkspaceUser = useCallback<PortalActions['inviteWorkspaceUser']>(
     async (payload) => {
       requireApiWorkspace(portalUsesLive);
@@ -980,6 +1010,8 @@ export function PortalStateProvider({ children }: { children: ReactNode }) {
       attachDeliveryNote,
       attachFinalInvoice,
       upsertSupplierCatalogItem,
+      adjustSupplierStock,
+      deleteSupplierCatalogItem,
       inviteWorkspaceUser,
       toggleWorkspaceUserActive,
       updateWorkspaceUser,
@@ -1030,6 +1062,8 @@ export function PortalStateProvider({ children }: { children: ReactNode }) {
       attachDeliveryNote,
       attachFinalInvoice,
       upsertSupplierCatalogItem,
+      adjustSupplierStock,
+      deleteSupplierCatalogItem,
       inviteWorkspaceUser,
       toggleWorkspaceUserActive,
       updateWorkspaceUser,

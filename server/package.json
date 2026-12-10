@@ -10,8 +10,12 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "start": "node --enable-source-maps dist/index.js",
+    "db:up": "docker compose up -d --wait mongo",
+    "db:down": "docker compose down",
+    "db:logs": "docker compose logs -f mongo",
     "db:reset": "tsx scripts/db/resetWorkspaceDb.ts",
     "db:seed-demo": "tsx scripts/db/seedDemoWorkspaceOnce.ts",
+    "db:seed-local": "tsx scripts/db/seedLocalDemo.ts",
     "db:inspect": "tsx scripts/db/inspectDb.ts",
     "db:check-clerk-scope": "tsx scripts/diagnostics/checkClerkDepartmentDb.ts",
     "db:migrate-clerk-depts": "tsx scripts/migrations/migrateClerkDepartments.ts",

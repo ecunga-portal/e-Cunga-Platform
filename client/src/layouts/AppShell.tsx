@@ -3,7 +3,7 @@ import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useParams } 
 import { useAuth } from '../context/AuthContext.tsx';
 import { GlobalFlashBanner } from '../context/FlashContext.tsx';
 import { useI18n } from '../i18n/I18nContext.tsx';
-import { allowedSegmentForRole, isValidRole, NAV_BY_ROLE, type NavItem } from '../constants/rbac.ts';
+import { allowedSegmentForRole, isValidRole, legacySegmentRedirect, NAV_BY_ROLE, type NavItem } from '../constants/rbac.ts';
 import { messagesForRole, notificationsForRole, usePortalData } from '../context/PortalStateContext.tsx';
 import '../theme.css';
 import styles from './AppShell.module.css';
@@ -657,7 +657,8 @@ export default function AppShell() {
   /** Personal account (password, notifications): not the same as company-wide "Settings" for admin/supervisor. */
   const accountSettingsSegment = (() => {
     if (role === 'supervisor') return 'preferences';
-    if (role === 'admin' || role === 'supplier') return 'account-settings';
+    if (role === 'supplier') return 'settings';
+    if (role === 'admin') return 'account-settings';
     if (role === 'clerk' || role === 'accountant') {
       return nav.some((item) => item.segment === 'settings') ? 'settings' : 'account-settings';
     }
@@ -675,7 +676,7 @@ export default function AppShell() {
           : role === 'accountant'
             ? 'invoices'
             : role === 'supplier'
-              ? 'product-edit'
+              ? 'inventory?new=1'
               : 'dashboard';
   const primaryActionLabel =
     role === 'supervisor' && (segment === 'suppliers' || segment === 'supplier-directory')
@@ -685,7 +686,9 @@ export default function AppShell() {
         : role === 'supplier'
           ? t('shell.addNewProduct')
           : t('shell.addNewItem');
-  const profileTarget = 'profile';
+  const profileTarget = role === 'supplier' ? 'settings' : 'profile';
+  /** Supplier workspace is intentionally focused: no messages, AI insights panel or right-hand quick rail. */
+  const isSupplier = role === 'supplier';
   const initials = (user?.fullName || user?.email || 'EC')
     .split(/\s+/)
     .slice(0, 2)
@@ -801,6 +804,10 @@ export default function AppShell() {
   if (role !== user.role) {
     return <Navigate to={`/app/${user.role}/dashboard`} replace />;
   }
+  const legacyTarget = segment ? legacySegmentRedirect(role, segment) : null;
+  if (legacyTarget) {
+    return <Navigate to={`/app/${role}/${legacyTarget}${location.search}`} replace />;
+  }
   if (!segment || !allowedSegmentForRole(role, segment, user)) {
     return <Navigate to={`/app/${user.role}/dashboard`} replace />;
   }
@@ -813,14 +820,24 @@ export default function AppShell() {
   const showSidebarWorkspaceRow = Boolean(user?.companyName || portalState?.company?.name);
 
   return (
-    <div className={styles.app}>
+    <div className={styles.app} data-workspace={isSupplier ? 'supplier' : undefined}>
       <GlobalFlashBanner />
       <aside className={styles.sidebar} aria-label={t('shell.applicationAria')}>
         <div className={styles.sideHead}>
-          <Link to={`/app/${role}/dashboard`} style={{ textDecoration: 'none' }}>
-            <EcungaWordmarkAdaptive size="lg" centered />
-          </Link>
-          {showSidebarWorkspaceRow && (
+          {isSupplier ? (
+            <Link to={`/app/${role}/dashboard`} className={styles.supplierBrand}>
+              <span className={styles.supplierBrandLockup}>
+                <span className={styles.supplierBrandTile} aria-hidden>E</span>
+                <span className={styles.supplierBrandName}>e-Cunga</span>
+              </span>
+              <span className={styles.supplierBrandLabel}>Supplier workspace</span>
+            </Link>
+          ) : (
+            <Link to={`/app/${role}/dashboard`} style={{ textDecoration: 'none' }}>
+              <EcungaWordmarkAdaptive size="lg" centered />
+            </Link>
+          )}
+          {showSidebarWorkspaceRow && !isSupplier && (
             <div className={styles.companyRowSidebar}>
               <div className={styles.companyBadge}>
                 {avatar.hasImage ? (
@@ -875,7 +892,7 @@ export default function AppShell() {
                   }}
                 >
                   <span className={styles.navIcon} aria-hidden>
-                    <AppIcon kind={item.segment} />
+                    <AppIcon kind={isSupplier && item.segment === 'orders' ? 'inbox' : item.segment} />
                   </span>
                   {translateNavItem(item)}
                 </NavLink>
@@ -883,6 +900,17 @@ export default function AppShell() {
             })}
           </nav>
         </div>
+        {isSupplier ? (
+          <div className={styles.supplierSideFoot}>
+            <div className={styles.supplierIdentity}>
+              <span className={styles.supplierIdentityName}>{user.fullName || user.email}</span>
+              <span className={styles.supplierIdentityCompany}>{user.companyName || portalState?.company?.name || 'Supplier'}</span>
+            </div>
+            <button type="button" className={styles.supplierSignOut} onClick={signOut}>
+              Sign out
+            </button>
+          </div>
+        ) : (
         <div className={styles.sideFoot}>
           {role !== 'accountant' && (
             <button type="button" className={styles.sidePrimaryBtn} onClick={goToPrimaryAction}>
@@ -908,6 +936,7 @@ export default function AppShell() {
             {t('shell.logout')}
           </button>
         </div>
+        )}
       </aside>
       <div className={styles.main}>
         <header className={styles.topbar}>
@@ -955,10 +984,12 @@ export default function AppShell() {
               <BellIcon />
               {notificationCount ? <span className={styles.iconCount}>{notificationCount}</span> : null}
             </button>
-            <button type="button" className={styles.iconBtn} aria-label={t('shell.messages')} onClick={() => goTo(messageTarget)}>
-              <ChatIcon />
-              {messageCount ? <span className={styles.iconCount}>{messageCount}</span> : null}
-            </button>
+            {!isSupplier ? (
+              <button type="button" className={styles.iconBtn} aria-label={t('shell.messages')} onClick={() => goTo(messageTarget)}>
+                <ChatIcon />
+                {messageCount ? <span className={styles.iconCount}>{messageCount}</span> : null}
+              </button>
+            ) : null}
             {role === 'admin' && portalState.companies?.length > 1 && (
               <div className={styles.tenantSwitch}>
                 <InventoryFilterSelect
@@ -968,13 +999,15 @@ export default function AppShell() {
                 />
               </div>
             )}
-            <button type="button" className={`${styles.insightBtn} ${aiPanelOpen ? styles.insightBtnActive : ''}`} onClick={() => setAiPanelOpen((o) => !o)} aria-expanded={aiPanelOpen} aria-label="Open Cunga AI insights">
-              <span className={styles.insightSpark} aria-hidden>
-                *
-              </span>
-              <span>{t('shell.aiInsights')}</span>
-              <span className={styles.insightCount}>{openWorkflowCount}</span>
-            </button>
+            {!isSupplier ? (
+              <button type="button" className={`${styles.insightBtn} ${aiPanelOpen ? styles.insightBtnActive : ''}`} onClick={() => setAiPanelOpen((o) => !o)} aria-expanded={aiPanelOpen} aria-label="Open Cunga AI insights">
+                <span className={styles.insightSpark} aria-hidden>
+                  *
+                </span>
+                <span>{t('shell.aiInsights')}</span>
+                <span className={styles.insightCount}>{openWorkflowCount}</span>
+              </button>
+            ) : null}
             <div className={styles.langSwitch} role="group" aria-label={t('shell.langAria')}>
               <button
                 type="button"
@@ -1051,14 +1084,16 @@ export default function AppShell() {
 
                   <div className={styles.accountMenuGroup}>
                     <button type="button" className={styles.accountMenuItem} onClick={() => goTo(profileTarget)} role="menuitem">
-                      {t('shell.myProfile')}
+                      {isSupplier ? 'Business profile' : t('shell.myProfile')}
                     </button>
-                    <button type="button" className={styles.accountMenuItem} onClick={() => goTo(accountSettingsSegment)} role="menuitem">
-                      {t('shell.accountSettings')}
+                    <button type="button" className={styles.accountMenuItem} onClick={() => goTo(isSupplier ? 'settings?tab=security' : accountSettingsSegment)} role="menuitem">
+                      {isSupplier ? 'Password & security' : t('shell.accountSettings')}
                     </button>
-                    <button type="button" className={styles.accountMenuItem} onClick={() => goTo(messageTarget)} role="menuitem">
-                      {t('shell.messages')}
-                    </button>
+                    {!isSupplier ? (
+                      <button type="button" className={styles.accountMenuItem} onClick={() => goTo(messageTarget)} role="menuitem">
+                        {t('shell.messages')}
+                      </button>
+                    ) : null}
                   </div>
 
                   <div className={styles.accountMenuGroup}>
@@ -1213,7 +1248,7 @@ export default function AppShell() {
           ))}
         </nav>
 
-        <div className={styles.contentGrid}>
+        <div className={isSupplier ? `${styles.contentGrid} ${styles.contentGridSingle}` : styles.contentGrid}>
           <div ref={contentMainRef} className={styles.contentMain}>
             {(role === 'clerk' ||
               role === 'supervisor' ||
@@ -1240,6 +1275,7 @@ export default function AppShell() {
               <Outlet context={{ role, segment, user, setRailSlot }} />
             )}
           </div>
+          {!isSupplier ? (
           <aside ref={contentRailRef} className={styles.contentRail} aria-label="Page quick panel">
             <p className={styles.railEyebrow}>{railConfig.eyebrow}</p>
             <p className={styles.railTitle}>{railConfig.title}</p>
@@ -1324,7 +1360,9 @@ export default function AppShell() {
               {t('shell.contextPanel')} · {segment} · {new Date().toLocaleDateString()}
             </p>
           </aside>
+          ) : null}
         </div>
+        {!isSupplier ? (
         <footer className={styles.appFooter}>
           <span>
             <Link to="/terms" className={styles.footerLegalLink}>
@@ -1342,10 +1380,11 @@ export default function AppShell() {
             {t('shell.supportWindow')}
           </span>
         </footer>
+        ) : null}
       </div>
-      {role !== 'admin' ? <HelpWidget /> : null}
+      {role !== 'admin' && !isSupplier ? <HelpWidget /> : null}
 
-      <CungaAiChat role={role} open={aiPanelOpen} onClose={() => setAiPanelOpen(false)} />
+      {!isSupplier ? <CungaAiChat role={role} open={aiPanelOpen} onClose={() => setAiPanelOpen(false)} /> : null}
     </div>
   );
 }

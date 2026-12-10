@@ -31,7 +31,7 @@ export function portalOnboardingPaths(role?: string | null) {
   if (r === 'supplier') {
     return {
       companySettings: '/app/supplier/settings',
-      accountSettings: '/app/supplier/account-settings',
+      accountSettings: '/app/supplier/settings',
     };
   }
   return {

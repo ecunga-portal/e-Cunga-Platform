@@ -27,7 +27,7 @@ function assert(condition: unknown, label: string) {
 }
 
 async function run() {
-  const uri = process.env.MONGODB_URI;
+  const uri = (process.env.MONGO_URI || process.env.MONGODB_URI);
   if (!uri) throw new Error('MONGODB_URI is not set.');
   await mongoose.connect(uri);
   console.log('\n=== E-Cunga Email Notification Integration Test ===\n');

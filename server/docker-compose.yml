@@ -1,0 +1,36 @@
+# Local development database for the e-Cunga API.
+#
+#   npm run db:up      start MongoDB in the background (from server/)
+#   npm run db:down    stop it (data is kept in the `ecunga-mongo-data` volume)
+#   npm run db:logs    follow the database logs
+#
+# Host port 27018 is used because a native mongod may already own 27017 on dev machines.
+# Connection string for server/.env:
+#   MONGO_URI=mongodb://ecunga:ecunga_local@127.0.0.1:27018/ecunga?authSource=admin
+
+name: ecunga
+
+services:
+  mongo:
+    image: mongo:7
+    container_name: ecunga-mongo
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ecunga
+      MONGO_INITDB_ROOT_PASSWORD: ecunga_local
+      MONGO_INITDB_DATABASE: ecunga
+    ports:
+      # Bound to localhost only: the dev credentials above are not exposed to the network.
+      - '127.0.0.1:27018:27017'
+    volumes:
+      - ecunga-mongo-data:/data/db
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+volumes:
+  ecunga-mongo-data:
+    name: ecunga-mongo-data

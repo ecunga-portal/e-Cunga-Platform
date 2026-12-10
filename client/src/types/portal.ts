@@ -205,6 +205,8 @@ export interface SupplierCatalogItem {
   unit: string;
   description: string;
   storageLocation: string;
+  batchNumber?: string;
+  expiryDate?: string;
   listed: boolean;
 }
 

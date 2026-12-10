@@ -7,13 +7,13 @@ export interface DatabaseStatus {
 }
 
 /**
- * Connects to MongoDB using MONGODB_URI. Never throws: when the URI is missing or the
+ * Connects to MongoDB using MONGO_URI (falls back to MONGODB_URI, used on Render). Never throws: when the URI is missing or the
  * connection fails the API starts in "demo mode" and DB-backed routes answer 503.
  */
 export async function connectDatabase(): Promise<DatabaseStatus> {
-  const mongoUri = process.env.MONGODB_URI?.trim();
+  const mongoUri = (process.env.MONGO_URI || process.env.MONGODB_URI)?.trim();
   if (!mongoUri) {
-    return { connected: false, reason: 'No MONGODB_URI provided. Running in demo mode.' };
+    return { connected: false, reason: 'No MONGO_URI (or MONGODB_URI) provided. Running in demo mode.' };
   }
 
   try {

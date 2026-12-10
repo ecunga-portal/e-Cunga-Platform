@@ -68,7 +68,8 @@ export async function getSupplier(req: Request, res: Response) {
       return res.status(403).json({ error: 'Access denied. Supplier is in a different industry.' });
     }
 
-    const catalog = await SupplierCatalogItem.find({ companyId: supplierId }).sort({ name: 1 }).lean();
+    // Private (unlisted) products stay visible to the supplier only.
+    const catalog = await SupplierCatalogItem.find({ companyId: supplierId, listed: { $ne: false } }).sort({ name: 1 }).lean();
 
     const supplier = {
       id: supplierCompany._id,

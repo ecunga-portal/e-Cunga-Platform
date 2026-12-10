@@ -23,7 +23,7 @@ async function main() {
     console.error('Pass --confirm to update demo user passwords.');
     process.exit(1);
   }
-  const uri = process.env.MONGODB_URI;
+  const uri = (process.env.MONGO_URI || process.env.MONGODB_URI);
   if (!uri) throw new Error('MONGODB_URI is not set.');
   await mongoose.connect(uri);
   const hash = await bcrypt.hash(String(password), 10);

@@ -339,6 +339,8 @@ function mapCatalog(row: SupplierCatalogItemRecord) {
     unit: row.unit,
     description: row.description || '',
     storageLocation: row.storageLocation || '',
+    batchNumber: row.batchNumber || '',
+    expiryDate: row.expiryDate || '',
     listed: row.listed !== false,
   };
 }
