@@ -17658,6 +17658,7 @@ button.adminSettingsProfileCard {
 :global(:root[data-ec-theme='dark']) .accountantInvoiceTableHead,
 :global(:root[data-ec-theme='dark']) .accountantInvoiceSelectAll {
   color: rgb(239 244 255 / 0.74);
+}
 .inventoryInsightGrid {
   margin-top: 1.15rem;
   display: grid;
