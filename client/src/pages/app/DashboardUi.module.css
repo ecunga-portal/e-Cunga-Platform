@@ -17690,6 +17690,7 @@ button.adminSettingsProfileCard {
 :global(:root[data-ec-theme='dark']) .accountantInvoiceEmptyIcon {
   background: rgb(9 17 28 / 0.75);
   color: rgb(244 211 225 / 0.5);
+}
 .inventoryAlertCard {
   padding: 1.25rem;
   border-radius: 1rem;
