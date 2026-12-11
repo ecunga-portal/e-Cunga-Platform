@@ -555,6 +555,7 @@ const eng = {
     "signUpPasswordWeak": "Your password needs to meet all four checks below.",
     "signUpConfirmRequired": "Type your password again.",
     "signUpPasswordsMatch": "Passwords match",
+    "signUpPasswordsNoMatch": "Passwords don't match",
     "pwdStrengthEmpty": "Strength",
     "pwdStrength_weak": "Weak",
     "pwdStrength_fair": "Fair",

@@ -111,7 +111,6 @@ export default function RegisterPage() {
   const [agree, setAgree] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [confirmBlurred, setConfirmBlurred] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [uploadPercent, setUploadPercent] = useState(0);
@@ -227,13 +226,6 @@ export default function RegisterPage() {
     label: t(`auth.industryLabels.${INDUSTRY_LABEL_KEY[value]}`),
   }));
   const passwordsMatch = Boolean(form.confirmPassword) && form.confirmPassword === form.password;
-  // Live "Passwords do not match": as soon as the confirmation stops being the start
-  // of the password (a wrong character), or once the field has been left. While it's
-  // still a correct prefix, the person is just mid-way through typing it.
-  const confirmMismatch =
-    Boolean(form.confirmPassword) &&
-    !passwordsMatch &&
-    (confirmBlurred || !form.password.startsWith(form.confirmPassword));
 
   function fieldProps(name: FieldName) {
     const message = errorFor(name);
@@ -357,11 +349,10 @@ export default function RegisterPage() {
               </label>
               <input
                 {...fieldProps('confirmPassword')}
-                aria-invalid={errorFor('confirmPassword') || confirmMismatch ? true : undefined}
                 aria-describedby={
-                  errorFor('confirmPassword') || confirmMismatch
+                  errorFor('confirmPassword')
                     ? 'signup-confirmPassword-error'
-                    : passwordsMatch
+                    : form.confirmPassword
                       ? 'signup-confirm-match'
                       : undefined
                 }
@@ -370,17 +361,19 @@ export default function RegisterPage() {
                 autoComplete="new-password"
                 value={form.confirmPassword}
                 onChange={(e) => update('confirmPassword', e.target.value)}
-                onBlur={() => setConfirmBlurred(true)}
                 placeholder={t('auth.phRepeat')}
               />
+              {/* Status from the first character: neutral "don't match" (like an unticked
+                  checklist item) until it turns green. Red only after Get started. */}
               {fieldError('confirmPassword') ??
-                (confirmMismatch ? (
-                  <p id="signup-confirmPassword-error" className={styles.fieldError}>
-                    {t('auth.pwdMismatch')}
-                  </p>
-                ) : passwordsMatch ? (
-                  <p id="signup-confirm-match" className={rp.match}>
-                    {t('auth.signUpPasswordsMatch')}
+                (form.confirmPassword ? (
+                  <p id="signup-confirm-match" className={rp.match} data-ok={passwordsMatch}>
+                    <span className={rp.matchTick} aria-hidden>
+                      <svg viewBox="0 0 24 24" width={10} height={10} fill="none">
+                        <path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </span>
+                    {t(passwordsMatch ? 'auth.signUpPasswordsMatch' : 'auth.signUpPasswordsNoMatch')}
                   </p>
                 ) : null)}
             </div>
