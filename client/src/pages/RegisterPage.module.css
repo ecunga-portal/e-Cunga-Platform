@@ -144,46 +144,6 @@
   border-radius: var(--ec-radius-full);
 }
 
-/* Confirm password status, from the first character: "Passwords don't match"
- * with a hollow circle, then green "Passwords match", like the checklist items
- * in PasswordStrength. */
-.match {
-  display: flex;
-  align-items: center;
-  gap: var(--ec-space-2);
-  margin: 0;
-  font-size: var(--ec-fs-xs);
-  line-height: var(--ec-lh-xs);
-  color: var(--ec-color-text-secondary);
-  transition: color var(--ec-duration-fast) var(--ec-ease-standard);
-}
-
-.match[data-ok='true'] {
-  font-weight: var(--ec-fw-semibold);
-  color: var(--ec-color-success);
-}
-
-.matchTick {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  color: transparent;
-  border: 1.5px solid var(--ec-color-border-warm-strong);
-  border-radius: var(--ec-radius-full);
-  transition: background-color var(--ec-duration-fast) var(--ec-ease-standard),
-    border-color var(--ec-duration-fast) var(--ec-ease-standard);
-}
-
-.match[data-ok='true'] .matchTick {
-  color: var(--ec-ink-0);
-  background: var(--ec-color-success-solid);
-  border-color: var(--ec-color-success-solid);
-}
-
 /* Back + Continue */
 .stepActions {
   display: flex;
@@ -209,6 +169,3 @@
   border-radius: var(--ec-radius-full);
 }
 
-.linkButton {
-  text-decoration: none;
-}

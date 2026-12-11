@@ -5,6 +5,7 @@ import { useFlash } from '../context/FlashContext.tsx';
 import { ApiError, setSession } from '../api/client.ts';
 import { useI18n } from '../i18n/I18nContext.tsx';
 import GoogleIcon from '../components/auth/GoogleIcon.tsx';
+import PasswordInput from '../components/auth/PasswordInput.tsx';
 import styles from '../components/auth/AuthForm.module.css';
 
 export default function LoginPage() {
@@ -18,7 +19,6 @@ export default function LoginPage() {
   const [submitted, setSubmitted] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [needsActivation, setNeedsActivation] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -168,29 +168,17 @@ export default function LoginPage() {
           <label htmlFor="login-password" className={styles.label}>
             {t('auth.password')}
           </label>
-          <div className={styles.inputWrap}>
-            <input
-              ref={passwordInputRef}
-              id="login-password"
-              className={`${styles.input} ${styles.inputWithToggle}`}
-              type={showPassword ? 'text' : 'password'}
-              autoComplete="current-password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder={t('auth.signInPasswordPlaceholder')}
-              aria-invalid={passwordMissing || undefined}
-              aria-describedby={passwordMissing ? 'login-password-error' : undefined}
-            />
-            <button
-              type="button"
-              className={styles.toggle}
-              onClick={() => setShowPassword((value) => !value)}
-              aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
-              aria-controls="login-password"
-            >
-              {showPassword ? t('auth.hide') : t('auth.show')}
-            </button>
-          </div>
+          <PasswordInput
+            ref={passwordInputRef}
+            id="login-password"
+            label={t('auth.password')}
+            autoComplete="current-password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            placeholder={t('auth.signInPasswordPlaceholder')}
+            aria-invalid={passwordMissing || undefined}
+            aria-describedby={passwordMissing ? 'login-password-error' : undefined}
+          />
           {passwordMissing ? (
             <p id="login-password-error" className={styles.fieldError}>
               {t('auth.signInPasswordRequired')}

@@ -135,21 +135,22 @@
 }
 
 .inputWithToggle {
-  padding-right: 76px;
+  padding-right: 52px;
 }
 
+/* Eye icon button inside the password pill (PasswordInput) */
 .toggle {
   position: absolute;
   top: 50%;
   right: 6px;
   transform: translateY(-50%);
-  min-width: 56px;
+  width: 36px;
   height: 32px;
-  padding: 0 var(--ec-space-3);
-  font: inherit;
-  font-size: var(--ec-fs-sm);
-  font-weight: var(--ec-fw-semibold);
-  color: var(--ec-color-text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: var(--ec-color-text-tertiary);
   background: transparent;
   border: 0;
   border-radius: var(--ec-radius-full);
@@ -200,6 +201,8 @@
 /* Buttons */
 .primary,
 .outline {
+  /* Also used on links ("Back to sign in" as a button). */
+  text-decoration: none;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -256,6 +259,30 @@
 }
 
 /* Links under the form */
+/* "← Back to sign in" under the simple auth screens: quiet, centred. */
+.backLink {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ec-space-2);
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  font-weight: var(--ec-fw-semibold);
+  color: var(--ec-color-text-secondary);
+  text-decoration: none;
+  border-radius: var(--ec-radius-xs);
+  transition: color var(--ec-duration-fast) var(--ec-ease-standard);
+}
+
+.backLink:hover {
+  color: var(--ec-color-text);
+}
+
+.backLink:focus-visible {
+  outline: none;
+  box-shadow: var(--ec-focus-ring);
+}
+
 .links {
   display: flex;
   flex-direction: column;

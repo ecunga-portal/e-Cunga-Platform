@@ -8,9 +8,11 @@ import AuthSplitLayout from '../layouts/AuthSplitLayout.tsx';
 import LogoUpload from '../components/auth/LogoUpload.tsx';
 import AuthShowcase from '../components/auth/AuthShowcase.tsx';
 import GoogleIcon from '../components/auth/GoogleIcon.tsx';
+import PasswordMatch from '../components/auth/PasswordMatch.tsx';
 import PasswordStrength, { passwordMeetsRules } from '../components/auth/PasswordStrength.tsx';
 import SelectMenu from '../components/auth/SelectMenu.tsx';
 import SignUpStepper, { SIGN_UP_STEPS } from '../components/auth/SignUpStepper.tsx';
+import PasswordInput from '../components/auth/PasswordInput.tsx';
 import styles from '../components/auth/AuthForm.module.css';
 import rp from './RegisterPage.module.css';
 
@@ -110,7 +112,6 @@ export default function RegisterPage() {
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [agree, setAgree] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [uploadPercent, setUploadPercent] = useState(0);
@@ -260,7 +261,7 @@ export default function RegisterPage() {
         </h1>
         <p className={styles.lead}>{pendingNotice}</p>
       </div>
-      <Link to="/login" className={`${styles.primary} ${rp.linkButton}`}>
+      <Link to="/login" className={styles.primary}>
         {t('auth.backLogin')}
       </Link>
     </div>
@@ -318,27 +319,15 @@ export default function RegisterPage() {
               <label htmlFor="signup-password" className={styles.label}>
                 {t('auth.password')}
               </label>
-              <div className={styles.inputWrap}>
-                <input
-                  {...fieldProps('password')}
-                  aria-describedby={errorFor('password') ? 'signup-password-error signup-password-strength' : 'signup-password-strength'}
-                  className={`${styles.input} ${styles.inputWithToggle}`}
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="new-password"
-                  value={form.password}
-                  onChange={(e) => update('password', e.target.value)}
-                  placeholder={t('auth.phPwd')}
-                />
-                <button
-                  type="button"
-                  className={styles.toggle}
-                  onClick={() => setShowPassword((v) => !v)}
-                  aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
-                  aria-pressed={showPassword}
-                >
-                  {showPassword ? t('auth.hide') : t('auth.show')}
-                </button>
-              </div>
+              <PasswordInput
+                {...fieldProps('password')}
+                label={t('auth.password')}
+                aria-describedby={errorFor('password') ? 'signup-password-error signup-password-strength' : 'signup-password-strength'}
+                autoComplete="new-password"
+                value={form.password}
+                onChange={(e) => update('password', e.target.value)}
+                placeholder={t('auth.phPwd')}
+              />
               {fieldError('password')}
               <PasswordStrength id="signup-password-strength" password={form.password} />
             </div>
@@ -347,8 +336,9 @@ export default function RegisterPage() {
               <label htmlFor="signup-confirmPassword" className={styles.label}>
                 {t('auth.confirmPassword')}
               </label>
-              <input
+              <PasswordInput
                 {...fieldProps('confirmPassword')}
+                label={t('auth.confirmPassword')}
                 aria-describedby={
                   errorFor('confirmPassword')
                     ? 'signup-confirmPassword-error'
@@ -356,8 +346,6 @@ export default function RegisterPage() {
                       ? 'signup-confirm-match'
                       : undefined
                 }
-                className={styles.input}
-                type={showPassword ? 'text' : 'password'}
                 autoComplete="new-password"
                 value={form.confirmPassword}
                 onChange={(e) => update('confirmPassword', e.target.value)}
@@ -367,14 +355,7 @@ export default function RegisterPage() {
                   checklist item) until it turns green. Red only after Get started. */}
               {fieldError('confirmPassword') ??
                 (form.confirmPassword ? (
-                  <p id="signup-confirm-match" className={rp.match} data-ok={passwordsMatch}>
-                    <span className={rp.matchTick} aria-hidden>
-                      <svg viewBox="0 0 24 24" width={10} height={10} fill="none">
-                        <path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    </span>
-                    {t(passwordsMatch ? 'auth.signUpPasswordsMatch' : 'auth.signUpPasswordsNoMatch')}
-                  </p>
+                  <PasswordMatch id="signup-confirm-match" matches={passwordsMatch} />
                 ) : null)}
             </div>
 

@@ -7,8 +7,6 @@ import RoleHomeRedirect from './components/RoleHomeRedirect.tsx';
 import MainLayout from './layouts/MainLayout.tsx';
 import AuthSplitLayout from './layouts/AuthSplitLayout.tsx';
 import AuthShowcase from './components/auth/AuthShowcase.tsx';
-import CenteredAuthLayout from './layouts/CenteredAuthLayout.tsx';
-import ResetPasswordLayout from './layouts/ResetPasswordLayout.tsx';
 import AppShell from './layouts/AppShell.tsx';
 import HomePage from './pages/HomePage.tsx';
 import PricingPage from './pages/PricingPage.tsx';
@@ -55,15 +53,15 @@ export default function App() {
 
           <Route path="register/*" element={<RegisterPage />} />
 
-          <Route path="forgot-password" element={<CenteredAuthLayout />}>
+          <Route path="forgot-password" element={<AuthSplitLayout />}>
             <Route index element={<ForgotPasswordPage />} />
           </Route>
 
-          <Route path="reset-password" element={<ResetPasswordLayout />}>
+          <Route path="reset-password" element={<AuthSplitLayout />}>
             <Route index element={<ResetPasswordPage />} />
           </Route>
 
-          <Route path="activate-account" element={<CenteredAuthLayout />}>
+          <Route path="activate-account" element={<AuthSplitLayout />}>
             <Route index element={<ActivateAccountPage />} />
           </Route>
 
