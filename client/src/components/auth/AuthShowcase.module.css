@@ -23,6 +23,20 @@
   justify-content: center;
   gap: var(--ec-space-8);
   min-height: 0;
+  /* Entrance: glides in from the right, opposite the form (AuthSplitLayout). */
+  animation: showcaseIn calc(var(--ec-duration-slow) * 1.5) var(--ec-ease-out) backwards;
+}
+
+@keyframes showcaseIn {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* All slides share one grid cell, so the panel never jumps between slides. */

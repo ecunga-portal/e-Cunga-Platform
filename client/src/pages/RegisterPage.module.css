@@ -167,25 +167,6 @@
   transform: rotate(45deg);
 }
 
-/* "or create a password" between Google and the password fields */
-.divider {
-  display: flex;
-  align-items: center;
-  gap: var(--ec-space-3);
-  margin: 0;
-  font-size: var(--ec-fs-xs);
-  line-height: var(--ec-lh-xs);
-  color: var(--ec-color-text-tertiary);
-}
-
-.divider::before,
-.divider::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: var(--ec-color-border-warm);
-}
-
 /* Back + Continue */
 .stepActions {
   display: flex;

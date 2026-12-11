@@ -53,7 +53,7 @@ export default function App() {
             <Route index element={<LoginPage />} />
           </Route>
 
-          <Route path="register" element={<RegisterPage />} />
+          <Route path="register/*" element={<RegisterPage />} />
 
           <Route path="forgot-password" element={<CenteredAuthLayout />}>
             <Route index element={<ForgotPasswordPage />} />

@@ -108,3 +108,10 @@
   font-weight: var(--ec-fw-semibold);
   color: var(--ec-color-action-text);
 }
+
+/* Match the inputs' height on short laptop windows (AuthForm.module.css). */
+@media (max-height: 760px) and (min-width: 1024px) {
+  .trigger {
+    height: calc(var(--ec-control-md) - var(--ec-space-1));
+  }
+}

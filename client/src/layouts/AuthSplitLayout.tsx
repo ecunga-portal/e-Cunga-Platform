@@ -5,8 +5,9 @@ import { GlobalFlashBanner } from '../context/FlashContext.tsx';
 import styles from './AuthSplitLayout.module.css';
 
 interface AuthSplitLayoutProps {
-  /** Plum panel on the right. Hidden below 1024px so the form comes first. */
-  aside: ReactNode;
+  /** Plum panel on the right. Hidden below 1024px so the form comes first.
+   *  Omit it for a single centred column (sign-up onboarding). */
+  aside?: ReactNode;
   /** Optional link on the right of the header, e.g. a secondary way in. */
   headerAction?: ReactNode;
   /** Page content. Without it, the nested route renders here. */
@@ -16,7 +17,7 @@ interface AuthSplitLayoutProps {
 /** Public auth shell: form column on the left, brand panel on the right. */
 export default function AuthSplitLayout({ aside, headerAction, children }: AuthSplitLayoutProps) {
   return (
-    <div className={styles.page}>
+    <div className={aside ? styles.page : `${styles.page} ${styles.single}`}>
       <GlobalFlashBanner />
 
       <div className={styles.formColumn}>
@@ -32,7 +33,7 @@ export default function AuthSplitLayout({ aside, headerAction, children }: AuthS
         </main>
       </div>
 
-      <aside className={styles.aside}>{aside}</aside>
+      {aside ? <aside className={styles.aside}>{aside}</aside> : null}
     </div>
   );
 }

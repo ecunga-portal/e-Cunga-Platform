@@ -12,6 +12,11 @@
   line-height: var(--ec-lh-md);
 }
 
+/* No panel (sign-up onboarding): one column, form centred on the page. */
+.single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 /* Left: form column */
 /* Rows: header / content / matching empty row, so the form sits on the
  * viewport's centre line, level with the panel content on the right. */
@@ -65,6 +70,25 @@
   display: flex;
   justify-content: center;
   padding-block: var(--ec-space-6);
+}
+
+/* Form entrance: glides in from the left while the panel's illustration comes
+ * from the right (AuthShowcase), so the two halves meet in the middle. Tokens
+ * drop the duration to 0 under prefers-reduced-motion, so it just appears. */
+.main > * {
+  animation: formIn calc(var(--ec-duration-slow) * 1.5) var(--ec-ease-out) backwards;
+}
+
+@keyframes formIn {
+  from {
+    opacity: 0;
+    transform: translateX(-40px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 

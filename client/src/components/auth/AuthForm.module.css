@@ -32,6 +32,12 @@
   letter-spacing: var(--ec-tracking-tight);
 }
 
+/* Headings get focus on step changes so screen readers announce them; they
+ * aren't controls, so no focus ring. */
+.title:focus {
+  outline: none;
+}
+
 .lead {
   margin: 0;
   font-size: var(--ec-fs-sm);
@@ -301,5 +307,17 @@
 
   .form {
     gap: var(--ec-space-3);
+  }
+
+  /* Short laptop windows (e.g. 1366×657): slightly shorter controls and tighter
+   * label spacing, so the longest form (sign up) fits without scrolling. */
+  .field {
+    gap: var(--ec-space-1);
+  }
+
+  .input,
+  .primary,
+  .outline {
+    height: calc(var(--ec-control-md) - var(--ec-space-1));
   }
 }
