@@ -146,12 +146,6 @@
   line-height: 1.25;
 }
 
-.logoMarkSupplier {
-  font-size: 0.78rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-}
-
 .nav {
   display: flex;
   flex-direction: column;
@@ -922,6 +916,13 @@
   }
 }
 
+/* Supplier workspace: no right-hand quick rail, the page uses the full width. */
+.contentGrid.contentGridSingle {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  padding: 1.5rem clamp(1rem, 2.4vw, 2.25rem) 1.25rem;
+}
+
 .contentMain {
   min-width: 0;
   overflow-x: hidden; /* contain wide table layouts */
@@ -951,9 +952,8 @@
  * Selectors use substrings of CSS-module class names (DashboardUi, PortalMessagingHub).
  * Omit *SummaryGrid, *InvoiceStats, *VendorStats, *StatRow, *expirySummaryRow, *QuickRow,
  * *TopGrid, *MiddleGrid, *SummaryRow (would match expirySummaryRow / commsSummaryRow),
- * *MonitorTop (matches supervisorMonitorTop KPI row), *QuickGrid (matches supplierQuickGrid),
- * *BannerGrid (matches supplierDocBannerGrid), *ReportStats (matches supervisorReportStats),
- * *NotifyGrid (matches adminNotifyGrid); supplierDashKpi* is exempt below (kpiRow substring);
+ * *MonitorTop (matches supervisorMonitorTop KPI row), *ReportStats (matches supervisorReportStats),
+ * *NotifyGrid (matches adminNotifyGrid);
  * so module grids keep their columns;
  * DashboardUi stacks those under 900px.
  */
@@ -1009,26 +1009,6 @@
 .contentMain :global([class*='alertGrid']),
 .contentMain :global([class*='dirGrid']) {
   grid-template-columns: 1fr !important;
-}
-
-/*
- * Supplier dashboard: `supplierDashKpiRowCompact` contains the substring `kpiRow`, so the rule
- * above would force a 1-column grid on that strip. It is a flex row with an inner 4-up grid.
- */
-.contentMain :global([class*='supplierDashKpiRowCompact']) {
-  display: flex !important;
-  grid-template-columns: unset !important;
-}
-
-.contentMain :global([class*='supplierDashKpiGridLow']) {
-  display: grid !important;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-}
-
-/* Supplier quick links: 3-up grid (substring matches like *CardGrid* must not force 1 column). */
-.contentMain :global([class*='supplierQuickGrid']) {
-  display: grid !important;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
 }
 
 /* KPI tiles: 2×2 on small viewports (Maven-style); desktop uses DashboardUi auto-fit */
@@ -2420,3 +2400,404 @@
   flex-shrink: 0;
 }
 
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * Supplier workspace skin — scoped to [data-workspace='supplier'] so the other
+ * roles keep their current shell. Warm paper canvas, plum-ink sidebar, larger type.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+
+.app[data-workspace='supplier'] {
+  --sw-paper: #f3efe8;
+  --sw-card: #fcfaf6;
+  --sw-raised: #ece6dc;
+  --sw-ink: #1f1b16;
+  --sw-ink-2: #5e554a;
+  --sw-ink-3: #786f63;
+  --sw-line: rgb(31 27 22 / 0.09);
+  --sw-side: #22141d;
+  --sw-side-text: rgb(255 255 255 / 0.74);
+  --sw-side-line: rgb(255 255 255 / 0.1);
+
+  /* Retint the shared tokens inside the supplier workspace (legacy cards included). */
+  --ec-bg-soft: var(--sw-paper);
+  --ec-surface: var(--sw-card);
+  --ec-white: var(--sw-card);
+  --ec-border: #e3dccf;
+  --ec-text: var(--sw-ink);
+  --ec-muted: var(--sw-ink-3);
+  --ec-primary-dark: var(--sw-ink);
+
+  background: var(--sw-paper);
+  font-size: 15px;
+  font-family: var(--ec-font-sans);
+}
+
+.app[data-workspace='supplier'] :where(button, input, select, textarea) {
+  font-family: inherit;
+}
+
+:root[data-ec-theme='dark'] .app[data-workspace='supplier'] {
+  --sw-paper: #161513;
+  --sw-card: #1c1a18;
+  --sw-raised: #262421;
+  --sw-ink: #efe9de;
+  --sw-ink-2: #c3baad;
+  --sw-ink-3: #9d958a;
+  --sw-line: rgb(239 233 222 / 0.08);
+  --sw-side: #110d10;
+  --ec-border: #34302b;
+}
+
+/* Sidebar */
+.app[data-workspace='supplier'] .sidebar,
+:root[data-ec-theme='light'] .app[data-workspace='supplier'] .sidebar {
+  width: 264px;
+  background: var(--sw-side);
+  color: var(--sw-side-text);
+  border-right: 0;
+  padding: 24px 16px 20px;
+}
+
+.supplierBrand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 0 12px 32px;
+  text-decoration: none;
+  width: 100%;
+}
+
+.supplierBrandLockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.supplierBrandTile {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: #fcfaf6;
+  color: #22141d;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.supplierBrandName {
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #fff;
+}
+
+.supplierBrandLabel {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--sw-side-text);
+}
+
+.app[data-workspace='supplier'] .sideHead {
+  align-items: stretch;
+}
+
+.app[data-workspace='supplier'] .nav {
+  gap: 4px;
+}
+
+.app[data-workspace='supplier'] .navItem,
+.app[data-workspace='supplier'] .navItemActive {
+  min-height: 44px;
+  padding: 0 14px;
+  gap: 12px;
+  border-radius: 10px;
+  font-size: 16px;
+  font-weight: 500;
+  opacity: 1;
+  color: var(--sw-side-text);
+  transition: background-color 0.15s cubic-bezier(0.22, 1, 0.36, 1), color 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.app[data-workspace='supplier'] .navItem:hover {
+  background: rgb(255 255 255 / 0.07);
+  color: #fff;
+}
+
+.app[data-workspace='supplier'] .navItemActive,
+:root[data-ec-theme='dark'] .app[data-workspace='supplier'] .navItemActive {
+  background: #fcfaf6;
+  color: var(--sw-side);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.18);
+}
+
+:root[data-ec-theme='dark'] .app[data-workspace='supplier'] .navItemActive {
+  background: #efe9de;
+  color: #161513;
+}
+
+.app[data-workspace='supplier'] .navIcon {
+  opacity: 1;
+  color: inherit;
+}
+
+.app[data-workspace='supplier'] .navIcon svg {
+  width: 19px;
+  height: 19px;
+}
+
+.supplierSideFoot {
+  flex-shrink: 0;
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 16px 12px 0;
+  border-top: 1px solid var(--sw-side-line);
+}
+
+.supplierIdentity {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.supplierIdentityName {
+  font-size: 15px;
+  font-weight: 500;
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.supplierIdentityCompany {
+  font-size: 13px;
+  color: var(--sw-side-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.supplierSignOut {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: var(--sw-side-text);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: rgb(255 255 255 / 0.3);
+  text-underline-offset: 3px;
+}
+
+.supplierSignOut:hover {
+  color: #fff;
+}
+
+/* Top bar sits on the paper, no white band */
+.app[data-workspace='supplier'] .topbar {
+  background: var(--sw-paper);
+}
+
+.app[data-workspace='supplier'] .topbarInner {
+  padding: 16px clamp(16px, 2.4vw, 36px) 4px;
+  max-width: none;
+}
+
+.app[data-workspace='supplier'] .search {
+  max-width: 420px;
+  min-height: 44px;
+  border-radius: 12px;
+  background: var(--sw-card);
+  border: 1px solid var(--sw-line);
+  box-shadow: none;
+}
+
+.app[data-workspace='supplier'] .searchInput {
+  font-size: 15px;
+  color: var(--sw-ink);
+}
+
+.app[data-workspace='supplier'] .searchInput::placeholder {
+  color: var(--sw-ink-3);
+}
+
+.app[data-workspace='supplier'] .iconBtn,
+.app[data-workspace='supplier'] .themeToggle {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: transparent;
+  border: 0;
+  color: var(--sw-ink-2);
+}
+
+.app[data-workspace='supplier'] .iconBtn:hover,
+.app[data-workspace='supplier'] .themeToggle:hover {
+  background: var(--sw-raised);
+  color: var(--sw-ink);
+}
+
+.app[data-workspace='supplier'] .langSwitch {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.app[data-workspace='supplier'] .profileBtn {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.app[data-workspace='supplier'] .profileName {
+  font-size: 15px;
+  color: var(--sw-ink);
+}
+
+.app[data-workspace='supplier'] .profileRole {
+  font-size: 13px;
+  color: var(--sw-ink-3);
+}
+
+.app[data-workspace='supplier'] .contentGrid.contentGridSingle {
+  padding: 16px clamp(16px, 2.4vw, 36px) 32px;
+}
+
+.app[data-workspace='supplier'] .profileCompanyBadge {
+  display: none;
+}
+
+.app[data-workspace='supplier'] .langBtn {
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+.app[data-workspace='supplier'] .avatar {
+  background: var(--sw-raised);
+  color: var(--sw-ink-2);
+}
+
+/* Supplier account menu — same panel, row and type rules as the supplier pages. */
+.app[data-workspace='supplier'] .profileBtn {
+  padding: 4px 8px 4px 4px;
+  border-radius: 10px;
+  transition: background-color 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.app[data-workspace='supplier'] .profileBtn:hover,
+.app[data-workspace='supplier'] .profileBtn[aria-expanded='true'] {
+  background: var(--sw-raised);
+}
+
+.app[data-workspace='supplier'] .profileBtn:focus-visible {
+  outline: 2px solid var(--ec-primary);
+  outline-offset: 2px;
+}
+
+.app[data-workspace='supplier'] .accountMenu {
+  top: calc(100% + 8px);
+  min-width: 272px;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid var(--sw-line);
+  background: var(--sw-card);
+  box-shadow: 0 8px 24px rgb(31 27 22 / 0.08), 0 1px 2px rgb(31 27 22 / 0.05);
+  animation: swMenuIn 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: top right;
+}
+
+@keyframes swMenuIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app[data-workspace='supplier'] .accountMenu {
+    animation: none;
+  }
+}
+
+.app[data-workspace='supplier'] .accountMenuHeader {
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 12px;
+  border-bottom: 1px solid var(--sw-line);
+}
+
+.app[data-workspace='supplier'] .accountMenuAvatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--sw-raised);
+  color: var(--sw-ink-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.app[data-workspace='supplier'] .accountMenuIdentity {
+  gap: 2px;
+}
+
+.app[data-workspace='supplier'] .accountMenuIdentity strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sw-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app[data-workspace='supplier'] .accountMenuIdentity span {
+  font-size: 13px;
+  color: var(--sw-ink-3);
+  overflow-wrap: normal;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app[data-workspace='supplier'] .accountMenuGroup {
+  gap: 2px;
+  padding-top: 6px;
+}
+
+.app[data-workspace='supplier'] .accountMenuGroup + .accountMenuGroup {
+  margin-top: 6px;
+  border-top: 1px solid var(--sw-line);
+}
+
+.app[data-workspace='supplier'] .accountMenuItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--sw-ink);
+  transition: background-color 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.app[data-workspace='supplier'] .accountMenuItem svg {
+  color: var(--sw-ink-3);
+  flex: 0 0 auto;
+}
+
+.app[data-workspace='supplier'] .accountMenuItem:hover,
+.app[data-workspace='supplier'] .accountMenuItem:focus-visible {
+  background: var(--sw-raised);
+  color: var(--sw-ink);
+  outline: none;
+}
+
+:root[data-ec-theme='dark'] .app[data-workspace='supplier'] .accountMenu {
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+}

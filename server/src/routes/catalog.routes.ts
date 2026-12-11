@@ -9,5 +9,7 @@ router.use(requireAuth);
 
 router.get('/', catalogController.listCatalogItems);
 router.post('/', requireRoles('supplier', 'admin'), catalogController.saveCatalogItem);
+router.post('/:id/adjust', requireRoles('supplier', 'admin'), catalogController.adjustCatalogStock);
+router.delete('/:id', requireRoles('supplier', 'admin'), catalogController.deleteCatalogItem);
 
 export default router;

@@ -25,7 +25,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname  = path.dirname(__filename);
 dotenv.config({ path: path.join(__dirname, '../../.env') });
 
-const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/ecunga';
+const MONGODB_URI = (process.env.MONGO_URI || process.env.MONGODB_URI) || 'mongodb://localhost:27017/ecunga';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Edit these entries to match your actual database records.

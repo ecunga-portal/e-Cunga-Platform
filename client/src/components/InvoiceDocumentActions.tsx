@@ -49,7 +49,7 @@ export function resolvePortalDocumentUrl(url: unknown): string {
   return `/uploads/${clean}`;
 }
 
-type InvoiceDocuments = Partial<Pick<Invoice, 'attachmentUrl' | 'deliveryNoteUrl' | 'finalInvoiceUrl' | 'paymentProofUrl'>>;
+type InvoiceDocuments = Partial<Pick<Invoice, 'attachmentUrl' | 'deliveryNoteUrl' | 'finalInvoiceUrl' | 'paymentProofUrl' | 'receiptUrl'>>;
 
 interface DocSlot {
   key: string;
@@ -62,6 +62,7 @@ const DOC_SLOTS: DocSlot[] = [
   { key: 'delivery', label: 'Delivery note', pick: (inv) => inv.deliveryNoteUrl },
   { key: 'final', label: 'Final invoice', pick: (inv) => inv.finalInvoiceUrl },
   { key: 'paymentProof', label: 'Payment Proof', pick: (inv) => inv.paymentProofUrl },
+  { key: 'receipt', label: 'Supplier receipt', pick: (inv) => inv.receiptUrl },
 ];
 
 interface DocumentViewerModalProps {

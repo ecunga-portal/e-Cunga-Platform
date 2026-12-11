@@ -108,6 +108,8 @@ export async function updateInvoice(req: Request, res: Response) {
     if (nextStatus === 'paid' || b.status === 'paid') {
       doc.paidAt = new Date();
       doc.paidBy = req.user.id;
+      /* Paid in full: keep the amounts in step with the status so balances read zero. */
+      doc.amountPaid = Number(doc.amount || 0);
     }
     await doc.save();
     await logActivity(sessionCompanyId(req), req.user.id, 'invoice.accountant_update', {
@@ -240,7 +242,9 @@ export async function markInvoicePaid(req: Request, res: Response) {
     doc.status = 'paid';
     doc.paidAt = new Date();
     doc.paidBy = req.user.id;
-    
+    /* Paid in full: keep the amounts in step with the status so balances read zero. */
+    doc.amountPaid = Number(doc.amount || 0);
+
     // Add payment tracking fields
     // Request input; Mongoose validates the enum on save.
     if (req.body?.paymentChannel) doc.paymentChannel = String(req.body.paymentChannel) as InvoiceRecord['paymentChannel'];
@@ -595,14 +599,32 @@ export async function submitFinalInvoice(req: Request, res: Response) {
         return res.status(403).json({ error: 'Only the assigned supplier can upload the final invoice for this requisition.' });
       }
     }
-    if (!['paid', 'creditPurchase', 'deliveryNoteAttached'].includes(doc.status)) {
-      return res.status(400).json({ error: 'Workflow state does not allow final invoice yet.' });
+    /** Payment already settled (or released on credit): the row becomes the final invoice. */
+    const settledStatuses = ['paid', 'creditPurchase', 'deliveryNoteAttached'];
+    /** Quotation approved but not fully paid: attach the invoice and keep the row in finance's payment queue. */
+    const approvedUnpaidStatuses = ['proformaApproved', 'partiallyPaid'];
+    if (![...settledStatuses, ...approvedUnpaidStatuses].includes(doc.status)) {
+      return res.status(400).json({ error: 'The quotation must be approved before a final invoice can be attached.' });
     }
+    const isSettled = settledStatuses.includes(doc.status);
 
     doc.finalInvoiceUrl = String(req.body?.finalInvoiceUrl || 'final-invoice.pdf');
-    doc.type = 'final';
-    doc.status = String(doc.deliveryNoteUrl || '').trim() ? 'closed' : doc.status;
+    if (isSettled) {
+      // Finance payment screens list `type: 'proforma'` rows; only switch type once payment is done.
+      doc.type = 'final';
+      doc.status = String(doc.deliveryNoteUrl || '').trim() ? 'closed' : doc.status;
+    }
     await doc.save();
+
+    if (!isSettled) {
+      await notifyRole(
+        doc.companyId,
+        'accountant',
+        'Final invoice received',
+        `${doc.reference}: the supplier attached the official invoice${doc.invoiceNumber ? ` (${doc.invoiceNumber})` : ''}. Payment is still pending.`,
+        'neutral'
+      );
+    }
 
     const reqDoc = doc.requisitionId
       ? await Requisition.findById(doc.requisitionId)
@@ -717,5 +739,46 @@ export async function attachPaymentProof(req: Request, res: Response) {
   } catch (error) {
     console.error(error);
     res.status(400).json({ error: 'Unable to attach payment proof.' });
+  }
+}
+
+/**
+ * POST /api/invoices/:id/receipt — { receiptUrl }
+ * Optional: the supplier sends the facility a receipt for the money received so far. Re-sending replaces it.
+ */
+export async function sendSupplierReceipt(req: Request, res: Response) {
+  try {
+    const doc = await Invoice.findById(req.params.id);
+    if (!doc) return res.status(404).json({ error: 'Invoice not found.' });
+    if (req.user.role === 'supplier' && String(doc.supplierId) !== String(req.user.id)) {
+      return res.status(403).json({ error: 'Not your invoice.' });
+    }
+    const received = Number(doc.amountPaid || 0) > 0 || Boolean(doc.paidAt) || ['paid', 'creditAndPaid'].includes(String(doc.status));
+    if (!received) {
+      return res.status(400).json({ error: 'A receipt can only be sent once a payment has been recorded.' });
+    }
+    const receiptUrl = String(req.body?.receiptUrl || '').trim();
+    if (!receiptUrl) return res.status(400).json({ error: 'Attach the receipt file.' });
+
+    const resent = Boolean(String(doc.receiptUrl || '').trim());
+    doc.receiptUrl = receiptUrl.slice(0, 2000);
+    doc.receiptSentAt = new Date();
+    await doc.save();
+
+    await logActivity(doc.companyId, req.user.id, 'invoice.receipt_sent', {
+      meta: { invoiceId: doc._id, requisitionId: doc.requisitionId, resent },
+    });
+    await notifyRole(
+      doc.companyId,
+      'accountant',
+      resent ? 'Payment receipt updated' : 'Payment receipt received',
+      `${doc.supplierName || 'The supplier'} sent a receipt for ${doc.reference}.`,
+      'ok'
+    );
+
+    res.json({ invoice: doc });
+  } catch (error) {
+    console.error(error);
+    res.status(400).json({ error: 'Unable to send the receipt.' });
   }
 }

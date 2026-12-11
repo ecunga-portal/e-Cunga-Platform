@@ -1,7 +1,7 @@
 import type { Dispatch, ReactNode, SetStateAction } from 'react';
-import { Navigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useOutletContext, useParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.tsx';
-import { allowedSegmentForRole } from '../../constants/rbac.ts';
+import { allowedSegmentForRole, legacySegmentRedirect } from '../../constants/rbac.ts';
 import {
   ClerkDashboard,
   ClerkInventory,
@@ -30,20 +30,11 @@ import {
   AccountantReports,
   AccountantMessages,
 } from './accountantPages.tsx';
-import {
-  SupplierDashboard,
-  SupplierConnectedSupervisors,
-  SupplierInbox,
-  SupplierApprovedProforma,
-  SupplierRejectedProforma,
-  SupplierDocuments,
-  SupplierDelivery,
-  SupplierHistory,
-  SupplierReports,
-  SupplierPayments,
-  SupplierMessages,
-  SupplierSettings,
-} from './supplierPages.tsx';
+import SupplierOverview from './supplier/SupplierOverview.tsx';
+import SupplierOrders from './supplier/SupplierOrders.tsx';
+import SupplierInventory from './supplier/SupplierInventory.tsx';
+import SupplierReports from './supplier/SupplierReports.tsx';
+import SupplierSettings from './supplier/SupplierSettings.tsx';
 import {
   AdminDashboard,
   AdminUsers,
@@ -69,6 +60,7 @@ interface ShellOutletContext {
 export default function RoleDashboard() {
   const { role = '', segment = '' } = useParams();
   const { user } = useAuth();
+  const location = useLocation();
   const { setRailSlot } = useOutletContext<ShellOutletContext | undefined>() || {};
 
   if (role === 'clerk' && segment === 'requests') {
@@ -80,12 +72,13 @@ export default function RoleDashboard() {
     return <Navigate to={`/app/${role}/${segment}s`} replace />;
   }
 
-  if (!allowedSegmentForRole(role, segment, user)) {
-    return <Navigate to={`/app/${role}/dashboard`} replace />;
+  const legacyTarget = legacySegmentRedirect(role, segment);
+  if (legacyTarget) {
+    return <Navigate to={`/app/${role}/${legacyTarget}${location.search}`} replace />;
   }
 
-  if (role === 'supplier' && segment === 'history') {
-    return <Navigate to="/app/supplier/products" replace />;
+  if (!allowedSegmentForRole(role, segment, user)) {
+    return <Navigate to={`/app/${role}/dashboard`} replace />;
   }
 
   if (role === 'clerk') {
@@ -128,24 +121,13 @@ export default function RoleDashboard() {
     if (segment === 'messages') return <AccountantMessages />;
   }
 
-  const [searchParams] = useSearchParams();
-
   if (role === 'supplier') {
-    const isEditing = segment === 'product-edit' || searchParams.has('id') || searchParams.has('add');
-
-      if (segment === 'dashboard') return <SupplierDashboard />;
-      if (segment === 'supervisors') return <SupplierConnectedSupervisors />;
-      if (segment === 'inbox') return <SupplierInbox />;
-      if (segment === 'approved-proforma') return <SupplierApprovedProforma />;
-      if (segment === 'rejected-proforma') return <SupplierRejectedProforma />;
-      if (segment === 'documents') return <SupplierDocuments />;
-      if (segment === 'reports') return <SupplierReports />;
-      if (segment === 'delivery') return <SupplierDelivery />;
-      if (segment === 'product-edit' || segment === 'products') return <SupplierHistory showEdit={isEditing} />;
-      if (segment === 'payments') return <SupplierPayments />;
-      if (segment === 'messages') return <SupplierMessages />;
-      if (segment === 'settings') return <SupplierSettings />;
-    }
+    if (segment === 'dashboard') return <SupplierOverview />;
+    if (segment === 'orders') return <SupplierOrders />;
+    if (segment === 'inventory') return <SupplierInventory />;
+    if (segment === 'reports') return <SupplierReports />;
+    if (segment === 'settings') return <SupplierSettings />;
+  }
 
   if (role === 'admin') {
     if (segment === 'dashboard') return <AdminDashboard />;

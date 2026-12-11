@@ -583,11 +583,11 @@ export function PortalStaffSettings() {
                 <p className={ui.adminSettingsProfileMeta}>{company?.name || '—'}</p>
               </div>
               <div>
-                <p className={ui.adminSettingsThresholdTitle}>{t('app.supplier.settingsTenantCurrency')}</p>
+                <p className={ui.adminSettingsThresholdTitle}>{t('accountPages.tenantDefaultCurrency')}</p>
                 <p className={ui.adminSettingsProfileMeta}>{company?.currency || '—'}</p>
               </div>
               <div>
-                <p className={ui.adminSettingsThresholdTitle}>{t('app.supplier.settingsTenantLanguage')}</p>
+                <p className={ui.adminSettingsThresholdTitle}>{t('accountPages.tenantPortalLanguage')}</p>
                 <p className={ui.adminSettingsProfileMeta}>{company?.language || '—'}</p>
               </div>
             </div>

@@ -2,7 +2,7 @@ import 'dotenv/config';
 import mongoose from 'mongoose';
 import { runBatchAutoRequisitions } from '../../src/services/autoRequisition.service.js';
 
-const mongoUri = process.env.MONGODB_URI;
+const mongoUri = (process.env.MONGO_URI || process.env.MONGODB_URI);
 
 if (!mongoUri) {
   console.error('Error: MONGODB_URI not found in environment.');

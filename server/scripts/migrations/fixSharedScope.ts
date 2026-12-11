@@ -4,7 +4,7 @@ import User from '../../src/models/User.js';
 import StockItem from '../../src/models/StockItem.js';
 import Consumption from '../../src/models/Consumption.js';
 
-const uri = process.env.MONGODB_URI?.trim();
+const uri = (process.env.MONGO_URI || process.env.MONGODB_URI)?.trim();
 if (!uri) {
   console.error('MONGODB_URI is not set.');
   process.exit(1);

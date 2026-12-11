@@ -142,7 +142,7 @@ export async function listMarketplaceSuppliers({
   const supplierIds = suppliers.map((s) => s.id);
   if (supplierIds.length) {
     const catalogCounts = await SupplierCatalogItem.aggregate<{ _id: string; count: number }>([
-      { $match: { companyId: { $in: supplierIds } } },
+      { $match: { companyId: { $in: supplierIds }, listed: { $ne: false } } },
       { $group: { _id: '$companyId', count: { $sum: 1 } } },
     ]);
     const catalogSizeMap = Object.fromEntries(

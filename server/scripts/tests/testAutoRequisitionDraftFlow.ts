@@ -5,7 +5,7 @@ import User, { type UserRecord } from '../../src/models/User.js';
 import StockItem from '../../src/models/StockItem.js';
 import { runBatchAutoRequisitions, autoSubmitDrafts } from '../../src/services/autoRequisition.service.js';
 
-const mongoUri = process.env.MONGODB_URI ?? '';
+const mongoUri = (process.env.MONGO_URI || process.env.MONGODB_URI) ?? '';
 
 if (!mongoUri) {
   console.error('Error: MONGODB_URI not found in environment.');

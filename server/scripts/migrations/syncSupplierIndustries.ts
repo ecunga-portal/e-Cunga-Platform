@@ -13,7 +13,7 @@ import { canonicalIndustryFromInput, industryDisplayLabel } from '../../src/util
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.join(__dirname, '../../.env') });
 
-const MONGODB_URI = process.env.MONGODB_URI ?? '';
+const MONGODB_URI = (process.env.MONGO_URI || process.env.MONGODB_URI) ?? '';
 if (!MONGODB_URI) {
   console.error('MONGODB_URI is required');
   process.exit(1);

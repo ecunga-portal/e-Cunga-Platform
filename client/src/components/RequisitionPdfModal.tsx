@@ -27,7 +27,7 @@ interface LetterCompany {
 }
 
 /** Letter is always on white — use fixed light tokens so PDF matches preview in any app theme. */
-const PDF_FONT_STACK = "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif";
+const PDF_FONT_STACK = "'DM Sans', system-ui, -apple-system, sans-serif";
 const PDF_MUTED = '#83737a';
 const PDF_PRIMARY = '#692751';
 const PDF_PRIMARY_DARK = '#121c2a';

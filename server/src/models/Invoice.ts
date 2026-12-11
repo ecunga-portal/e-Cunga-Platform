@@ -38,6 +38,9 @@ const invoiceSchema = new mongoose.Schema(
     paidAt: { type: Date },
     amountPaid: { type: Number, default: 0 },
     paymentProofUrl: { type: String, default: '' },
+    /** Payment receipt the supplier issued to the facility (optional). */
+    receiptUrl: { type: String, default: '' },
+    receiptSentAt: { type: Date },
     invoiceNumber: { type: String, default: '' },
     paymentChannel: { type: String, enum: ['bank_transfer', 'mobile_money', 'cash', 'check', 'credit_card', 'other'], default: 'other' },
     dueDate: { type: Date },

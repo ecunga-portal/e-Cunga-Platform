@@ -15,7 +15,7 @@ import Consumption from '../../src/models/Consumption.js';
 import Requisition from '../../src/models/Requisition.js';
 import PortalNotification from '../../src/models/PortalNotification.js';
 
-const uri = process.env.MONGODB_URI?.trim();
+const uri = (process.env.MONGO_URI || process.env.MONGODB_URI)?.trim();
 if (!uri) {
   console.error('MONGODB_URI is not set.');
   process.exit(1);
