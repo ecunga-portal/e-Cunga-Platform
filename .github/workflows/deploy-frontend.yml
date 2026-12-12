@@ -28,7 +28,7 @@ jobs:
 
       - uses: actions/setup-node@v5
         with:
-          node-version: 20 # Keep in sync with netlify.toml and render.yaml
+          node-version: 22 # netlify-cli 23 requires Node >= 22.12
           cache: npm
 
       - run: npm ci
@@ -52,6 +52,7 @@ jobs:
 
           npx --yes netlify-cli@latest deploy \
             --prod \
+            --filter ecunga-client \
             --dir="${GITHUB_WORKSPACE}/client/dist" \
             --site "${NETLIFY_SITE_ID}" \
             --auth "${NETLIFY_AUTH_TOKEN}" \
