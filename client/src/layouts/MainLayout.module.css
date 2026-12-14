@@ -1,26 +1,10 @@
 .page {
+  /* Space the fixed SiteHeader takes: 12px offset + 60px bar */
+  --site-header-h: 72px;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
   background: var(--ec-bg-soft);
-}
-
-.header {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 1000;
-  backdrop-filter: blur(14px);
-  background: rgb(255 255 255 / 0.95);
-  border-bottom: none;
-  box-shadow: none;
-  transition: background-color 0.3s ease;
-}
-
-.bar {
-  width: min(1200px, calc(100% - 2rem));
-  margin: 0 auto;
 }
 
 .footerBar {
@@ -28,21 +12,6 @@
   margin: 0 auto;
 }
 
-.bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.85rem 0;
-}
-
-.brandCluster {
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-}
-
-.logo,
 .footerLogo {
   display: inline-flex;
   align-items: center;
@@ -50,120 +19,11 @@
   text-decoration: none;
 }
 
-.nav {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.8rem 0.8rem;
-  flex: 1;
-  flex-wrap: nowrap;
-}
-
-.navLink {
-  color: var(--ec-text);
-  text-decoration: none;
-  font-size: 0.9rem;
-  font-weight: 600;
-  padding: 0.45rem 0.15rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.navLink:hover,
-.navLinkActive {
-  color: var(--ec-primary);
-}
-
-.actions {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.langSwitch {
-  display: inline-flex;
-  align-items: center;
-  border-radius: 999px;
-  border: none;
-  background: transparent;
-  overflow: visible;
-}
-
-.langBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.32rem;
-  padding: 0.42rem 0.55rem;
-  border: none;
-  background: transparent;
-  font-size: 0.65rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  color: var(--ec-muted);
-  cursor: pointer;
-}
-
 /* Flag dimensions come from LangFlag.module.css; keep vertical alignment */
-.langFlag {
-  position: relative;
-  top: 0.5px;
-}
-
-.langBtn:hover {
-  color: var(--ec-primary);
-}
-
-.langBtnActive {
-  background: rgb(120 11 35 / 0.1);
-  color: var(--ec-primary);
-}
-
-.actionGhost,
-.actionSolid {
-  padding: 0.62rem 0.95rem;
-  border-radius: var(--ec-radius);
-  text-decoration: none;
-  font-size: 0.88rem;
-  font-weight: 700;
-}
-
-.actionGhost {
-  color: var(--ec-primary);
-  border: 1px solid var(--ec-border);
-  background: rgb(255 255 255 / 0.85);
-}
-
-.actionSolid {
-  color: var(--ec-white);
-  background: var(--ec-primary);
-  border: 1px solid transparent;
-  box-shadow: 0 14px 32px rgb(120 11 35 / 0.18);
-  transition:
-    transform 200ms ease,
-    background-color 200ms ease,
-    color 200ms ease,
-    border-color 200ms ease,
-    box-shadow 200ms ease;
-}
-
-.actionSolid:hover {
-  transform: translateY(-1px);
-  background: var(--ec-white);
-  color: var(--ec-primary);
-  border-color: var(--ec-primary);
-  box-shadow: 0 10px 26px rgb(120 11 35 / 0.14);
-}
-
-.actionGhost:hover {
-  background: var(--ec-primary);
-  color: var(--ec-white);
-  border-color: var(--ec-primary);
-}
 
 .main {
   flex: 1;
-  padding-top: 4.15rem; /* Height of the fixed header */
+  padding-top: var(--site-header-h);
 }
 
 .footer {
@@ -184,19 +44,6 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-}
-
-.footerBadge {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.34rem 0.72rem;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.08);
-  color: rgb(255 255 255 / 0.86);
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
 .footerLogo {
@@ -389,78 +236,7 @@
   color: rgb(255 255 255 / 0.7);
 }
 
-.mobileBottomNav,
-.mobileMenuBtn {
-  display: none;
-}
-
 @media (max-width: 900px) {
-  .nav,
-  .actions {
-    display: none;
-  }
-
-  .bar {
-    justify-content: center;
-    position: relative;
-    padding: 0.75rem 0;
-  }
-
-  .brandCluster {
-    width: 100%;
-    display: grid;
-    grid-template-columns: auto 1fr auto;
-    align-items: center;
-  }
-
-  .logo {
-    grid-column: 1;
-    justify-self: start;
-  }
-
-  .mobileMenuBtn {
-    display: flex;
-    grid-column: 3;
-    align-items: center;
-    justify-content: flex-end;
-    width: auto;
-    height: 42px;
-    gap: 0.5rem;
-    padding: 0 0.25rem 0 0.75rem;
-    background: transparent;
-    border: none;
-    color: var(--ec-primary);
-    cursor: pointer;
-  }
-
-  .mobileMenuText {
-    font-size: 0.75rem;
-    font-weight: 800;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--ec-primary);
-  }
-
-  .mobileDrawerOverlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgb(0 0 0 / 0.45);
-    backdrop-filter: blur(4px);
-    z-index: 1000;
-    display: flex;
-  }
-
-  .mobileDrawer {
-    width: 300px;
-    height: 100%;
-    background: var(--ec-white);
-    display: flex;
-    flex-direction: column;
-    animation: drawerSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-  }
 
   @keyframes drawerSlideIn {
     from {
@@ -469,70 +245,6 @@
     to {
       transform: translateX(0);
     }
-  }
-
-  .mobileDrawerHead {
-    padding: 1.5rem;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    border-bottom: 1px solid var(--ec-border);
-  }
-
-  .drawerClose {
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    border: none;
-    background: var(--ec-bg-soft);
-    color: var(--ec-muted);
-    cursor: pointer;
-  }
-
-  .mobileDrawerBody {
-    flex: 1;
-    overflow-y: auto;
-    padding: 1.5rem;
-    display: flex;
-    flex-direction: column;
-    gap: 2rem;
-  }
-
-  .mobileNav {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-  }
-
-  .mobileNav a {
-    font-size: 1.05rem;
-    font-weight: 700;
-    padding: 0.85rem 1rem;
-    border-radius: 0.85rem;
-    color: var(--ec-text);
-    text-decoration: none;
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-  }
-
-  .mobileNav a:active,
-  .mobileNav a[class*='Active'] {
-    background: var(--ec-bg-soft);
-    color: var(--ec-primary);
-  }
-
-  .mobileDrawerActions {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  .mobileLangSwitch {
-    display: flex;
-    gap: 0.5rem;
-    padding-top: 1rem;
-    border-top: 1px solid var(--ec-border);
   }
 }
 
@@ -551,25 +263,6 @@
 }
 
 @media (max-width: 640px) {
-  .bar {
-    width: min(1200px, calc(100% - 1.25rem));
-  }
-
-  .actions {
-    width: 100%;
-    justify-content: stretch;
-  }
-
-  .brandCluster {
-    width: 100%;
-    justify-content: space-between;
-  }
-
-  .actionGhost,
-  .actionSolid {
-    flex: 1;
-    text-align: center;
-  }
 
   /* Keep footer in 2-column grid on small screens as well */
   .footerCols {

@@ -18,3 +18,17 @@
   letter-spacing: var(--ec-tracking-tight);
   color: var(--ec-color-text);
 }
+
+.lg {
+  gap: 10px;
+}
+
+.lg .mark {
+  width: 34px;
+  height: 34px;
+}
+
+.lg .name {
+  font-size: var(--ec-fs-xl);
+  line-height: var(--ec-lh-xl);
+}

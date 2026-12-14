@@ -10,6 +10,7 @@ import AuthShowcase from './components/auth/AuthShowcase.tsx';
 import AppShell from './layouts/AppShell.tsx';
 import HomePage from './pages/public/HomePage.tsx';
 import PricingPage from './pages/public/PricingPage.tsx';
+import AboutPage from './pages/public/AboutPage.tsx';
 import ContactPage from './pages/public/ContactPage.tsx';
 import LegalNoticePage from './pages/public/LegalNoticePage.tsx';
 import LoginPage from './pages/auth/LoginPage.tsx';
@@ -37,6 +38,7 @@ export default function App() {
           <Route element={<MainLayout />}>
             <Route index element={<HomePage />} />
             <Route path="pricing" element={<PricingPage />} />
+            <Route path="about" element={<AboutPage />} />
             <Route path="contact" element={<ContactPage />} />
             <Route path="privacy" element={<LegalNoticePage doc="privacy" />} />
             <Route path="terms" element={<LegalNoticePage doc="terms" />} />

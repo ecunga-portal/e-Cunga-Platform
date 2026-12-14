@@ -11,6 +11,14 @@ import styles from './HomePage.module.css';
 
 type BillingPeriod = Parameters<typeof buildPricingPlans>[1];
 
+/** Sector filter ids on this page → the ids /ecosystem/:id understands. */
+const ECOSYSTEM_PAGE: Record<string, string> = {
+  healthcare: 'healthcare',
+  hospitality: 'hotel',
+  retail: 'retail',
+  public: 'gov',
+};
+
 /** A row of `GET /api/public/trusted-partners`. */
 interface TrustedPartnerApi {
   name?: string;
@@ -266,7 +274,7 @@ export default function HomePage() {
                 data-reveal="zoom-in"
                 style={revealDelay(index * 110)}
               >
-                <Link to={`/ecosystem/${item.sector}`} className={styles.sectorCardContent}>
+                <Link to={`/ecosystem/${ECOSYSTEM_PAGE[item.sector] ?? 'healthcare'}`} className={styles.sectorCardContent}>
                   <h3>{item.title}</h3>
                   <p>{item.body}</p>
                 </Link>
