@@ -119,11 +119,14 @@ export default function RegisterPage() {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
 
-  // Landing page links can preselect an industry: /register?industry=lab
+  // Landing page links can preselect an industry (/register?industry=lab)
+  // or the supplier account type (/register?as=supplier).
   useEffect(() => {
-    const ind = new URLSearchParams(search).get('industry');
+    const params = new URLSearchParams(search);
+    const ind = params.get('industry');
     const match = INDUSTRY_VALUES.find((v) => INDUSTRY_LABEL_KEY[v] === ind);
     if (match) setForm((prev) => ({ ...prev, industry: match }));
+    if (params.get('as') === 'supplier') setForm((prev) => ({ ...prev, role: 'supplier' }));
   }, [search]);
 
   // Keep a draft so a refresh mid-way doesn't lose what was typed.

@@ -1,0 +1,364 @@
+/* Public-site help: floating button + panel. 1200 is the help widget's layer (see CLAUDE.md). */
+
+.root {
+  position: fixed;
+  right: var(--ec-space-5);
+  bottom: var(--ec-space-5);
+  z-index: 1200;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--ec-space-3);
+  font-family: var(--ec-font-brand);
+  color: var(--ec-color-text);
+  pointer-events: none;
+}
+
+/* Out of the way while the mobile menu sheet is open */
+:global(html[data-site-menu-open]) .root {
+  display: none;
+}
+
+.root :where(h2, p) {
+  margin: 0;
+}
+
+/* ---------- Button ---------- */
+
+.fab {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 0;
+  border-radius: var(--ec-radius-full);
+  background: var(--ec-color-action);
+  color: var(--ec-color-on-action);
+  box-shadow: var(--ec-shadow-lg);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background-color var(--ec-duration-fast) var(--ec-ease-standard);
+}
+
+.fab:hover {
+  background: var(--ec-color-action-hover);
+}
+
+.fab:focus-visible {
+  outline: none;
+  box-shadow: var(--ec-shadow-lg), var(--ec-focus-ring);
+}
+
+/* The chat icon turns into a close icon */
+.fabIcon {
+  grid-area: 1 / 1;
+  display: grid;
+  transition:
+    opacity var(--ec-duration-base) var(--ec-ease-standard),
+    transform var(--ec-duration-base) var(--ec-ease-standard);
+}
+
+.fabIcon:last-child,
+.fab[data-open='true'] .fabIcon:first-child {
+  opacity: 0;
+  transform: rotate(-45deg) scale(0.6);
+}
+
+.fab[data-open='true'] .fabIcon:last-child {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- Panel ---------- */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  width: 380px;
+  max-height: min(600px, calc(100dvh - 120px));
+  overflow: hidden;
+  border: 1px solid var(--ec-color-border-warm);
+  border-radius: var(--ec-radius-xl);
+  background: var(--ec-color-surface);
+  box-shadow: var(--ec-shadow-xl);
+  transform-origin: bottom right;
+  animation: panelIn var(--ec-duration-base) var(--ec-ease-out);
+  pointer-events: auto;
+}
+
+@keyframes panelIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--ec-space-3);
+  padding: var(--ec-space-4);
+  border-bottom: 1px solid var(--ec-color-border-warm);
+}
+
+.mark img {
+  display: block;
+}
+
+.headText {
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  font-size: var(--ec-fs-md);
+  line-height: var(--ec-lh-md);
+  font-weight: var(--ec-fw-semibold);
+}
+
+.subtitle {
+  font-size: var(--ec-fs-xs);
+  line-height: var(--ec-lh-xs);
+  color: var(--ec-color-text-secondary);
+}
+
+.close {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--ec-radius-full);
+  background: transparent;
+  color: var(--ec-color-text-secondary);
+  cursor: pointer;
+  transition: background-color var(--ec-duration-fast) var(--ec-ease-standard);
+}
+
+.close:hover {
+  background: var(--ec-color-bg-warm);
+  color: var(--ec-color-text);
+}
+
+.close:focus-visible {
+  outline: none;
+  box-shadow: var(--ec-focus-ring);
+}
+
+.body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--ec-space-4);
+}
+
+/* ---------- Search ---------- */
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: var(--ec-space-2);
+  height: 40px;
+  padding-inline: var(--ec-space-4);
+  border: 1px solid var(--ec-color-border-warm-strong);
+  border-radius: var(--ec-radius-full);
+  color: var(--ec-color-text-tertiary);
+}
+
+.search:focus-within {
+  border-color: var(--ec-color-action);
+  box-shadow: var(--ec-focus-ring);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: var(--ec-fs-md);
+  color: var(--ec-color-text);
+}
+
+@media (pointer: fine) {
+  .search input {
+    font-size: var(--ec-fs-sm);
+  }
+}
+
+.search input::placeholder {
+  color: var(--ec-color-text-tertiary);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.sectionLabel {
+  margin: var(--ec-space-5) 0 var(--ec-space-2);
+  font-size: var(--ec-fs-xs);
+  line-height: var(--ec-lh-xs);
+  font-weight: var(--ec-fw-semibold);
+  color: var(--ec-color-text-tertiary);
+}
+
+/* ---------- Answers ---------- */
+
+.faqs {
+  border-top: 1px solid var(--ec-color-border-warm);
+}
+
+.faq {
+  border-bottom: 1px solid var(--ec-color-border-warm);
+}
+
+.question {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ec-space-3);
+  padding: var(--ec-space-3) 0;
+  border-radius: var(--ec-radius-sm);
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  font-weight: var(--ec-fw-medium);
+  list-style: none;
+  cursor: pointer;
+}
+
+.question::-webkit-details-marker {
+  display: none;
+}
+
+.question:hover {
+  color: var(--ec-color-action-text);
+}
+
+.question:focus-visible {
+  outline: none;
+  box-shadow: var(--ec-focus-ring);
+}
+
+.chevron {
+  display: grid;
+  flex-shrink: 0;
+  color: var(--ec-color-text-tertiary);
+  transition: transform var(--ec-duration-base) var(--ec-ease-standard);
+}
+
+.faq[open] .chevron {
+  transform: rotate(180deg);
+}
+
+.answer {
+  padding-bottom: var(--ec-space-3);
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  color: var(--ec-color-text-secondary);
+}
+
+.empty {
+  padding: var(--ec-space-4);
+  border-radius: var(--ec-radius-lg);
+  background: var(--ec-color-bg-warm);
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  color: var(--ec-color-text-secondary);
+}
+
+/* ---------- Contact options ---------- */
+
+.contacts {
+  display: grid;
+  gap: var(--ec-space-2);
+}
+
+.contact {
+  display: flex;
+  align-items: center;
+  gap: var(--ec-space-3);
+  padding: var(--ec-space-3);
+  border: 1px solid var(--ec-color-border-warm);
+  border-radius: var(--ec-radius-lg);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    border-color var(--ec-duration-fast) var(--ec-ease-standard),
+    background-color var(--ec-duration-fast) var(--ec-ease-standard);
+}
+
+.contact:hover {
+  border-color: var(--ec-color-border-warm-strong);
+  background: var(--ec-color-bg-warm);
+}
+
+.contact:focus-visible {
+  outline: none;
+  box-shadow: var(--ec-focus-ring);
+}
+
+.contactIcon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--ec-radius-md);
+  background: var(--ec-color-action-subtle);
+  color: var(--ec-color-action-text);
+}
+
+.contactIconWa {
+  background: var(--ec-color-success-bg);
+  color: var(--ec-color-success);
+}
+
+.contactText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.contactTitle {
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  font-weight: var(--ec-fw-semibold);
+}
+
+.contactDesc {
+  overflow: hidden;
+  font-size: var(--ec-fs-xs);
+  line-height: var(--ec-lh-xs);
+  color: var(--ec-color-text-secondary);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.hours {
+  margin-top: var(--ec-space-3);
+  font-size: var(--ec-fs-xs);
+  line-height: var(--ec-lh-xs);
+  color: var(--ec-color-text-tertiary);
+  text-align: center;
+}
+
+/* ---------- Phones ---------- */
+
+@media (max-width: 640px) {
+  .root {
+    right: var(--ec-space-4);
+    bottom: var(--ec-space-4);
+  }
+
+  .panel {
+    width: calc(100vw - 2 * var(--ec-space-4));
+    max-height: calc(100dvh - 100px);
+  }
+}

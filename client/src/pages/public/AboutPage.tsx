@@ -99,7 +99,7 @@ export default function AboutPage() {
               </span>
               <h3 className={styles.h3}>{t('aboutPage.whoSupplierTitle')}</h3>
               <p className={styles.muted}>{t('aboutPage.whoSupplierBody')}</p>
-              <Link to="/register" className={styles.textLink}>
+              <Link to="/register?as=supplier" className={styles.textLink}>
                 {t('aboutPage.whoSupplierCta')} <span aria-hidden>→</span>
               </Link>
             </article>

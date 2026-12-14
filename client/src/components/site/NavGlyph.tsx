@@ -1,6 +1,6 @@
 /** Small line icons for the header menus. Decorative. */
 
-export type NavGlyphName = 'flow' | 'grid' | 'health' | 'hotel' | 'retail' | 'institution' | 'info' | 'chat' | 'help';
+export type NavGlyphName = 'flow' | 'grid' | 'health' | 'hotel' | 'retail' | 'institution' | 'info' | 'chat' | 'help' | 'truck' | 'users';
 
 const PATHS: Record<NavGlyphName, string> = {
   flow: 'M5 6h4v4H5zM15 14h4v4h-4zM9 8h4a2 2 0 0 1 2 2v4',
@@ -11,6 +11,8 @@ const PATHS: Record<NavGlyphName, string> = {
   institution: 'M3 10l9-6 9 6M5 10v8m4-8v8m6-8v8m4-8v8M3 20h18',
   info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01',
   chat: 'M5 5h14v10H9l-4 4z',
+  truck: 'M3 6h11v10H3zM14 9h4l3 3.5V16h-7M7.5 19.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM17.5 19.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z',
+  users: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20a6 6 0 0 1 12 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.5a6 6 0 0 1 3 5.5',
   help: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 0 1 4.6 1.3c0 1.7-2.1 2-2.1 3.2M12 17h.01',
 };
 

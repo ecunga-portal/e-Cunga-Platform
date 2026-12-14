@@ -22,16 +22,6 @@
   color: var(--ec-white);
 }
 
-.wrap {
-  width: calc(100% - 6rem);
-  margin: 0 auto;
-}
-
-.section {
-  padding: clamp(4.5rem, 5vw, 6.8rem) 0;
-  scroll-margin-top: 5.25rem;
-}
-
 /* Square grid pattern at 30% opacity (decorative only) */
 
 [data-reveal] {
@@ -90,58 +80,13 @@
   filter: blur(0);
 }
 
-.sectionSoft {
-  background: rgb(249 244 247 / 0.92);
-}
-
-.analytics {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 3rem;
-  align-items: center;
-}
-
-.analytics .copy {
-  font-size: clamp(0.88rem, 0.35vw + 0.72rem, 1.08rem);
-  line-height: 1.55;
-  color: #5f5360;
-}
-
-.eyebrow {
-  margin: 0 0 0.85rem;
-  font-size: 0.78rem;
-  font-weight: 800;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--ec-primary);
-}
-
 /* Wireframe-style hero: one dominant headline scale for both slides */
 
 /* Prefer clip: hides horizontal slide without forcing overflow-y hidden (which cut off hero titles). */
 
 /* Subline ~¼ visual weight of headline (wireframe hierarchy) */
 
-.copy {
-  margin: 1.2rem 0 0;
-  max-width: 100%;
-  font-size: clamp(0.88rem, 0.35vw + 0.72rem, 1.08rem);
-  line-height: 1.55;
-  color: var(--ec-muted);
-}
-
 /* "Register / your company": one line on desktop; line break on small viewports (see max-width: 980px) */
-
-.filterActive,
-.filterBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.45rem 0.85rem;
-  border-radius: 999px;
-  font-size: 0.76rem;
-  font-weight: 700;
-}
 
 .trustedCompanies {
   margin-top: clamp(2.15rem, 3.5vw, 3rem);
@@ -222,333 +167,15 @@
   }
 }
 
-.featureCard,
-.reportCard {
-  border-radius: var(--ec-radius-card);
-  background: var(--ec-white);
-  box-shadow: 0 10px 24px rgb(18 28 42 / 0.05);
-}
-
-.sectionHead {
-  max-width: 42rem;
-  margin: 0 auto;
-  text-align: center;
-}
-
-.sectionHeadJustify {
-  /* default (desktop) keeps centered; we override below for small/medium only */
-}
-
-.sectionHeadJustifyEyebrow {
-  /* default (desktop) keeps centered; we override below for small/medium only */
-}
-
-.sectionHead h2,
-.analytics h2 {
-  margin: 0;
-  font-size: clamp(2.1rem, 3.4vw, 3rem);
-  line-height: 1.08;
-  letter-spacing: -0.05em;
-  color: var(--ec-primary-dark);
-}
-
-.grid3,
-.reportRow {
-  display: grid;
-  gap: 1rem;
-  margin-top: 1.2rem;
-  align-items: stretch;
-  grid-auto-rows: 1fr; /* make grid rows equal height so cards match */
-}
-
-.grid3 {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
 /* Card title: keep bold titles on a single row with ellipsis */
-.featureCard h3,
-.reportCard h3,
-.sectorCardContent h3 {
-  margin: 0;
-  font-weight: 800;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 
 /* Card body text: match about-us / heroLead responsive sizing */
-.featureCard p,
-.reportCard p,
-.sectorCardContent p {
-  margin: 0.6rem 0 0;
-  font-size: clamp(0.88rem, 0.35vw + 0.72rem, 1.08rem);
-  line-height: 1.55;
-  color: var(--ec-muted);
-}
-
-.reportRow {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.featureCard {
-  padding: clamp(1.2rem, 1.2vw, 1.6rem) clamp(0.9rem, 1vw, 1.25rem);
-  border: 1.5px solid transparent;
-  aspect-ratio: auto;
-  min-height: auto;
-  max-height: none;
-  width: 100%;
-  max-width: 100%;
-  justify-self: stretch;
-}
-
-.featureCard {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-start; /* align contents to top so icons line up */
-  text-align: center;
-}
-
-.featureCardAnimated,
-.reportCardAnimated {
-  transition:
-    transform 440ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 440ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 320ms ease;
-}
-
-.featureCardAnimated:hover {
-  transform: translateY(-10px) scale(1.02);
-  box-shadow: 0 22px 50px rgb(120 11 35 / 0.18);
-  background: var(--ec-primary);
-  border-color: var(--ec-primary);
-}
-
-.featureCardAnimated:hover h3,
-.featureCardAnimated:hover p {
-  color: var(--ec-white);
-}
-
-.featureCardAnimated:hover .iconBadge {
-  background: rgb(255 255 255 / 0.2);
-  color: var(--ec-white);
-}
-
-.iconBadge {
-  width: 2.85rem;
-  height: 2.85rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--ec-radius);
-  background: rgb(120 11 35 / 0.1);
-  color: var(--ec-primary);
-}
-
-.featureCard .iconBadge {
-  margin-top: 0; /* keep badge at top of card content */
-}
-
-.featureCard h3,
-.reportCard h3 {
-  margin: 1.1rem 0 0;
-  font-size: clamp(1.3rem, 0.95vw + 1rem, 1.8rem);
-  line-height: 1.12;
-  color: var(--ec-primary-dark);
-  text-align: center;
-  white-space: nowrap; /* force single-line titles */
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.featureCard p,
-.reportCard p {
-  margin: 0.65rem 0 0;
-  color: var(--ec-muted);
-  font-size: clamp(0.98rem, 0.45vw + 0.82rem, 1.18rem);
-  line-height: 1.55;
-  text-align: center;
-  hyphens: auto;
-}
-
-.analyticsImage {
-  min-height: 260px;
-  border-radius: var(--ec-radius-card);
-  box-shadow: 0 12px 24px rgb(18 28 42 / 0.06);
-  background: url('https://images.unsplash.com/photo-1517048676732-d65bc937f952?w=1000&q=80') center / cover no-repeat;
-}
-
-.analyticsImageAnimated {
-  position: relative;
-  overflow: hidden;
-  animation: imageFloat 6.2s ease-in-out infinite;
-}
-
-.analyticsImageAnimated::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: rgb(18 28 42 / 0.16);
-  mix-blend-mode: multiply;
-}
-
-.analyticsImageAnimated::after {
-  content: '';
-  position: absolute;
-  inset: auto -18% 8% auto;
-  width: 10rem;
-  height: 10rem;
-  border-radius: 50%;
-  background: rgb(213 193 201 / 0.24);
-  filter: blur(10px);
-  animation: orbPulse 4.8s ease-in-out infinite;
-}
-
-.filterRow {
-  display: flex;
-  justify-content: center;
-  gap: 0.65rem;
-  flex-wrap: wrap;
-  margin-top: 1.3rem;
-}
-
-.filterBtn {
-  border: 1px solid var(--ec-border);
-  background: rgb(255 255 255 / 0.92);
-  color: var(--ec-text);
-  cursor: pointer;
-  transition:
-    transform 320ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 220ms ease,
-    color 220ms ease,
-    background-color 220ms ease;
-}
-
-.filterActive {
-  border: 1px solid var(--ec-primary);
-  background: var(--ec-primary);
-  color: var(--ec-white);
-  cursor: pointer;
-  transition:
-    transform 320ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 220ms ease,
-    color 220ms ease,
-    background-color 220ms ease;
-}
-
-.filterBtn:hover,
-.filterActive:hover {
-  transform: translateY(-2px) scale(1.02);
-}
-
-.reportCard {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-start; /* align content to top */
-  text-align: center;
-  position: relative;
-  overflow: hidden;
-  padding: clamp(1.1rem, 1.6vw, 1.4rem) clamp(0.8rem, 1.2vw, 1rem); /* reduced padding so cards aren't too big */
-  min-height: 14rem; /* give a reasonable minimum height */
-}
 
 /* Match pricing Essential CTA: MarketingPages .btnOutline / .btnOutline:hover */
-.sectorCardCta {
-  margin-top: auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding-inline: 1rem;
-  padding-block: 0.58rem;
-  border-radius: var(--ec-radius);
-  text-decoration: none !important;
-  font-weight: 700;
-  font-size: 0.88rem;
-  color: var(--ec-primary-light);
-  border: 1px solid rgb(58 98 128 / 0.34);
-  background: var(--ec-white);
-  cursor: pointer;
-  box-shadow: none;
-  transition:
-    transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 200ms ease,
-    border-color 200ms ease,
-    background-color 200ms ease,
-    color 200ms ease;
-}
-
-.sectorCardCta:hover {
-  border-color: var(--ec-primary);
-  background: var(--ec-primary);
-  color: var(--ec-white);
-  transform: translateY(-2px);
-  box-shadow: 0 8px 22px rgb(18 28 42 / 0.08);
-}
-
-.sectorCardCta:focus-visible {
-  outline: 2px solid var(--ec-primary);
-  outline-offset: 2px;
-}
-
-.reportCardAnimated::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: 4px;
-  background: rgb(120 11 35 / 0.88);
-  transform: scaleX(0.24);
-  transform-origin: center;
-  transition: transform 320ms ease;
-}
 
 /* Disable whole-card hover effects — only the Get started link should react. */
-.reportCardAnimated:hover {
-  transform: none;
-  box-shadow: none;
-  background: var(--ec-white);
-  border-color: transparent;
-}
-
-.reportCardAnimated:hover h3,
-.reportCardAnimated:hover p {
-  color: inherit;
-}
 
 /* Keep CTA in outline default when hovering the card — hover on the button uses .sectorCardCta:hover */
-.reportCardAnimated:hover .sectorCardCta:not(:hover) {
-  color: var(--ec-primary-light);
-  background: var(--ec-white);
-  border-color: rgb(58 98 128 / 0.34);
-  transform: none;
-  box-shadow: none;
-}
-
-.reportCardAnimated:hover::before {
-  transform: scaleX(0.24);
-}
-
-@keyframes imageFloat {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(0, -8px, 0) scale(1.015);
-  }
-}
-
-@keyframes orbPulse {
-  0%,
-  100% {
-    transform: scale(1);
-    opacity: 0.42;
-  }
-  50% {
-    transform: scale(1.14);
-    opacity: 0.72;
-  }
-}
 
 @media (prefers-reduced-motion: reduce) {
   [data-reveal] {
@@ -557,213 +184,30 @@
     filter: none;
     transition: none;
   }
-
-  .analyticsImageAnimated,
-  .analyticsImageAnimated::after {
-    animation: none;
-  }
-
-  .featureCardAnimated,
-  .reportCardAnimated,
-  .filterBtn,
-  .filterActive {
-    transition: none;
-  }
 }
 
 @media (max-width: 980px) {
-  .section {
-    padding: clamp(3rem, 4.5vw, 4.5rem);
-  }
-
-  .analytics {
-    grid-template-columns: 1fr;
-  }
 
   /* Small + medium screens: justify the hero copy like requested */
-  .eyebrow {
-    text-align: justify;
-    text-justify: inter-word;
-  }
 
   /* About-us + other long-form paragraphs: align both margins */
-  .copy {
-    text-align: justify;
-    text-justify: inter-word;
-    hyphens: auto;
-  }
 
   /* "Everything you need" / Workspace Package header block */
-  .sectionHeadJustify {
-    text-align: left; /* left-align header on small/medium screens */
-  }
 
   /* "Built for the ecosystem" eyebrow */
-  .sectionHeadJustifyEyebrow {
-    text-align: left;
-  }
-
-  .sectionHeadJustifyEyebrow .eyebrow {
-    text-align: left;
-    hyphens: auto;
-  }
-
-  .sectionHeadJustifyEyebrow h2 {
-    text-align: left;
-  }
-
-  .grid3 {
-    grid-template-columns: repeat(2, 1fr);
-    grid-auto-rows: minmax(0, 1fr);
-    align-items: stretch;
-  }
-
-  .reportRow {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-auto-rows: 1fr;
-    align-items: stretch;
-  }
 
   /* Make cards size naturally on small/medium screens and fit page width */
-  .featureCard {
-    aspect-ratio: auto;
-    min-height: 0;
-    height: 100%;
-    width: 100%;
-    max-width: 100%;
-    padding: clamp(0.85rem, 2.2vw, 1.65rem) clamp(0.6rem, 1.8vw, 1.15rem);
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
-    align-items: center;
-    justify-self: stretch;
-    align-self: stretch;
-  }
-
-  .reportCard {
-    aspect-ratio: auto;
-    min-height: 0;
-    height: 100%;
-    width: 100%;
-    max-width: 100%;
-    padding: clamp(0.85rem, 2.2vw, 1.65rem) clamp(0.6rem, 1.8vw, 1.15rem);
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    align-items: center;
-    justify-self: stretch;
-    align-self: stretch;
-  }
-
-  .featureCard h3 {
-    margin-top: clamp(0.45rem, 1.8vw, 0.95rem);
-    font-size: clamp(1.26rem, 2vw + 0.78rem, 1.72rem);
-    text-align: center;
-  }
 
   /* Allow card titles to wrap on small/medium screens so text stays inside cards */
-  .featureCard h3,
-  .reportCard h3,
-  .sectorCardContent h3 {
-    white-space: normal;
-    overflow: visible;
-    text-overflow: clip;
-    word-break: break-word;
-    hyphens: auto;
-    text-align: left; /* better visual alignment on narrow cards */
-    width: 100%;
-  }
-
-  .featureCard p {
-    margin-top: clamp(0.35rem, 1.2vw, 0.65rem);
-    font-size: clamp(1rem, 1.2vw + 0.66rem, 1.24rem);
-    line-height: 1.45;
-    text-align: center;
-  }
-
-  .iconBadge {
-    width: clamp(2rem, 4vw, 2.45rem);
-    height: clamp(2rem, 4vw, 2.45rem);
-  }
-
-  .iconBadge svg {
-    width: clamp(1rem, 2vw, 1.25rem);
-    height: clamp(1rem, 2vw, 1.25rem);
-  }
 
   /* Sector / Report Card Content formatting */
-  .sectorCardContent {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-start;
-    text-align: center;
-    width: 100%;
-    align-self: stretch;
-    flex-grow: 0;
-  }
-
-  .sectorCardContent h3 {
-    margin-top: 0;
-    margin-bottom: clamp(0.35rem, 1.2vw, 0.65rem);
-    font-size: clamp(1.24rem, 2vw + 0.76rem, 1.72rem);
-    text-align: center;
-  }
-
-  .sectorCardContent p {
-    margin-top: 0;
-    margin-bottom: clamp(0.75rem, 2.5vw, 1.4rem);
-    font-size: clamp(1.08rem, 1.5vw + 0.75rem, 1.35rem);
-    line-height: 1.5;
-    text-align: center;
-    width: 100%;
-  }
-
-  .sectorCardCta {
-    margin-top: 0.4rem; /* bring CTA closer to card text on small screens */
-    padding-inline: clamp(0.65rem, 2vw, 1.15rem);
-    padding-block: clamp(0.35rem, 1vw, 0.55rem);
-    font-size: clamp(0.82rem, 1.3vw + 0.48rem, 0.9rem);
-    line-height: 1.2;
-    white-space: nowrap;
-  }
 
   /* Hero CTAs (Register / Log in / Book demo): fit viewport — override min-width: 180px + nowrap */
 
   /* Sector filter pills: one row within section width (same as cards) */
-  .filterRow {
-    flex-wrap: nowrap;
-    justify-content: stretch;
-    gap: clamp(0.28rem, 1.4vw, 0.55rem);
-    width: 100%;
-    max-width: 100%;
-    min-width: 0;
-    overflow-x: auto;
-  }
-
-  .filterRow .filterBtn,
-  .filterRow .filterActive {
-    flex: 1 1 0;
-    min-width: 0;
-    max-width: 100%;
-    padding: clamp(0.34rem, 1.1vw, 0.45rem) clamp(0.22rem, 1vw, 0.42rem);
-    font-size: clamp(0.6rem, 1.35vw + 0.48rem, 0.74rem);
-    line-height: 1.18;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    text-align: center;
-  }
 }
 
 @media (max-width: 640px) {
-  .wrap {
-    width: calc(100% - 1.25rem);
-  }
-
-  .section {
-    padding: clamp(2.5rem, 6vw, 3.5rem);
-  }
 
   /* Scale card typography & padding for narrow screens */
 
@@ -772,116 +216,16 @@
   /* Controlboard snapshot: 3 insight cards in one row AND fit screen width */
 
   /* Make feature and sector cards single-column on narrow screens */
-  .grid3,
-  .reportRow {
-    grid-template-columns: 1fr;
-    grid-auto-rows: auto;
-    align-items: stretch;
-  }
 
   /* Verified quotes header: center on small screens */
 
   /* Hero CTAs: one row, text wraps inside buttons (rules also in max-width 980px) */
 
   /* Extra compact styling to fit texts in squares on mobile viewports */
-  .featureCard,
-  .reportCard {
-    padding: 0.65rem 0.45rem;
-  }
-
-  .reportCard {
-    aspect-ratio: auto;
-    min-height: 0;
-  }
-
-  .featureCard h3 {
-    margin-top: 0.35rem;
-    font-size: clamp(1.12rem, 2.7vw + 0.62rem, 1.32rem);
-    text-align: center;
-  }
-
-  .featureCard p {
-    margin-top: 0.25rem;
-    font-size: clamp(0.92rem, 1.7vw + 0.66rem, 1.02rem);
-    line-height: 1.4;
-    text-align: center;
-  }
-
-  .iconBadge {
-    width: 1.85rem;
-    height: 1.85rem;
-  }
-
-  .iconBadge svg {
-    width: 0.95rem;
-    height: 0.95rem;
-  }
-
-  .sectorCardContent h3 {
-    margin-bottom: 0.25rem;
-    font-size: clamp(1.08rem, 2.5vw + 0.64rem, 1.28rem);
-    text-align: center;
-  }
-
-  .sectorCardContent p {
-    font-size: clamp(0.9rem, 1.7vw + 0.62rem, 1rem);
-    line-height: 1.4;
-    margin-bottom: 0.45rem;
-    text-align: center;
-  }
-
-  .sectorCardCta {
-    padding-inline: 0.55rem;
-    padding-block: 0.3rem;
-    font-size: 0.7rem;
-  }
 
 }
 
 
 /* Ecosystem cards typography & detail link */
-.sectorCardContent {
-  color: inherit;
-  text-decoration: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-start;
-  text-align: center;
-  width: 100%;
-  align-self: stretch;
-  flex-grow: 1;
-  padding-top: 0.2rem;
-}
-
-.sectorCardContent h3 {
-  color: var(--ec-text);
-  font-size: clamp(1.28rem, 0.9vw + 0.9rem, 1.55rem);
-  line-height: 1.14;
-  font-weight: 800;
-  margin: 0 0 0.6rem;
-  transition: color 320ms ease;
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  width: 100%;
-}
-
-.sectorCardContent p {
-  color: var(--ec-muted);
-  font-size: clamp(0.88rem, 0.35vw + 0.72rem, 1.08rem);
-  line-height: 1.55;
-  margin: 0 0 0.55rem;
-  transition: color 320ms ease;
-  text-align: center;
-  width: 100%;
-  hyphens: auto;
-  word-break: break-word;
-}
 
 /* Landing page cards: remove elevation/shadows */
-.featureCard,
-.reportCard {
-  box-shadow: none;
-}

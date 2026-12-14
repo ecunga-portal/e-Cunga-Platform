@@ -1,0 +1,154 @@
+/* "The problem", between the hero and How it works */
+
+.section {
+  padding: var(--ec-section-y) 0 0;
+}
+
+.section :where(h2, h3, p) {
+  margin: 0;
+}
+
+.inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    'head list'
+    'link list';
+  align-items: start;
+  column-gap: var(--ec-space-16);
+  width: min(var(--ec-container), 100% - 2 * var(--ec-gutter));
+  margin-inline: auto;
+}
+
+/* While the requisition card is flying, keep the content out of its lane on the right */
+.section[data-lane='true'] .inner {
+  grid-template-areas:
+    'head .'
+    'list .'
+    'link .';
+}
+
+.head {
+  grid-area: head;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ec-space-3);
+}
+
+.eyebrow {
+  font-size: var(--ec-fs-xs);
+  line-height: var(--ec-lh-xs);
+  font-weight: var(--ec-fw-semibold);
+  letter-spacing: var(--ec-tracking-wide);
+  text-transform: uppercase;
+  color: var(--ec-color-action-text);
+}
+
+.title {
+  font-size: var(--ec-fs-4xl);
+  line-height: var(--ec-lh-4xl);
+  font-weight: var(--ec-fw-extrabold);
+  letter-spacing: var(--ec-tracking-tight);
+  text-wrap: balance;
+}
+
+.lead {
+  max-width: 520px;
+  font-size: var(--ec-fs-lg);
+  line-height: var(--ec-lh-lg);
+  color: var(--ec-color-text-secondary);
+}
+
+.list {
+  grid-area: list;
+  margin: var(--ec-space-8) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.section[data-lane='false'] .list {
+  margin-top: 0;
+}
+
+.item {
+  display: flex;
+  gap: var(--ec-space-4);
+  padding: var(--ec-space-5) 0;
+  border-top: 1px solid var(--ec-color-border-warm);
+}
+
+.item:last-child {
+  border-bottom: 1px solid var(--ec-color-border-warm);
+}
+
+.icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--ec-radius-lg);
+  background: var(--ec-color-bg-warm);
+  color: var(--ec-color-text-secondary);
+}
+
+.itemTitle {
+  font-size: var(--ec-fs-md);
+  line-height: var(--ec-lh-md);
+  font-weight: var(--ec-fw-semibold);
+}
+
+.itemBody {
+  margin-top: var(--ec-space-1);
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  color: var(--ec-color-text-secondary);
+}
+
+.link {
+  grid-area: link;
+  justify-self: start;
+  margin-top: var(--ec-space-6);
+  border-radius: var(--ec-radius-sm);
+  font-size: var(--ec-fs-sm);
+  font-weight: var(--ec-fw-semibold);
+  color: var(--ec-color-action-text);
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.link:focus-visible {
+  outline: none;
+  box-shadow: var(--ec-focus-ring);
+}
+
+@media (max-width: 1023px) {
+  .inner,
+  .section[data-lane] .inner {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      'head'
+      'list'
+      'link';
+  }
+
+  .section[data-lane] .list {
+    margin-top: var(--ec-space-8);
+  }
+}
+
+@media (max-width: 640px) {
+  .title {
+    font-size: var(--ec-fs-3xl);
+    line-height: var(--ec-lh-3xl);
+  }
+
+  .lead {
+    font-size: var(--ec-fs-md);
+    line-height: var(--ec-lh-md);
+  }
+}

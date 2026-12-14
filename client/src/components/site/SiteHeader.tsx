@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useI18n } from '../../i18n/I18nContext.tsx';
 import BrandLockup from './BrandLockup.tsx';
-import HashSectionLink from './HashSectionLink.tsx';
 import HomeTopLink from './HomeTopLink.tsx';
-import { NavGlyph, type NavGlyphName } from './NavGlyph.tsx';
+import NavItemLink from './NavItemLink.tsx';
+import { NavGlyph } from './NavGlyph.tsx';
+import { COMPANY, PRODUCT, SOLUTIONS, type NavLinkItem, type NavMenu } from './siteNav.ts';
 import styles from './SiteHeader.module.css';
 
 /*
@@ -17,52 +18,6 @@ import styles from './SiteHeader.module.css';
  * - Below 1024px everything moves into a drop-down sheet, grouped by menu.
  */
 
-interface NavLinkItem {
-  key: string;
-  to: string;
-  icon: NavGlyphName;
-  /** Translation key for the label, when it isn't marketing.nav.<key>. */
-  labelKey?: string;
-  /** Home-page section id: the link scrolls there and is highlighted while it's in view. */
-  section?: string;
-}
-
-interface NavMenu {
-  key: string;
-  heading?: string;
-  wide?: boolean;
-  items: NavLinkItem[];
-}
-
-const PRODUCT: NavMenu = {
-  key: 'product',
-  items: [
-    { key: 'howItWorks', to: '/#how-it-works', icon: 'flow', section: 'how-it-works' },
-    { key: 'features', to: '/#stock', icon: 'grid', section: 'stock' },
-  ],
-};
-
-const SOLUTIONS: NavMenu = {
-  key: 'solutions',
-  heading: 'bySector',
-  wide: true,
-  items: [
-    { key: 'healthcare', to: '/ecosystem/healthcare', icon: 'health', labelKey: 'home.cardHealthTitle' },
-    { key: 'hotel', to: '/ecosystem/hotel', icon: 'hotel', labelKey: 'home.cardHotelTitle' },
-    { key: 'retail', to: '/ecosystem/retail', icon: 'retail', labelKey: 'home.cardRetailTitle' },
-    { key: 'gov', to: '/ecosystem/gov', icon: 'institution', labelKey: 'home.cardPublicTitle' },
-  ],
-};
-
-const COMPANY: NavMenu = {
-  key: 'company',
-  items: [
-    { key: 'about', to: '/about', icon: 'info' },
-    { key: 'contact', to: '/contact', icon: 'chat' },
-    { key: 'faq', to: '/pricing#faq', icon: 'help' },
-  ],
-};
-
 type NavEntry = { kind: 'menu'; menu: NavMenu } | { kind: 'link'; key: string; to: string };
 
 const NAV: NavEntry[] = [
@@ -72,7 +27,7 @@ const NAV: NavEntry[] = [
   { kind: 'menu', menu: COMPANY },
 ];
 
-const SECTION_IDS = ['how-it-works', 'stock', 'sectors'];
+const SECTION_IDS = ['how-it-works', 'stock', 'roles', 'sectors', 'for-suppliers', 'faq'];
 
 function entryKey(entry: NavEntry) {
   return entry.kind === 'menu' ? entry.menu.key : entry.key;
@@ -81,29 +36,15 @@ function entryKey(entry: NavEntry) {
 /** Which top-level entry is "current" for this page / section. */
 function activeEntry(pathname: string, section: string | null): string | null {
   if (pathname === '/') {
-    if (section === 'how-it-works' || section === 'stock') return 'product';
-    if (section === 'sectors') return 'solutions';
+    if (section === 'how-it-works' || section === 'stock' || section === 'roles') return 'product';
+    if (section === 'sectors' || section === 'for-suppliers') return 'solutions';
+    if (section === 'faq') return 'company';
     return null;
   }
   if (pathname.startsWith('/ecosystem')) return 'solutions';
   if (pathname.startsWith('/pricing')) return 'pricing';
   if (pathname.startsWith('/about') || pathname.startsWith('/contact')) return 'company';
   return null;
-}
-
-function ItemLink({ item, className, onClick, children }: { item: NavLinkItem; className: string; onClick?: () => void; children: ReactNode }) {
-  if (item.to.includes('#')) {
-    return (
-      <HashSectionLink to={item.to} className={className} onClick={onClick}>
-        {children}
-      </HashSectionLink>
-    );
-  }
-  return (
-    <Link to={item.to} className={className} onClick={onClick}>
-      {children}
-    </Link>
-  );
 }
 
 function Chevron() {
@@ -206,7 +147,11 @@ export default function SiteHeader() {
   );
 
   useLayoutEffect(() => {
-    movePill(entryEl(openMenu ?? activeKey));
+    const place = () => movePill(entryEl(openMenu ?? activeKey));
+    place();
+    // Entries move when the window (or the font) changes size.
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
   }, [openMenu, activeKey, entryEl, movePill, t]);
 
   // ---------- Desktop menus ----------
@@ -295,6 +240,18 @@ export default function SiteHeader() {
 
   const closeSheet = () => setSheetOpen(false);
 
+  const panelLink = (item: NavLinkItem) => (
+    <NavItemLink item={item} className={styles.panelLink} onClick={closeMenus}>
+      <span className={styles.panelIcon}>
+        <NavGlyph name={item.icon} />
+      </span>
+      <span className={styles.panelText}>
+        <span className={styles.panelTitle}>{label(item)}</span>
+        <span className={styles.panelDesc}>{t(`marketing.nav.${item.key}Desc`)}</span>
+      </span>
+    </NavItemLink>
+  );
+
   const entryClass = (key: string) =>
     activeKey === key || openMenu === key ? `${styles.link} ${styles.linkActive}` : styles.link;
 
@@ -352,19 +309,10 @@ export default function SiteHeader() {
                     {menu.heading ? <p className={styles.panelHeading}>{t(`marketing.nav.${menu.heading}`)}</p> : null}
                     <ul className={styles.panelList}>
                       {menu.items.map((item) => (
-                        <li key={item.key}>
-                          <ItemLink item={item} className={styles.panelLink} onClick={closeMenus}>
-                            <span className={styles.panelIcon}>
-                              <NavGlyph name={item.icon} />
-                            </span>
-                            <span className={styles.panelText}>
-                              <span className={styles.panelTitle}>{label(item)}</span>
-                              <span className={styles.panelDesc}>{t(`marketing.nav.${item.key}Desc`)}</span>
-                            </span>
-                          </ItemLink>
-                        </li>
+                        <li key={item.key}>{panelLink(item)}</li>
                       ))}
                     </ul>
+                    {menu.footer ? <div className={styles.panelFooter}>{panelLink(menu.footer)}</div> : null}
                   </div>
                 </li>
               );
@@ -417,14 +365,14 @@ export default function SiteHeader() {
               <section key={entry.menu.key} className={styles.sheetGroup}>
                 <p className={styles.sheetHeading}>{t(`marketing.nav.${entry.menu.key}`)}</p>
                 <ul className={styles.sheetLinks}>
-                  {entry.menu.items.map((item) => (
+                  {[...entry.menu.items, ...(entry.menu.footer ? [entry.menu.footer] : [])].map((item) => (
                     <li key={item.key}>
-                      <ItemLink item={item} onClick={closeSheet} className={styles.sheetLink}>
+                      <NavItemLink item={item} onClick={closeSheet} className={styles.sheetLink}>
                         <span className={styles.sheetIcon}>
                           <NavGlyph name={item.icon} />
                         </span>
                         {label(item)}
-                      </ItemLink>
+                      </NavItemLink>
                     </li>
                   ))}
                 </ul>

@@ -236,22 +236,10 @@
 
 /* ---------- Closing band ---------- */
 
+/* A plum card, not a full-width band, so it doesn't run into the navy footer */
 .ctaBand {
-  position: relative;
-  isolation: isolate;
-  padding: var(--ec-space-20) 0;
-  background: var(--ec-ink-900);
-  color: var(--ec-ink-0);
+  padding: 0 0 var(--ec-section-y);
   text-align: center;
-}
-
-.ctaBand::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.08) 1px, transparent 0) 0 0 / 22px 22px;
-  pointer-events: none;
 }
 
 .ctaInner {
@@ -259,6 +247,13 @@
   flex-direction: column;
   align-items: center;
   gap: var(--ec-space-4);
+  padding: var(--ec-space-16) var(--ec-space-8);
+  border-radius: var(--ec-radius-xl);
+  background:
+    radial-gradient(rgb(255 255 255 / 0.14) 1px, transparent 1.5px) 0 0 / 20px 20px,
+    radial-gradient(120% 80% at 50% 0%, var(--ec-plum-600) 0%, transparent 60%),
+    var(--ec-plum-700);
+  color: var(--ec-ink-0);
 }
 
 .ctaTitle {
@@ -302,7 +297,7 @@
 
 .btnLight {
   background: var(--ec-ink-0);
-  color: var(--ec-ink-900);
+  color: var(--ec-plum-700);
 }
 
 .btnLight:hover {
@@ -310,7 +305,7 @@
 }
 
 .btnGhost {
-  border-color: rgb(255 255 255 / 0.3);
+  border-color: rgb(255 255 255 / 0.4);
   color: var(--ec-ink-0);
 }
 
@@ -404,5 +399,11 @@
   .goal,
   .whoCard {
     padding: var(--ec-space-6);
+  }
+}
+
+@media (max-width: 640px) {
+  .ctaInner {
+    padding: var(--ec-space-12) var(--ec-space-5);
   }
 }

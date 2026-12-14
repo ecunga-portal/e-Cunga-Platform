@@ -12,8 +12,8 @@ Monorepo with npm workspaces:
 - `pages/public/` — marketing pages (home, pricing, contact, ecosystem, legal) and their shared `MarketingPages.module.css`.
 - `pages/auth/` — sign in, sign up, password recovery, activation, OAuth callback. `AuthForms.module.css` lives here too (the dashboard uses its `.error`).
 - `pages/app/` — dashboards (not ours).
-- `components/home/` — home page sections (hero exploded view, How it works, `RequisitionCard`).
-- `components/auth/` — auth form pieces. `components/site/` — public-site chrome used by `MainLayout`/`AuthSplitLayout` (BrandLockup, HashSectionLink, HomeTopLink, ScrollToTop).
+- `components/home/` — home page sections, one component each (hero exploded view and How it works in `HomeJourney`, problem, features bento, role tabs, sectors, suppliers, About band, FAQ, closing call-to-action).
+- `components/auth/` — auth form pieces. `components/site/` — public-site chrome used by `MainLayout`/`AuthSplitLayout` (SiteHeader, SiteFooter, BrandLockup, HashSectionLink, HomeTopLink, ScrollToTop). The menus live in `siteNav.ts`, shared by the header and footer: add a page there and both pick it up.
 - `components/` (top level) — shared with the dashboards; moving these means editing dashboard imports, so leave them.
 - `layouts/`, `hooks/`, `utils/`, `context/`, `i18n/`, `styles/tokens.css` as named.
 

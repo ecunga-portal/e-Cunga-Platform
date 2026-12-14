@@ -192,6 +192,13 @@ button.link {
   grid-template-columns: 1fr 1fr;
 }
 
+/* A link set apart under the list (For suppliers under the sectors) */
+.panelFooter {
+  margin-top: var(--ec-space-2);
+  padding-top: var(--ec-space-2);
+  border-top: 1px solid var(--ec-color-border-warm);
+}
+
 .panelLink {
   display: flex;
   align-items: flex-start;

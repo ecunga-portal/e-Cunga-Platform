@@ -2,15 +2,16 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useI18n } from '../../i18n/I18nContext.tsx';
 import HeroScene from './HeroScene.tsx';
+import ProblemSection from './ProblemSection.tsx';
 import RequisitionCard, { FLOW_STEPS, type FlowStep } from './RequisitionCard.tsx';
 import { useHomeJourney } from './useHomeJourney.ts';
 import styles from './HomeJourney.module.css';
 
 /*
- * The top of the home page: the hero (with its exploded workspace) and the
- * How it works walkthrough. One requisition card lifts out of the hero, flies
- * down into the walkthrough's sticky stage, then moves through the workflow
- * as the steps scroll past.
+ * The top of the home page: the hero (with its exploded workspace), the
+ * problem, and the How it works walkthrough. One requisition card lifts out of
+ * the hero, flies down past the problem into the walkthrough's sticky stage,
+ * then moves through the workflow as the steps scroll past.
  */
 
 interface HomeJourneyProps {
@@ -74,6 +75,8 @@ export default function HomeJourney({ heroFooter }: HomeJourneyProps) {
         </div>
         {heroFooter ? <div className={styles.heroFooter}>{heroFooter}</div> : null}
       </section>
+
+      <ProblemSection lane={enabled} />
 
       <section id="how-it-works" className={styles.flow} aria-labelledby="how-it-works-title">
         <div className={styles.flowInner}>

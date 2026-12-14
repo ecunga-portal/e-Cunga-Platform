@@ -1,7 +1,14 @@
 import { useEffect, useLayoutEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { resolveApiUrl } from '../../api/client.ts';
+import AboutBand from '../../components/home/AboutBand.tsx';
+import ClosingCta from '../../components/home/ClosingCta.tsx';
+import FeatureBento from '../../components/home/FeatureBento.tsx';
+import HomeFaq from '../../components/home/HomeFaq.tsx';
 import HomeJourney from '../../components/home/HomeJourney.tsx';
+import RoleTabs from '../../components/home/RoleTabs.tsx';
+import SectorSection from '../../components/home/SectorSection.tsx';
+import SupplierSection from '../../components/home/SupplierSection.tsx';
 import { useI18n } from '../../i18n/I18nContext.tsx';
 import { buildPricingPlans } from '../../utils/buildPricingPlans.ts';
 import { scrollToAnchorById } from '../../utils/hashNavigation.ts';
@@ -10,14 +17,6 @@ import pricingStyles from './MarketingPages.module.css';
 import styles from './HomePage.module.css';
 
 type BillingPeriod = Parameters<typeof buildPricingPlans>[1];
-
-/** Sector filter ids on this page → the ids /ecosystem/:id understands. */
-const ECOSYSTEM_PAGE: Record<string, string> = {
-  healthcare: 'healthcare',
-  hospitality: 'hotel',
-  retail: 'retail',
-  public: 'gov',
-};
 
 /** A row of `GET /api/public/trusted-partners`. */
 interface TrustedPartnerApi {
@@ -48,77 +47,11 @@ function mapPartnerFromApi(partner: TrustedPartnerApi | null | undefined): Trust
   };
 }
 
-function FeatureIcon({ kind }: { kind: string }) {
-  const common = { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': true };
-  if (kind === 'stock') {
-    return (
-      <svg {...common}>
-        <path d="M4 7h16M4 12h16M4 17h10" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-        <path d="M18 15v4m-2-2h4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-      </svg>
-    );
-  }
-  if (kind === 'workflow') {
-    return (
-      <svg {...common}>
-        <circle cx="6" cy="12" r="2.2" stroke="currentColor" strokeWidth="1.8" />
-        <circle cx="18" cy="6" r="2.2" stroke="currentColor" strokeWidth="1.8" />
-        <circle cx="18" cy="18" r="2.2" stroke="currentColor" strokeWidth="1.8" />
-        <path d="M8 11 15.8 7.1M8 13l7.8 3.9" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-      </svg>
-    );
-  }
-  return (
-    <svg {...common}>
-      <path
-        d="M12 3 4 7v6c0 4.7 3.1 8.8 8 10 4.9-1.2 8-5.3 8-10V7l-8-4Z"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-      <path d="m9 12 2 2 4-4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-
 export default function HomePage() {
   const { t } = useI18n();
   const { hash, pathname } = useLocation();
-  const [sectorFilter, setSectorFilter] = useState('all');
   const [homePricingBilling, setHomePricingBilling] = useState<BillingPeriod>('monthly');
   const [trustedPartners, setTrustedPartners] = useState<TrustedPartner[]>([]);
-
-  const featureCards = useMemo(
-    () => [
-      { icon: 'stock', title: t('home.featureTrackingTitle'), copy: t('home.featureTrackingCopy') },
-      { icon: 'workflow', title: t('home.featureWorkflowTitle'), copy: t('home.featureWorkflowCopy') },
-      { icon: 'control', title: t('home.featureAnalyticsTitle'), copy: t('home.featureAnalyticsCopy') },
-      { icon: 'workflow', title: t('home.featureConnectTitle'), copy: t('home.featureConnectCopy') },
-    ],
-    [t]
-  );
-
-  const sectorOptions = useMemo(
-    () => [
-      { id: 'all', label: t('home.sectorAll') },
-      { id: 'healthcare', label: t('home.sectorHealthcare') },
-      { id: 'hospitality', label: t('home.sectorHospitality') },
-      { id: 'retail', label: t('home.sectorRetail') },
-      { id: 'public', label: t('home.sectorPublic') },
-    ],
-    [t]
-  );
-
-  const sectorCards = useMemo(
-    () => [
-      { sector: 'healthcare', title: t('home.cardHealthTitle'), body: t('home.cardHealthBody') },
-      { sector: 'hospitality', title: t('home.cardHotelTitle'), body: t('home.cardHotelBody') },
-      { sector: 'retail', title: t('home.cardRetailTitle'), body: t('home.cardRetailBody') },
-      { sector: 'public', title: t('home.cardPublicTitle'), body: t('home.cardPublicBody') },
-    ],
-    [t]
-  );
 
   const homePricingPlans = useMemo(() => buildPricingPlans(t, homePricingBilling), [t, homePricingBilling]);
 
@@ -171,12 +104,7 @@ export default function HomePage() {
 
     nodes.forEach((node) => observer.observe(node));
     return () => observer.disconnect();
-  }, [sectorFilter, homePricingBilling, t]);
-
-  const visibleSectors = useMemo(() => {
-    if (sectorFilter === 'all') return sectorCards;
-    return sectorCards.filter((card) => card.sector === sectorFilter);
-  }, [sectorFilter, sectorCards]);
+  }, [homePricingBilling, t]);
 
   return (
     <div className={styles.page}>
@@ -205,91 +133,13 @@ export default function HomePage() {
         }
       />
 
-      <section id="about-us" className={`${styles.section} ${styles.sectionSoft}`}>
-        <div className={styles.wrap}>
-          <div className={styles.analytics}>
-            <div data-reveal="zoom-in">
-              <div className={`${styles.analyticsImage} ${styles.analyticsImageAnimated}`} aria-hidden />
-            </div>
-            <div data-reveal="slide-right">
-              <p className={styles.eyebrow}>{t('home.aboutEyebrow')}</p>
-              <p className={styles.copy}>{t('home.aboutP1')}</p>
-              <p className={styles.copy}>{t('home.aboutP2')}</p>
-              <p className={styles.copy}>{t('home.aboutP3')}</p>
-              <p className={styles.copy}>{t('home.aboutP4')}</p>
-            </div>
-          </div>
-        </div>
-      </section>
+      <FeatureBento />
 
-      <section id="stock" className={styles.section}>
-        <div className={styles.wrap}>
-          <div className={`${styles.sectionHead} ${styles.sectionHeadJustify}`} data-reveal="heading">
-            <p className={styles.eyebrow}>{t('home.featuresEyebrow')}</p>
-            <h2>{t('home.featuresTitle')}</h2>
-          </div>
-          <div className={styles.grid3}>
-            {featureCards.map((card, index) => (
-              <article
-                key={card.title}
-                className={`${styles.featureCard} ${styles.featureCardAnimated}`}
-                data-reveal="card-up"
-                style={revealDelay(index * 130)}
-              >
-                <div className={styles.iconBadge}>
-                  <FeatureIcon kind={card.icon} />
-                </div>
-                <h3>{card.title}</h3>
-                <p>{card.copy}</p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
+      <RoleTabs />
 
-      <section id="sectors" className={styles.section}>
-        <div className={styles.wrap}>
-          <div className={`${styles.sectionHead} ${styles.sectionHeadJustifyEyebrow}`} data-reveal="heading">
-            <p className={styles.eyebrow}>{t('home.sectorsEyebrow')}</p>
-            <h2>{t('home.sectorsTitle')}</h2>
-            <p className={styles.copy}>{t('home.sectorsCopy')}</p>
-          </div>
-          <div className={styles.filterRow} role="tablist" aria-label="Sector filters" data-reveal="fade-soft">
-            {sectorOptions.map((option) => (
-              <button
-                key={option.id}
-                type="button"
-                className={sectorFilter === option.id ? styles.filterActive : styles.filterBtn}
-                onClick={() => setSectorFilter(option.id)}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-          <div className={styles.reportRow}>
-            {visibleSectors.map((item, index) => (
-              <article
-                key={`${sectorFilter}-${item.title}`}
-                className={`${styles.reportCard} ${styles.reportCardAnimated}`}
-                data-reveal="zoom-in"
-                style={revealDelay(index * 110)}
-              >
-                <Link to={`/ecosystem/${ECOSYSTEM_PAGE[item.sector] ?? 'healthcare'}`} className={styles.sectorCardContent}>
-                  <h3>{item.title}</h3>
-                  <p>{item.body}</p>
-                </Link>
-                <Link
-                  to={`/register?industry=${item.sector}`}
-                  className={styles.sectorCardCta}
-                  aria-label={t('home.registerCompany').replace(/\n/g, ' ')}
-                >
-                  {t('marketing.getStarted')}
-                </Link>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
+      <SectorSection />
+
+      <SupplierSection />
 
       <section id="ecosystem" className={`${pricingStyles.heroBand} ${styles.homePricingBand}`}>
         <div className={`${pricingStyles.contain} ${styles.homePricingIntro}`}>
@@ -360,6 +210,12 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      <AboutBand />
+
+      <HomeFaq />
+
+      <ClosingCta />
     </div>
   );
 }
