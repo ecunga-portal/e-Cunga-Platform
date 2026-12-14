@@ -1,19 +1,19 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { ApiError } from '../api/client.ts';
-import { useAuth } from '../context/AuthContext.tsx';
-import { useFlash } from '../context/FlashContext.tsx';
-import { useI18n } from '../i18n/I18nContext.tsx';
-import AuthSplitLayout from '../layouts/AuthSplitLayout.tsx';
-import LogoUpload from '../components/auth/LogoUpload.tsx';
-import AuthShowcase from '../components/auth/AuthShowcase.tsx';
-import GoogleIcon from '../components/auth/GoogleIcon.tsx';
-import PasswordMatch from '../components/auth/PasswordMatch.tsx';
-import PasswordStrength, { passwordMeetsRules } from '../components/auth/PasswordStrength.tsx';
-import SelectMenu from '../components/auth/SelectMenu.tsx';
-import SignUpStepper, { SIGN_UP_STEPS } from '../components/auth/SignUpStepper.tsx';
-import PasswordInput from '../components/auth/PasswordInput.tsx';
-import styles from '../components/auth/AuthForm.module.css';
+import { ApiError } from '../../api/client.ts';
+import { useAuth } from '../../context/AuthContext.tsx';
+import { useFlash } from '../../context/FlashContext.tsx';
+import { useI18n } from '../../i18n/I18nContext.tsx';
+import AuthSplitLayout from '../../layouts/AuthSplitLayout.tsx';
+import LogoUpload from '../../components/auth/LogoUpload.tsx';
+import AuthShowcase from '../../components/auth/AuthShowcase.tsx';
+import GoogleIcon from '../../components/auth/GoogleIcon.tsx';
+import PasswordMatch from '../../components/auth/PasswordMatch.tsx';
+import PasswordStrength, { passwordMeetsRules } from '../../components/auth/PasswordStrength.tsx';
+import SelectMenu from '../../components/auth/SelectMenu.tsx';
+import SignUpStepper, { SIGN_UP_STEPS } from '../../components/auth/SignUpStepper.tsx';
+import PasswordInput from '../../components/auth/PasswordInput.tsx';
+import styles from '../../components/auth/AuthForm.module.css';
 import rp from './RegisterPage.module.css';
 
 const INDUSTRY_VALUES = [

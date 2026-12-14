@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link, Outlet } from 'react-router-dom';
-import BrandLockup from '../components/BrandLockup.tsx';
+import BrandLockup from '../components/site/BrandLockup.tsx';
 import { GlobalFlashBanner } from '../context/FlashContext.tsx';
 import styles from './AuthSplitLayout.module.css';
 

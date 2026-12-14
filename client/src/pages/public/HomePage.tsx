@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { resolveApiUrl } from '../api/client.ts';
-import { useI18n, type Translate } from '../i18n/I18nContext.tsx';
-import { buildPricingPlans } from '../utils/buildPricingPlans.ts';
-import { scrollToAnchorById } from '../utils/hashNavigation.ts';
-import '../theme.css';
+import { resolveApiUrl } from '../../api/client.ts';
+import HomeJourney from '../../components/home/HomeJourney.tsx';
+import { useI18n } from '../../i18n/I18nContext.tsx';
+import { buildPricingPlans } from '../../utils/buildPricingPlans.ts';
+import { scrollToAnchorById } from '../../utils/hashNavigation.ts';
+import '../../theme.css';
 import pricingStyles from './MarketingPages.module.css';
 import styles from './HomePage.module.css';
 
@@ -73,30 +74,11 @@ function FeatureIcon({ kind }: { kind: string }) {
 }
 
 
-function HeroSupplierCompare({ t }: { t: Translate }) {
-  return (
-    <div className={`${styles.workspaceCard} ${styles.mockupContainer}`}>
-      <div className={styles.mockupLaptop}>
-        <div className={styles.mockupLaptopInner}>
-          <img src="/ecunga-supplier-laptop.png" alt={t('shell.seo.richAltSupplier')} />
-        </div>
-      </div>
-      <div className={styles.mockupPhone}>
-        <div className={styles.mockupPhoneInner}>
-          <img src="/ecunga-supplier-phone.png" alt="Supplier Mobile App View" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export default function HomePage() {
   const { t } = useI18n();
   const { hash, pathname } = useLocation();
   const [sectorFilter, setSectorFilter] = useState('all');
   const [homePricingBilling, setHomePricingBilling] = useState<BillingPeriod>('monthly');
-  const [heroSlide, setHeroSlide] = useState(0);
-  const [heroMotionOk, setHeroMotionOk] = useState(true);
   const [trustedPartners, setTrustedPartners] = useState<TrustedPartner[]>([]);
 
   const featureCards = useMemo(
@@ -148,25 +130,6 @@ export default function HomePage() {
     };
   }, []);
 
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const sync = () => setHeroMotionOk(!mq.matches);
-    sync();
-    mq.addEventListener('change', sync);
-    return () => mq.removeEventListener('change', sync);
-  }, []);
-
-  useEffect(() => {
-    if (!heroMotionOk) return undefined;
-    const id = window.setInterval(() => setHeroSlide((s) => (s + 1) % 2), 15000);
-    return () => window.clearInterval(id);
-  }, [heroMotionOk]);
-
-  useEffect(() => {
-    if (!heroMotionOk) setHeroSlide(0);
-  }, [heroMotionOk]);
-
-
   useLayoutEffect(() => {
     if (pathname !== '/') return;
     const id = hash.replace(/^#/, '').trim();
@@ -207,102 +170,32 @@ export default function HomePage() {
     return sectorCards.filter((card) => card.sector === sectorFilter);
   }, [sectorFilter, sectorCards]);
 
-  const workspaceHeroPanel = (
-    <div className={`${styles.workspaceCard} ${styles.mockupContainer}`}>
-      <div className={styles.mockupLaptop}>
-        <div className={styles.mockupLaptopInner}>
-          <img src="/ecunga-stock-laptop.png" alt={t('shell.seo.richAltStock')} />
-        </div>
-      </div>
-      <div className={styles.mockupPhone}>
-        <div className={styles.mockupPhoneInner}>
-          <img src="/ecunga-stock-phone.png" alt="Stock Mobile App View" />
-        </div>
-      </div>
-    </div>
-  );
-
   return (
     <div className={styles.page}>
-      <section className={styles.hero}>
-        <div className={styles.wrap}>
-          <div className={styles.heroCopy}>
-            <p className={styles.eyebrow}>{t('home.heroEyebrow')}</p>
-            <div className={styles.heroSliderViewport} aria-live={heroMotionOk ? 'polite' : undefined}>
-              <div
-                className={styles.heroSliderTrack}
-                data-motion={heroMotionOk ? 'on' : 'off'}
-                style={{ transform: `translateX(-${(heroMotionOk ? heroSlide : 0) * 50}%)` }}
-              >
-                <div className={styles.heroSlide} aria-hidden={heroSlide !== 0}>
-                  <div className={styles.heroSlideGrid}>
-                    <div className={styles.heroSlideCopy}>
-                      <h2 className={styles.heroMainTitle}>
-                        {t('home.heroTitleLine1')}<br />
-                        {t('home.heroTitleLine2')}<br />
-                        {t('home.heroTitleLine3')}
-                      </h2>
-                      <p className={styles.heroLead}>{t('home.heroLead')}</p>
-                    </div>
-                    <HeroSupplierCompare t={t} />
-                  </div>
-                </div>
-                <div className={styles.heroSlide} aria-hidden={heroSlide !== 1}>
-                  <div className={styles.heroSlideGrid}>
-                    <div className={styles.heroSlideCopy}>
-                      <h1 className={styles.heroMainTitle}>
-                        {t('home.heroAltTitleLine1')}<br />
-                        {t('home.heroAltTitleLine2')}<br />
-                        {t('home.heroAltTitleLine3')}
-                      </h1>
-                      <p className={styles.heroLead}>{t('home.heroAltLead')}</p>
-                    </div>
-                    {workspaceHeroPanel}
-                  </div>
-                </div>
+      <HomeJourney
+        heroFooter={
+          trustedPartners.length > 0 ? (
+            <div className={styles.trustedCompanies}>
+              <div className={styles.trustedTrack}>
+                {[...trustedPartners, ...trustedPartners, ...trustedPartners, ...trustedPartners].map((partner, i) => (
+                  <a
+                    key={`${partner.name}-${i}`}
+                    className={styles.trustedLogo}
+                    href={partner.href}
+                    target={partner.external ? '_blank' : undefined}
+                    rel={partner.external ? 'noreferrer' : undefined}
+                    aria-label={`Visit ${partner.name}`}
+                    title={partner.name}
+                  >
+                    <img src={partner.logo} alt={partner.name} />
+                    <span>{partner.name}</span>
+                  </a>
+                ))}
               </div>
             </div>
-            <div className={styles.heroSlideGrid}>
-              <div className={styles.ctaActions}>
-                <Link
-                  to="/register"
-                  className={styles.actionSolid}
-                  aria-label={t('home.registerCompany').replace(/\n/g, ' ')}
-                >
-                  <span className={styles.registerCompanyLabel}>{t('home.registerCompany')}</span>
-                </Link>
-                <Link to="/login" className={styles.actionGhost}>
-                  {t('home.logIn')}
-                </Link>
-                <Link to="/contact" className={styles.actionGhost}>
-                  {t('home.bookDemo')}
-                </Link>
-              </div>
-              <div aria-hidden="true" />
-            </div>
-            {trustedPartners.length > 0 ? (
-              <div className={styles.trustedCompanies}>
-                <div className={styles.trustedTrack}>
-                  {[...trustedPartners, ...trustedPartners, ...trustedPartners, ...trustedPartners].map((partner, i) => (
-                    <a
-                      key={`${partner.name}-${i}`}
-                      className={styles.trustedLogo}
-                      href={partner.href}
-                      target={partner.external ? '_blank' : undefined}
-                      rel={partner.external ? 'noreferrer' : undefined}
-                      aria-label={`Visit ${partner.name}`}
-                      title={partner.name}
-                    >
-                      <img src={partner.logo} alt={partner.name} />
-                      <span>{partner.name}</span>
-                    </a>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-          </div>
-        </div>
-      </section>
+          ) : null
+        }
+      />
 
       <section id="about-us" className={`${styles.section} ${styles.sectionSoft}`}>
         <div className={styles.wrap}>

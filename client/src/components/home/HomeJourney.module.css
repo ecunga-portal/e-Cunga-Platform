@@ -1,0 +1,390 @@
+/*
+ * theme.css gives body and #root `overflow-x: hidden`, which turns them into
+ * scroll containers and stops `position: sticky` working. On this page only,
+ * swap it for `clip` (same visual result, no scroll container).
+ */
+:global(body:has([data-home-journey])),
+:global(body:has([data-home-journey]) #root) {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+.journey {
+  position: relative;
+  font-family: var(--ec-font-brand);
+  color: var(--ec-color-text);
+}
+
+.journey p,
+.journey h1,
+.journey h2,
+.journey h3 {
+  margin: 0;
+}
+
+.eyebrow {
+  font-size: var(--ec-fs-xs);
+  line-height: var(--ec-lh-xs);
+  font-weight: var(--ec-fw-semibold);
+  letter-spacing: var(--ec-tracking-wide);
+  text-transform: uppercase;
+  color: var(--ec-color-action-text);
+}
+
+/* ---------- Hero ---------- */
+
+.hero {
+  position: relative;
+  padding: var(--ec-space-16) 0 var(--ec-space-12);
+  isolation: isolate;
+  background: linear-gradient(to bottom, var(--ec-color-bg-warm) 60%, transparent);
+}
+
+/* Faint dot grid that fades out toward the bottom of the hero */
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(circle at 1px 1px, rgb(105 39 81 / 0.1) 1px, transparent 0) 0 0 / 22px 22px;
+  mask-image: linear-gradient(to bottom, #000 40%, transparent);
+  pointer-events: none;
+}
+
+.heroInner,
+.flowInner {
+  width: min(var(--ec-container), 100% - 2 * var(--ec-gutter));
+  margin-inline: auto;
+}
+
+.heroInner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 560px;
+  align-items: center;
+  gap: var(--ec-space-12);
+}
+
+.heroCopy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ec-space-5);
+  animation: rise var(--ec-duration-slow) var(--ec-ease-out) both;
+}
+
+.heroTitle {
+  max-width: 13ch;
+  font-size: var(--ec-fs-display);
+  line-height: var(--ec-lh-display);
+  font-weight: var(--ec-fw-extrabold);
+  letter-spacing: var(--ec-tracking-tighter);
+  text-wrap: balance;
+}
+
+.heroLead {
+  max-width: 46ch;
+  font-size: var(--ec-fs-lg);
+  line-height: var(--ec-lh-lg);
+  color: var(--ec-color-text-secondary);
+}
+
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ec-space-3);
+  margin-top: var(--ec-space-2);
+}
+
+.btnPrimary,
+.btnOutline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--ec-control-md);
+  padding-inline: var(--ec-space-6);
+  border: 1px solid transparent;
+  border-radius: var(--ec-radius-full);
+  font-size: var(--ec-fs-sm);
+  font-weight: var(--ec-fw-semibold);
+  text-decoration: none;
+  transition:
+    background-color var(--ec-duration-fast) var(--ec-ease-standard),
+    border-color var(--ec-duration-fast) var(--ec-ease-standard);
+}
+
+.btnPrimary {
+  background: var(--ec-color-action);
+  color: var(--ec-color-on-action);
+  box-shadow: var(--ec-shadow-sm);
+}
+
+.btnPrimary:hover {
+  background: var(--ec-color-action-hover);
+}
+
+.btnOutline {
+  border-color: var(--ec-color-border-warm-strong);
+  background: var(--ec-color-surface);
+  color: var(--ec-color-text);
+}
+
+.btnOutline:hover {
+  border-color: var(--ec-color-action);
+}
+
+.btnPrimary:focus-visible,
+.btnOutline:focus-visible {
+  outline: none;
+  box-shadow: var(--ec-focus-ring);
+}
+
+.heroArt {
+  display: flex;
+  justify-content: center;
+}
+
+.heroFooter {
+  width: min(var(--ec-container), 100% - 2 * var(--ec-gutter));
+  margin: var(--ec-space-10) auto 0;
+}
+
+/* ---------- How it works ---------- */
+
+.flow {
+  padding: var(--ec-section-y) 0;
+  scroll-margin-top: 64px;
+}
+
+.flowHead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ec-space-3);
+  max-width: 640px;
+  margin: 0 auto var(--ec-space-12);
+  text-align: center;
+}
+
+.flowTitle {
+  font-size: var(--ec-fs-4xl);
+  line-height: var(--ec-lh-4xl);
+  font-weight: var(--ec-fw-extrabold);
+  letter-spacing: var(--ec-tracking-tight);
+  text-wrap: balance;
+}
+
+.flowLead {
+  font-size: var(--ec-fs-lg);
+  line-height: var(--ec-lh-lg);
+  color: var(--ec-color-text-secondary);
+}
+
+.flowGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--ec-space-16);
+}
+
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--ec-space-3);
+  min-height: 56vh;
+  padding-left: var(--ec-space-6);
+  border-left: 2px solid var(--ec-color-border-warm);
+  opacity: 0.4;
+  transition:
+    opacity var(--ec-duration-slow) var(--ec-ease-standard),
+    border-color var(--ec-duration-slow) var(--ec-ease-standard);
+}
+
+.stepActive {
+  border-left-color: var(--ec-color-action);
+  opacity: 1;
+}
+
+.stepLabel {
+  display: flex;
+  align-items: center;
+  gap: var(--ec-space-2);
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  font-weight: var(--ec-fw-semibold);
+  color: var(--ec-color-action-text);
+}
+
+.stepNumber {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--ec-radius-full);
+  background: var(--ec-color-action-subtle);
+  font-family: var(--ec-font-mono);
+  font-size: var(--ec-fs-xs);
+}
+
+.stepTitle {
+  font-size: var(--ec-fs-2xl);
+  line-height: var(--ec-lh-2xl);
+  font-weight: var(--ec-fw-bold);
+  letter-spacing: var(--ec-tracking-tight);
+}
+
+.stepBody {
+  max-width: 44ch;
+  font-size: var(--ec-fs-md);
+  line-height: var(--ec-lh-md);
+  color: var(--ec-color-text-secondary);
+}
+
+/* Inline card per step: small screens only (the stage takes over on desktop) */
+.stepCard {
+  display: none;
+}
+
+.stageColumn {
+  position: relative;
+}
+
+.stage {
+  position: sticky;
+  top: calc(50vh - 150px);
+  width: 400px;
+  margin-inline: auto;
+}
+
+/* ---------- The travelling card ---------- */
+
+.traveler {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  width: 400px;
+  transform-origin: 0 0;
+  pointer-events: none;
+  will-change: transform;
+  animation: fadeIn var(--ec-duration-slow) var(--ec-ease-out) 700ms both;
+}
+
+/* Deeper shadow mid-flight, as if lifted off the page */
+.traveler::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--ec-radius-xl);
+  box-shadow: 0 40px 80px -20px rgb(105 39 81 / 0.35);
+  opacity: var(--lift, 0);
+}
+
+.travelerDone {
+  visibility: hidden;
+}
+
+.hiddenCard {
+  visibility: hidden;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- Smaller screens: no travelling card, each step shows its own ---------- */
+
+@media (max-width: 1279px) {
+  .heroInner {
+    grid-template-columns: minmax(0, 1fr) 482px;
+    gap: var(--ec-space-8);
+  }
+}
+
+@media (max-width: 1023px) {
+  .hero {
+    padding-top: var(--ec-space-10);
+  }
+
+  .heroInner {
+    grid-template-columns: 1fr;
+    gap: var(--ec-space-8);
+  }
+
+  .heroCopy {
+    align-items: center;
+    text-align: center;
+  }
+
+  .heroActions {
+    justify-content: center;
+  }
+
+  .flowGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .stageColumn {
+    display: none;
+  }
+
+  .step {
+    min-height: 0;
+    padding-block: var(--ec-space-6);
+    opacity: 1;
+  }
+
+  .stepCard {
+    display: block;
+    max-width: 400px;
+    margin-top: var(--ec-space-3);
+  }
+}
+
+@media (max-width: 640px) {
+  .heroTitle {
+    font-size: var(--ec-fs-4xl);
+    line-height: var(--ec-lh-4xl);
+  }
+
+  .heroLead {
+    font-size: var(--ec-fs-md);
+    line-height: var(--ec-lh-md);
+  }
+
+  .heroActions {
+    flex-direction: column;
+    align-self: stretch;
+  }
+
+  .flowTitle {
+    font-size: var(--ec-fs-3xl);
+    line-height: var(--ec-lh-3xl);
+  }
+
+  .step {
+    padding-left: var(--ec-space-4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heroCopy,
+  .traveler {
+    animation: none;
+  }
+}

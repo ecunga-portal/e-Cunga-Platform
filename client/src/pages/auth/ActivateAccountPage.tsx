@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { ApiError, apiFetch } from '../api/client.ts';
-import { useAuth } from '../context/AuthContext.tsx';
-import { useI18n } from '../i18n/I18nContext.tsx';
-import AuthIntro from '../components/auth/AuthIntro.tsx';
-import PasswordInput from '../components/auth/PasswordInput.tsx';
-import PasswordMatch from '../components/auth/PasswordMatch.tsx';
-import PasswordStrength, { passwordMeetsRules } from '../components/auth/PasswordStrength.tsx';
-import styles from '../components/auth/AuthForm.module.css';
+import { ApiError, apiFetch } from '../../api/client.ts';
+import { useAuth } from '../../context/AuthContext.tsx';
+import { useI18n } from '../../i18n/I18nContext.tsx';
+import AuthIntro from '../../components/auth/AuthIntro.tsx';
+import PasswordInput from '../../components/auth/PasswordInput.tsx';
+import PasswordMatch from '../../components/auth/PasswordMatch.tsx';
+import PasswordStrength, { passwordMeetsRules } from '../../components/auth/PasswordStrength.tsx';
+import styles from '../../components/auth/AuthForm.module.css';
 import ap from './ActivateAccountPage.module.css';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

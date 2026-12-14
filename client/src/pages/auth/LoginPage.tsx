@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext.tsx';
-import { useFlash } from '../context/FlashContext.tsx';
-import { ApiError, setSession } from '../api/client.ts';
-import { useI18n } from '../i18n/I18nContext.tsx';
-import GoogleIcon from '../components/auth/GoogleIcon.tsx';
-import PasswordInput from '../components/auth/PasswordInput.tsx';
-import styles from '../components/auth/AuthForm.module.css';
+import { useAuth } from '../../context/AuthContext.tsx';
+import { useFlash } from '../../context/FlashContext.tsx';
+import { ApiError, setSession } from '../../api/client.ts';
+import { useI18n } from '../../i18n/I18nContext.tsx';
+import GoogleIcon from '../../components/auth/GoogleIcon.tsx';
+import PasswordInput from '../../components/auth/PasswordInput.tsx';
+import styles from '../../components/auth/AuthForm.module.css';
 
 export default function LoginPage() {
   const { t } = useI18n();

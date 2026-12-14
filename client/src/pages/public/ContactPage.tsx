@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { ApiError, apiFetch } from '../api/client.ts';
-import { useI18n } from '../i18n/I18nContext.tsx';
-import '../theme.css';
+import { ApiError, apiFetch } from '../../api/client.ts';
+import { useI18n } from '../../i18n/I18nContext.tsx';
+import '../../theme.css';
 import styles from './MarketingPages.module.css';
 
 function MailIcon() {

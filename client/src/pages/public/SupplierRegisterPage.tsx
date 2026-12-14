@@ -1,7 +1,7 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { apiFetch } from '../api/client.ts';
-import '../theme.css';
+import { apiFetch } from '../../api/client.ts';
+import '../../theme.css';
 import styles from './MarketingPages.module.css';
 
 export default function SupplierRegisterPage() {

@@ -1,6 +1,6 @@
 import type { MouseEvent } from 'react';
 import { Link, useLocation, type LinkProps } from 'react-router-dom';
-import { scrollToAnchorById } from '../utils/hashNavigation.ts';
+import { scrollToAnchorById } from '../../utils/hashNavigation.ts';
 
 export default function HashSectionLink({ to, onClick, ...rest }: LinkProps) {
   const location = useLocation();

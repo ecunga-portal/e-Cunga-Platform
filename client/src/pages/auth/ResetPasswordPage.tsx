@@ -1,13 +1,13 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
-import { ApiError, apiFetch } from '../api/client.ts';
-import { useAuth } from '../context/AuthContext.tsx';
-import { useI18n } from '../i18n/I18nContext.tsx';
-import AuthIntro from '../components/auth/AuthIntro.tsx';
-import PasswordMatch from '../components/auth/PasswordMatch.tsx';
-import PasswordStrength, { passwordMeetsRules } from '../components/auth/PasswordStrength.tsx';
-import PasswordInput from '../components/auth/PasswordInput.tsx';
-import styles from '../components/auth/AuthForm.module.css';
+import { ApiError, apiFetch } from '../../api/client.ts';
+import { useAuth } from '../../context/AuthContext.tsx';
+import { useI18n } from '../../i18n/I18nContext.tsx';
+import AuthIntro from '../../components/auth/AuthIntro.tsx';
+import PasswordMatch from '../../components/auth/PasswordMatch.tsx';
+import PasswordStrength, { passwordMeetsRules } from '../../components/auth/PasswordStrength.tsx';
+import PasswordInput from '../../components/auth/PasswordInput.tsx';
+import styles from '../../components/auth/AuthForm.module.css';
 
 /** The server's answer for a used, unknown or out-of-date reset token. */
 const EXPIRED_ERROR = 'invalid or expired';

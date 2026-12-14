@@ -1,9 +1,9 @@
 import { useState, type FormEvent, type SVGProps } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { apiFetch } from '../api/client.ts';
-import HashSectionLink from '../components/HashSectionLink.tsx';
-import HomeTopLink from '../components/HomeTopLink.tsx';
-import ScrollToTop from '../components/ScrollToTop.tsx';
+import HashSectionLink from '../components/site/HashSectionLink.tsx';
+import HomeTopLink from '../components/site/HomeTopLink.tsx';
+import ScrollToTop from '../components/site/ScrollToTop.tsx';
 import { handleMarketingHomeNavClick } from '../utils/hashNavigation.ts';
 import LangFlag from '../components/LangFlag.tsx';
 import { EcungaWordmarkLight, EcungaWordmarkOnLightSurface } from '../components/EcungaLogo.tsx';

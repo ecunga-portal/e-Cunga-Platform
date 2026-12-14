@@ -7,6 +7,16 @@ Monorepo with npm workspaces:
 - `client/` — Vite 6 + React 18 + TypeScript, react-router 7, react-query, CSS Modules
 - `server/` — Node + TypeScript API (port 5000), MongoDB
 
+## Folder layout (client/src)
+
+- `pages/public/` — marketing pages (home, pricing, contact, ecosystem, legal) and their shared `MarketingPages.module.css`.
+- `pages/auth/` — sign in, sign up, password recovery, activation, OAuth callback. `AuthForms.module.css` lives here too (the dashboard uses its `.error`).
+- `pages/app/` — dashboards (not ours).
+- `components/home/` — home page sections (hero exploded view, How it works, `RequisitionCard`).
+- `components/auth/` — auth form pieces. `components/site/` — public-site chrome used by `MainLayout`/`AuthSplitLayout` (BrandLockup, HashSectionLink, HomeTopLink, ScrollToTop).
+- `components/` (top level) — shared with the dashboards; moving these means editing dashboard imports, so leave them.
+- `layouts/`, `hooks/`, `utils/`, `context/`, `i18n/`, `styles/tokens.css` as named.
+
 ## Commands
 
 ```bash
