@@ -19,26 +19,26 @@ import jsPDF from 'jspdf';
 
 // ─── Brand tokens ──────────────────────────────────────────────────────────
 const C = {
-  primary:     '#692751',
+  primary: '#692751',
   primaryDark: '#4a1a39',
-  accent:      '#8b3a62',
-  primaryLight:'#f3e8ee',
-  green:       '#16a34a',
-  greenLight:  '#dcfce7',
-  amber:       '#d97706',
-  amberLight:  '#fef3c7',
-  red:         '#dc2626',
-  redLight:    '#fee2e2',
-  blue:        '#2563eb',
-  blueLight:   '#dbeafe',
-  muted:       '#64748b',
-  border:      '#e2e8f0',
-  rowAlt:      '#f8fafc',
-  rowHover:    '#f1f5f9',
-  white:       '#ffffff',
-  ink:         '#0f172a',
-  ink2:        '#334155',
-  ink3:        '#475569',
+  accent: '#8b3a62',
+  primaryLight: '#f3e8ee',
+  green: '#16a34a',
+  greenLight: '#dcfce7',
+  amber: '#d97706',
+  amberLight: '#fef3c7',
+  red: '#dc2626',
+  redLight: '#fee2e2',
+  blue: '#2563eb',
+  blueLight: '#dbeafe',
+  muted: '#64748b',
+  border: '#e2e8f0',
+  rowAlt: '#f8fafc',
+  rowHover: '#f1f5f9',
+  white: '#ffffff',
+  ink: '#0f172a',
+  ink2: '#334155',
+  ink3: '#475569',
 };
 
 const PAGE_W = 210; // A4 mm
@@ -78,7 +78,7 @@ type Rgb = [number, number, number];
 // ─── Helpers ───────────────────────────────────────────────────────────────
 function hex(h: string): Rgb {
   const s = h.replace('#', '');
-  return [parseInt(s.slice(0,2),16), parseInt(s.slice(2,4),16), parseInt(s.slice(4,6),16)];
+  return [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)];
 }
 
 // Fetch cross-origin image → base64 data URL
@@ -92,7 +92,7 @@ async function toDataUrl(src: string | null | undefined, ms = 7000): Promise<str
       clearTimeout(t);
       try {
         const c = document.createElement('canvas');
-        c.width  = img.naturalWidth  || img.width  || 1;
+        c.width = img.naturalWidth || img.width || 1;
         c.height = img.naturalHeight || img.height || 1;
         const ctx = c.getContext('2d');
         if (!ctx) { resolve(null); return; }
@@ -142,8 +142,8 @@ export async function createPdf({ title, companyName = '', logoUrl = '', subtitl
 
   // Logo
   const LOGO_SIZE = 22;
-  const LOGO_Y    = (BAND_H - LOGO_SIZE) / 2;
-  let textX       = MARGIN;
+  const LOGO_Y = (BAND_H - LOGO_SIZE) / 2;
+  let textX = MARGIN;
 
   const dataUrl = await toDataUrl(logoUrl);
   if (dataUrl) {
@@ -282,13 +282,13 @@ export async function createPdf({ title, companyName = '', logoUrl = '', subtitl
   // Each card: { label, value, sub?, color? }
   function kpiRow(cards: KpiCard[]) {
     guard(22);
-    const n    = Math.min(cards.length, 4);
-    const gap  = 3;
-    const cw   = (CONTENT_W - gap * (n - 1)) / n;
-    let cx     = MARGIN;
+    const n = Math.min(cards.length, 4);
+    const gap = 3;
+    const cw = (CONTENT_W - gap * (n - 1)) / n;
+    let cx = MARGIN;
 
     cards.slice(0, 4).forEach((card) => {
-      const bg  = card.bg || C.primaryLight;
+      const bg = card.bg || C.primaryLight;
       const col = card.color || C.primary;
       doc.setFillColor(...hex(bg));
       doc.roundedRect(cx, y, cw, 18, 2, 2, 'F');
@@ -325,11 +325,11 @@ export async function createPdf({ title, companyName = '', logoUrl = '', subtitl
     if (!headers.length && !rows.length) return;
     guard(16);
 
-    const widths    = opts.colWidths || headers.map(() => CONTENT_W / headers.length);
-    const totalW    = widths.reduce((s, w) => s + w, 0);
-    const headerBg  = opts.headerBg || C.primary;
-    const HEADER_H  = 7.5;
-    const ROW_H     = 6.5;
+    const widths = opts.colWidths || headers.map(() => CONTENT_W / headers.length);
+    const totalW = widths.reduce((s, w) => s + w, 0);
+    const headerBg = opts.headerBg || C.primary;
+    const HEADER_H = 7.5;
+    const ROW_H = 6.5;
 
     // Table header
     doc.setFillColor(...hex(headerBg));
@@ -341,7 +341,7 @@ export async function createPdf({ title, companyName = '', logoUrl = '', subtitl
     let x = MARGIN + 2;
     headers.forEach((h, i) => {
       const maxW = widths[i] - 3;
-      const txt  = doc.splitTextToSize(String(h), maxW)[0] || '';
+      const txt = doc.splitTextToSize(String(h), maxW)[0] || '';
       doc.text(txt, x, y + 5.2);
       x += widths[i];
     });
@@ -371,25 +371,25 @@ export async function createPdf({ title, companyName = '', logoUrl = '', subtitl
 
       row.forEach((cell, ci) => {
         const maxW = widths[ci] - 3;
-        const raw  = String(cell ?? '—');
+        const raw = String(cell ?? '—');
 
         // Colour-coded status chips for common status strings
         const lower = raw.toLowerCase();
         let chipColor: string | null = null;
-        if (['critical','rejected','expired','out of stock','overdue'].includes(lower))
+        if (['critical', 'rejected', 'expired', 'out of stock', 'overdue'].includes(lower))
           chipColor = C.red;
-        else if (['warning','pending','low stock','partial','draft'].includes(lower))
+        else if (['warning', 'pending', 'low stock', 'partial', 'draft'].includes(lower))
           chipColor = C.amber;
-        else if (['approved','paid','active','closed','delivered','ok','stable'].includes(lower))
+        else if (['approved', 'paid', 'active', 'closed', 'delivered', 'ok', 'stable'].includes(lower))
           chipColor = C.green;
-        else if (['submitted','in progress','proforma','sent'].includes(lower))
+        else if (['submitted', 'in progress', 'proforma', 'sent'].includes(lower))
           chipColor = C.blue;
 
         if (chipColor) {
-          const chipBg = chipColor === C.red   ? C.redLight
-                       : chipColor === C.amber ? C.amberLight
-                       : chipColor === C.green ? C.greenLight
-                       : C.blueLight;
+          const chipBg = chipColor === C.red ? C.redLight
+            : chipColor === C.amber ? C.amberLight
+              : chipColor === C.green ? C.greenLight
+                : C.blueLight;
           const chipW = Math.min(widths[ci] - 4, raw.length * 1.8 + 4);
           doc.setFillColor(...hex(chipBg));
           doc.roundedRect(x - 1, y + 0.8, chipW, 4.8, 1, 1, 'F');
@@ -437,17 +437,97 @@ export async function createPdf({ title, companyName = '', logoUrl = '', subtitl
     y += 7;
   }
 
+
+  // ── Two-column information layout ──────────────────────────────────────
+  function twoColumn(
+    left: { title: string; rows: [string, unknown][] },
+    right: { title: string; rows: [string, unknown][] }
+  ) {
+    const gap = 8;
+    const colW = (CONTENT_W - gap) / 2;
+    const leftX = MARGIN;
+    const rightX = MARGIN + colW + gap;
+
+    // Calculate required height
+    const maxRows = Math.max(left.rows.length, right.rows.length);
+    const blockH = 7 + maxRows * 7 + 3;
+
+    guard(blockH);
+
+    // Column headings
+    doc.setFillColor(...hex(C.primaryLight));
+    doc.roundedRect(leftX, y, colW, 7, 1.5, 1.5, 'F');
+    doc.roundedRect(rightX, y, colW, 7, 1.5, 1.5, 'F');
+
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(...hex(C.primary));
+
+    doc.text(left.title.toUpperCase(), leftX + 3, y + 4.8);
+    doc.text(right.title.toUpperCase(), rightX + 3, y + 4.8);
+
+    y += 9;
+
+    // Render rows in both columns
+    for (let i = 0; i < maxRows; i++) {
+      const leftRow = left.rows[i];
+      const rightRow = right.rows[i];
+
+      doc.setFontSize(7.5);
+
+      if (leftRow) {
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(...hex(C.muted));
+        doc.text(String(leftRow[0]), leftX + 1, y + 3);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(...hex(C.ink));
+        doc.text(
+          String(leftRow[1] ?? '—'),
+          leftX + colW - 2,
+          y + 3,
+          { align: 'right', maxWidth: colW * 0.55 }
+        );
+      }
+
+      if (rightRow) {
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(...hex(C.muted));
+        doc.text(String(rightRow[0]), rightX + 1, y + 3);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(...hex(C.ink));
+        doc.text(
+          String(rightRow[1] ?? '—'),
+          rightX + colW - 2,
+          y + 3,
+          { align: 'right', maxWidth: colW * 0.55 }
+        );
+      }
+
+      y += 7;
+    }
+
+    y += 3;
+
+    // Reset styles
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.setTextColor(...hex(C.ink));
+  }
+
+
   // ── Alert / callout box ──────────────────────────────────────────────────
   function callout(text: string, type: CalloutType = 'info') {
     guard(14);
     const colors: Record<CalloutType, { bg: string; border: string; text: string }> = {
-      info:    { bg: C.blueLight,  border: C.blue,  text: C.blue  },
-      warn:    { bg: C.amberLight, border: C.amber, text: C.amber },
-      danger:  { bg: C.redLight,   border: C.red,   text: C.red   },
+      info: { bg: C.blueLight, border: C.blue, text: C.blue },
+      warn: { bg: C.amberLight, border: C.amber, text: C.amber },
+      danger: { bg: C.redLight, border: C.red, text: C.red },
       success: { bg: C.greenLight, border: C.green, text: C.green },
     };
     const col = colors[type] || colors.info;
-    const h   = 10;
+    const h = 10;
     doc.setFillColor(...hex(col.bg));
     doc.roundedRect(MARGIN, y, CONTENT_W, h, 2, 2, 'F');
     doc.setFillColor(...hex(col.border));
@@ -522,6 +602,7 @@ export async function createPdf({ title, companyName = '', logoUrl = '', subtitl
     kpiRow,
     table,
     kv,
+    twoColumn,
     callout,
     para,
     divider,
