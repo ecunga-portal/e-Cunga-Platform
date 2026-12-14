@@ -50,19 +50,30 @@ export async function buildQuotationPdf(order: SupplierOrder, lines: QuoteLine[]
     period: `Issued ${shortDate(issued.toISOString())} · Valid until ${shortDate(validUntil.toISOString())}`,
   });
 
-  pdf.section('Supplier');
-  pdf.kv('Company', issuer.companyName, { shaded: true });
-  if (issuer.contactName) pdf.kv('Contact person', issuer.contactName);
-  if (issuer.phone) pdf.kv('Phone', issuer.phone, { shaded: true });
-  if (issuer.email) pdf.kv('Email', issuer.email);
-  if (issuer.location) pdf.kv('Address', issuer.location, { shaded: true });
 
-  pdf.section('Prepared for');
-  pdf.kv('Health facility', order.facility, { shaded: true });
-  pdf.kv('Purchase order', order.ref);
-  if (order.department) pdf.kv('Department / ward', order.department, { shaded: true });
-  if (order.location) pdf.kv('Delivery location', order.location);
-  if (order.requester) pdf.kv('Requested by', order.requester, { shaded: true });
+  pdf.twoColumn(
+    {
+      title: 'Supplier',
+      rows: [
+        ['Company', issuer.companyName],
+        ...(issuer.contactName ? [['Contact person', issuer.contactName] as [string, unknown]] : []),
+        ...(issuer.phone ? [['Phone', issuer.phone] as [string, unknown]] : []),
+        ...(issuer.email ? [['Email', issuer.email] as [string, unknown]] : []),
+        ...(issuer.location ? [['Address', issuer.location] as [string, unknown]] : []),
+      ],
+    },
+    {
+      title: 'Prepared for',
+      rows: [
+        ['Health facility', order.facility],
+        ['Purchase order', order.ref],
+        ...(order.department ? [['Department / ward', order.department] as [string, unknown]] : []),
+        ...(order.location ? [['Delivery location', order.location] as [string, unknown]] : []),
+        ...(order.requester ? [['Requested by', order.requester] as [string, unknown]] : []),
+      ],
+    }
+  );
+
 
   const quoted = lines.filter((l) => l.supply > 0);
   pdf.section('Items quoted', { count: quoted.length });
@@ -175,18 +186,29 @@ export async function buildReceiptPdf(order: SupplierOrder, issuer: Issuer, note
     period: `Issued ${shortDate(issued.toISOString())}`,
   });
 
-  pdf.section('Issued by');
-  pdf.kv('Supplier', issuer.companyName, { shaded: true });
-  if (issuer.contactName) pdf.kv('Contact person', issuer.contactName);
-  if (issuer.phone) pdf.kv('Phone', issuer.phone, { shaded: true });
-  if (issuer.email) pdf.kv('Email', issuer.email);
-  if (issuer.location) pdf.kv('Address', issuer.location, { shaded: true });
 
-  pdf.section('Received from');
-  pdf.kv('Health facility', order.facility, { shaded: true });
-  pdf.kv('Purchase order', order.ref);
-  if (inv?.reference) pdf.kv('Quotation', inv.reference, { shaded: true });
-  if (inv?.invoiceNumber) pdf.kv('Invoice number', inv.invoiceNumber);
+  pdf.twoColumn(
+    {
+      title: 'Issued by',
+      rows: [
+        ['Supplier', issuer.companyName],
+        ...(issuer.contactName ? [['Contact person', issuer.contactName] as [string, unknown]] : []),
+        ...(issuer.phone ? [['Phone', issuer.phone] as [string, unknown]] : []),
+        ...(issuer.email ? [['Email', issuer.email] as [string, unknown]] : []),
+        ...(issuer.location ? [['Address', issuer.location] as [string, unknown]] : []),
+      ],
+    },
+    {
+      title: 'Received from',
+      rows: [
+        ['Health facility', order.facility],
+        ['Purchase order', order.ref],
+        ...(inv?.reference ? [['Quotation', inv.reference] as [string, unknown]] : []),
+        ...(inv?.invoiceNumber ? [['Invoice number', inv.invoiceNumber] as [string, unknown]] : []),
+      ],
+    }
+  );
+
 
   const paidInstallments = (inv?.installments || []).filter((x) => x.paid && Number(x.amount) > 0);
   if (paidInstallments.length > 1) {
