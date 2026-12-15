@@ -36,72 +36,6 @@ function StockArt() {
   );
 }
 
-function ApprovalArt() {
-  const { t } = useI18n();
-  return (
-    <div className={styles.panel}>
-      <p className={styles.mono}>REQ-0142</p>
-      <p className={styles.panelTitle}>{t('home.bento.artRequestTitle')}</p>
-      <div className={styles.buttons}>
-        <span className={styles.fakeOutline}>{t('home.bento.artReject')}</span>
-        <span className={styles.fakeSolid}>{t('home.bento.artApprove')}</span>
-      </div>
-    </div>
-  );
-}
-
-function ProformaArt() {
-  const { t } = useI18n();
-  const rows = [
-    { name: t('home.heroCompareSupplierA'), width: 78 },
-    { name: t('home.heroCompareSupplierB'), width: 54, picked: true },
-    { name: t('home.heroCompareSupplierC'), width: 92 },
-  ];
-  return (
-    <div className={styles.panel}>
-      {rows.map((row) => (
-        <div key={row.name} className={row.picked ? `${styles.offer} ${styles.offerPicked}` : styles.offer}>
-          <span className={styles.offerName}>{row.name}</span>
-          <span className={styles.offerBar} data-width={row.width} />
-          <span className={row.picked ? styles.offerCheck : undefined}>
-            {row.picked ? (
-              <svg viewBox="0 0 20 20" width={12} height={12} fill="none">
-                <path d="m5 10.5 3.2 3L15 7" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            ) : null}
-          </span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function PaymentArt() {
-  const { t } = useI18n();
-  const steps = [
-    { label: t('home.bento.artProforma'), done: true },
-    { label: t('home.bento.artInvoice'), done: true },
-    { label: t('home.bento.artPaid'), done: false },
-  ];
-  return (
-    <div className={`${styles.panel} ${styles.track}`}>
-      {steps.map((step, i) => (
-        <div key={step.label} className={styles.trackStep}>
-          <span className={step.done ? styles.dotDone : styles.dotNow}>
-            {step.done ? (
-              <svg viewBox="0 0 20 20" width={12} height={12} fill="none" aria-hidden>
-                <path d="m5 10.5 3.2 3L15 7" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            ) : null}
-          </span>
-          <span className={styles.trackLabel}>{step.label}</span>
-          {i < steps.length - 1 ? <span className={styles.trackLine} /> : null}
-        </div>
-      ))}
-    </div>
-  );
-}
-
 function ReportArt() {
   return (
     <div className={`${styles.panel} ${styles.chart}`}>
@@ -139,21 +73,19 @@ function MessageArt() {
   );
 }
 
+/* Approvals, proformas and payments are shown step by step in How it works. */
 const TILES: Tile[] = [
   { key: 'stock', wide: true, art: <StockArt /> },
-  { key: 'approvals', art: <ApprovalArt /> },
-  { key: 'proformas', art: <ProformaArt /> },
-  { key: 'payments', wide: true, art: <PaymentArt /> },
   { key: 'reports', art: <ReportArt /> },
   { key: 'expiry', art: <ExpiryArt /> },
-  { key: 'messages', art: <MessageArt /> },
+  { key: 'messages', wide: true, art: <MessageArt /> },
 ];
 
 export default function FeatureBento() {
   const { t } = useI18n();
 
   return (
-    <section id="stock" className={styles.section} aria-labelledby="features-title">
+    <section id="features" className={styles.section} aria-labelledby="features-title">
       <div className={styles.inner}>
         <header className={styles.head}>
           <p className={styles.eyebrow}>{t('home.bento.eyebrow')}</p>

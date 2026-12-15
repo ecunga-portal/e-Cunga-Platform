@@ -11,8 +11,18 @@ import styles from './HomeJourney.module.css';
  * The top of the home page: the hero (with its exploded workspace), the
  * problem, and the How it works walkthrough. One requisition card lifts out of
  * the hero, flies down past the problem into the walkthrough's sticky stage,
- * then moves through the workflow as the steps scroll past.
+ * then moves through the workflow as the steps scroll past. Each step names
+ * the role that does it, so this section also covers "who does what".
  */
+
+/** Who does each step (labels are roles.<key>). */
+const STEP_ROLE: Record<FlowStep, 'clerk' | 'supervisor' | 'supplier' | 'accountant'> = {
+  request: 'clerk',
+  approve: 'supervisor',
+  compare: 'supplier',
+  pay: 'accountant',
+  close: 'accountant',
+};
 
 interface HomeJourneyProps {
   /** Rendered under the hero buttons (the trusted-partner strip). */
@@ -102,6 +112,7 @@ export default function HomeJourney({ heroFooter }: HomeJourneyProps) {
                   <p className={styles.stepLabel}>
                     <span className={styles.stepNumber}>{i + 1}</span>
                     {t(`home.flow.steps.${step}`)}
+                    <span className={styles.stepRole}>{t(`roles.${STEP_ROLE[step]}`)}</span>
                   </p>
                   <h3 className={styles.stepTitle}>{t(`home.flow.${step}Title`)}</h3>
                   <p className={styles.stepBody}>{t(`home.flow.${step}Body`)}</p>

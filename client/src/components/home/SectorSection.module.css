@@ -65,21 +65,6 @@
   border: 1px solid var(--ec-color-border-warm);
   border-radius: var(--ec-radius-xl);
   background: var(--ec-color-surface);
-  color: inherit;
-  text-decoration: none;
-  transition:
-    border-color var(--ec-duration-fast) var(--ec-ease-standard),
-    box-shadow var(--ec-duration-fast) var(--ec-ease-standard);
-}
-
-.card:hover {
-  border-color: var(--ec-color-border-warm-strong);
-  box-shadow: var(--ec-shadow-md);
-}
-
-.card:focus-visible {
-  outline: none;
-  box-shadow: var(--ec-focus-ring);
 }
 
 .icon {
@@ -90,14 +75,6 @@
   border-radius: var(--ec-radius-lg);
   background: var(--ec-color-action-subtle);
   color: var(--ec-color-action-text);
-  transition:
-    background-color var(--ec-duration-fast) var(--ec-ease-standard),
-    color var(--ec-duration-fast) var(--ec-ease-standard);
-}
-
-.card:hover .icon {
-  background: var(--ec-color-action);
-  color: var(--ec-color-on-action);
 }
 
 .cardTitle {
@@ -113,18 +90,6 @@
   font-size: var(--ec-fs-sm);
   line-height: var(--ec-lh-sm);
   color: var(--ec-color-text-secondary);
-}
-
-.more {
-  margin-top: var(--ec-space-5);
-  font-size: var(--ec-fs-sm);
-  font-weight: var(--ec-fw-semibold);
-  color: var(--ec-color-action-text);
-}
-
-.card:hover .more {
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 @media (max-width: 1023px) {

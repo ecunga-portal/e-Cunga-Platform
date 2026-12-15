@@ -304,28 +304,13 @@ const eng = {
     "nav": {
       "howItWorks": "How it works",
       "features": "Features",
-      "sectors": "Sectors",
       "pricing": "Pricing",
       "contact": "Contact",
       "product": "Product",
-      "solutions": "Solutions",
       "company": "Company",
       "about": "About us",
       "faq": "FAQ",
-      "bySector": "By sector",
-      "howItWorksDesc": "Follow one requisition from request to payment.",
-      "featuresDesc": "Stock, approvals, proformas and reports in one place.",
-      "healthcareDesc": "Medicines, consumables and department requests.",
-      "hotelDesc": "Housekeeping, maintenance and back-of-house supplies.",
-      "retailDesc": "Stock movement, reorders and branch accountability.",
-      "govDesc": "Approvals, reporting and supplier documents.",
-      "aboutDesc": "Who we are and why we built e-Cunga.",
-      "contactDesc": "Talk to our team in Kigali.",
-      "faqDesc": "Answers to common questions.",
       "suppliers": "For suppliers",
-      "suppliersDesc": "Get requests from organizations and follow each order to payment.",
-      "roles": "For every role",
-      "rolesDesc": "What clerks, supervisors and accountants each see.",
       "primaryAria": "Main",
       "homeAria": "e-Cunga Portal home",
       "openMenu": "Open menu",
@@ -457,13 +442,7 @@ const eng = {
     "sectors": {
       "eyebrow": "Sectors",
       "title": "Made for the way your sector buys.",
-      "lead": "Hospitals and clinics come first, and the same workflow fits hotels, shops and public institutions.",
-      "more": "Learn more"
-    },
-    "aboutBand": {
-      "eyebrow": "About e-Cunga",
-      "title": "A Rwandan company making supplies easier to buy.",
-      "link": "Read our story"
+      "lead": "Hospitals and clinics come first, and the same workflow fits hotels, shops and public institutions."
     },
     "faq": {
       "eyebrow": "FAQ",
@@ -479,9 +458,17 @@ const eng = {
       "q4": "We're a supplier. Can we use e-Cunga?",
       "a4": "Yes. Register as a supplier, list your products and prices, and answer requests from the organizations you connect with.",
       "q5": "How much does it cost?",
-      "a5": "Plans are billed monthly or yearly in Rwandan francs (FRW). You can compare them on the pricing page.",
+      "a5": "Plans are billed monthly or yearly in Rwandan francs (FRW). You can compare them in the Pricing section above.",
       "q6": "Is it available in Kinyarwanda?",
       "a6": "Not yet. We're translating e-Cunga Portal into Kinyarwanda; for now it's in English."
+    },
+    "pricing": {
+      "eyebrow": "Pricing"
+    },
+    "contact": {
+      "eyebrow": "Contact",
+      "detailsTitle": "Talk to our team",
+      "about": "About e-Cunga"
     },
     "cta": {
       "title": "Bring every purchase into one place.",
@@ -495,12 +482,6 @@ const eng = {
       "lead": "From the shelf to the final payment, each step has its own screen and leaves a record.",
       "stockTitle": "Know what's on the shelf",
       "stockBody": "An inventory list with quantities and low-stock alerts, kept current by the people who use the stock.",
-      "approvalsTitle": "Approve with the full picture",
-      "approvalsBody": "Supervisors see what's being asked for and why, then approve or reject in one step.",
-      "proformasTitle": "Compare proformas",
-      "proformasBody": "Supplier proformas for a request sit together, so picking the best offer is quick.",
-      "paymentsTitle": "From invoice to paid",
-      "paymentsBody": "Accountants review proformas and invoices, record the payment and close the purchase, with every document attached.",
       "reportsTitle": "Reports",
       "reportsBody": "Follow stock movement, requests and spending over time.",
       "expiryTitle": "Expiry tracking",
@@ -510,43 +491,10 @@ const eng = {
       "artGloves": "Examination gloves",
       "artGauze": "Gauze rolls",
       "artInStock": "In stock",
-      "artRequestTitle": "Syringes 5 ml · 200 pcs",
-      "artReject": "Reject",
-      "artApprove": "Approve",
-      "artProforma": "Proforma",
-      "artInvoice": "Invoice",
-      "artPaid": "Paid",
       "artExpiryItem": "Rapid test kits",
       "artExpiresSoon": "Expires soon",
       "artMessageIn": "Can we get the gloves by Friday?",
       "artMessageOut": "Yes, the proforma is attached."
-    },
-    "roles": {
-      "eyebrow": "For every role",
-      "title": "Everyone sees their own part of the work.",
-      "lead": "Each person gets a workspace for their step, so requests keep moving without anyone chasing them.",
-      "tabsAria": "Roles",
-      "clerkTab": "Clerk",
-      "clerkName": "Inventory clerk",
-      "clerkSummary": "Keeps stock accurate and asks for what's running low.",
-      "clerkTask1": "Keep the inventory list up to date",
-      "clerkTask2": "Record usage and see what's about to expire",
-      "clerkTask3": "Request materials with the details a supervisor needs",
-      "clerkTask4": "Upload a proforma from an outside supplier",
-      "supervisorTab": "Supervisor",
-      "supervisorName": "Supervisor",
-      "supervisorSummary": "Decides what gets bought and runs the team.",
-      "supervisorTask1": "Approve or reject requests with the full details",
-      "supervisorTask2": "Choose the supplier for each approved request",
-      "supervisorTask3": "Add clerks and accountants to the team",
-      "supervisorTask4": "Keep an eye on stock and spending in reports",
-      "accountantTab": "Accountant",
-      "accountantName": "Accountant",
-      "accountantSummary": "Checks the paperwork, pays and closes each purchase.",
-      "accountantTask1": "Review proforma invoices",
-      "accountantTask2": "Manage invoices in one list",
-      "accountantTask3": "Process and record payments",
-      "accountantTask4": "Run finance reports"
     },
     "problem": {
       "eyebrow": "The problem",
@@ -973,7 +921,7 @@ const eng = {
     "annual": "Annual",
     "saveBadge": "Save 20%",
     "billingAria": "Billing period",
-    "mostPopular": "Most Popular",
+    "mostPopular": "Most popular",
     "essential": "Essential",
     "professional": "Professional",
     "enterprise": "Enterprise",
@@ -1017,19 +965,7 @@ const eng = {
       "Custom feature development",
       "Dedicated support manager"
     ],
-    "ctaTrial": "Start Free Trial",
-    "ctaStart": "Get Started Now",
     "ctaSales": "Contact Sales",
-    "quoteStrong": "e-Cunga Portal reduced overstock by 42% in the first quarter.",
-    "quoteMeta": "Logistics Director, Global Retail Co",
-    "featureTitle": "Curated Features for Modern Logistics",
-    "featureCopy": "Every plan keeps your teams connected across inventory, approvals, replenishment, supplier paperwork, and executive reporting.",
-    "mini1Title": "Centralized Hub",
-    "mini1Copy": "Sync all your sales channels into one source of truth.",
-    "mini2Title": "Predictive IQ",
-    "mini2Copy": "Know what to reorder before you even run out.",
-    "exploreLink": "Explore all 150+ features",
-    "faqTitle": "Frequently Asked Questions",
     "faq1q": "Can I switch plans anytime?",
     "faq1a": "You can upgrade as your inventory operations grow, and our team will help migrate your workflows smoothly.",
     "faq2q": "Do you offer custom onboarding?",
@@ -1070,36 +1006,6 @@ const eng = {
     "formNetworkError": "Connection problem — check your network and try again, or email hello.ecunga@gmail.com directly.",
     "linkCopied": "Page link copied to clipboard.",
     "shareFailed": "Could not share or copy the link."
-  },
-  "ecosystem": {
-    "healthcare": {
-      "title": "Hospitals & clinics",
-      "desc": "Full supply chain visibility for medicines, consumables, and surgical equipment.",
-      "p1": "Expiry date tracking and automated alerts.",
-      "p2": "Departmental requisition workflows.",
-      "p3": "Verified medicinal supplier directory."
-    },
-    "hotel": {
-      "title": "Hotels & service operations",
-      "desc": "Keep housekeeping, maintenance, and back-of-house supply flow visible across teams.",
-      "p1": "Real-time linen and guest amenity tracking.",
-      "p2": "Procurement automation for recurring orders.",
-      "p3": "Internal requisition system for staff."
-    },
-    "retail": {
-      "title": "Retail & wholesale",
-      "desc": "Improve stock movement visibility, reorder discipline, and branch-level accountability.",
-      "p1": "Multi-branch stock consolidation.",
-      "p2": "B2B supplier connection and price comparison.",
-      "p3": "Loss tracking and audit trails."
-    },
-    "gov": {
-      "title": "Government & institutions",
-      "desc": "Standardize requisition approvals, reporting, and supplier documentation in one secure portal.",
-      "p1": "Digital sign-off for budgetary control.",
-      "p2": "Auditable reporting for compliance.",
-      "p3": "Centralized vendor management."
-    }
   },
   "legal": {
     "privacyTitle": "Privacy policy",
@@ -2439,19 +2345,7 @@ const kiny = {
       "Gukorerwa porogaramu yihariye",
       "Umukozi ubafasha wihariye"
     ],
-    "ctaTrial": "Tangira gerageza kubuntu",
-    "ctaStart": "Tangira ubu",
     "ctaSales": "Twandikire ku bicuruzwa",
-    "quoteStrong": "e-Cunga Portal yakuye ibirenze bisabwa ku 42% mu gihembwe cya mbere.",
-    "quoteMeta": "Umuyobozi w'uruziga, Global Retail Co",
-    "featureTitle": "Ibikoresho byatoranijwe ku bucuruzi bw'uyu munsi",
-    "featureCopy": "Gahunda zose ziguma zihuza itsinda ryawe mu bubiko, isuzuma, kongera, inyandiko z'abatanga serivisi, n'raporo z'ubuyobozi.",
-    "mini1Title": "Ikigo kimwe",
-    "mini1Copy": "Huza amasoko yawe yose mu mashusho amwe y'ukuri.",
-    "mini2Title": "Ubwenge bwa kera",
-    "mini2Copy": "Menya ibyo kongera mbere yo kurangira.",
-    "exploreLink": "Shakisha ibikoresho 150+ '",
-    "faqTitle": "Ibibazo bikunze kubazwa",
     "faq1q": "Nshobora guhindura gahanda igihe icyo ari cyo cyose?",
     "faq1a": "Ushobora kwiyongera uko ubucuruzi bwawe bukura, kandi itsinda ryacu rikagufasha guhindura urwo ruziga.",
     "faq2q": "Mwatanga ubufasha bwo kwakira?",
@@ -2492,36 +2386,6 @@ const kiny = {
     "formNetworkError": "Ikibazo cy'umuyoboro — reba ko ufite interineti cyangwa utwandikire kuri hello.ecunga@gmail.com.",
     "linkCopied": "Ihuza ry'urupapuro rwanditswe.",
     "shareFailed": "Ntibyashoboka kohereza cyangwa kwandika ihuza."
-  },
-  "ecosystem": {
-    "healthcare": {
-      "title": "Ibitaro n'amavuriro",
-      "desc": "Kureba neza uruziga rw'imiti, ibikoresho bikoreshwa, n'ibikoresho by'ububazi.",
-      "p1": "Gukurikirana itariki n'amatangazo y'ako kanya.",
-      "p2": "Inzira zo gusaba ibikoresho mu mashami.",
-      "p3": "Urutonde rw'abatanga imiti bemejwe."
-    },
-    "hotel": {
-      "title": "Hotels n'imirimo ya serivisi",
-      "desc": "Gukurikirana isuku, amagenamiterere, n'ibikoresho mu matsinda yose.",
-      "p1": "Gukurikirana ibikoresho by'abashyitsi n'imyenda mu gihe nyacyo.",
-      "p2": "Gukurikirana isoko ry'ibikoresho bisubiramo.",
-      "p3": "Sisititimu yo gusaba ibikoresho y'imbere mu bakozi."
-    },
-    "retail": {
-      "title": "Ubucuruzi n'ubuguzi",
-      "desc": "Kureba neza uko ibicuruzwa bigenda, gukurikirana isoko, n'inshingano ku mashami.",
-      "p1": "Guhuriza hamwe ibikoresho by'amashami menshi.",
-      "p2": "Guhuza n'abatanga serivisi no kugereranya ibiciro.",
-      "p3": "Gukurikirana ibyangiritse n'ibarura ry'ububiko."
-    },
-    "gov": {
-      "title": "Leta n'ibigo",
-      "desc": "Guhuza amasezerano y'isaba, raporo, n'inyandiko z'abatanga serivisi mu buryo bumwe buzewe.",
-      "p1": "Emezo ry'ikoranabuhanga ryo kugenzura ingengo y'imari.",
-      "p2": "Raporo ibarura ku buryo bwubahirizwa.",
-      "p3": "Gucunga abatunzi mu buryo bumwe."
-    }
   },
   "legal": {
     "privacyTitle": "Umutekano w'amakuru bwite",

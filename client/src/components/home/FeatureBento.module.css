@@ -128,11 +128,6 @@
   font-weight: var(--ec-fw-semibold);
 }
 
-.mono {
-  font-family: var(--ec-font-mono);
-  color: var(--ec-color-text-tertiary);
-}
-
 .pill {
   justify-self: start;
   padding: 2px var(--ec-space-2);
@@ -197,124 +192,12 @@
 .meterFill[data-level='56'] { width: 56%; }
 
 /* Approvals */
-.buttons {
-  display: flex;
-  gap: var(--ec-space-2);
-  margin-top: var(--ec-space-2);
-}
-
-.fakeOutline,
-.fakeSolid {
-  flex: 1;
-  padding: var(--ec-space-2);
-  border-radius: var(--ec-radius-full);
-  font-weight: var(--ec-fw-semibold);
-  text-align: center;
-}
-
-.fakeOutline {
-  border: 1px solid var(--ec-color-border-warm-strong);
-}
-
-.fakeSolid {
-  background: var(--ec-color-action);
-  color: var(--ec-color-on-action);
-}
 
 /* Proformas */
-.offer {
-  display: grid;
-  grid-template-columns: 76px minmax(0, 1fr) 20px;
-  align-items: center;
-  gap: var(--ec-space-3);
-  padding: var(--ec-space-2);
-  border: 1px solid transparent;
-  border-radius: var(--ec-radius-md);
-}
-
-.offerPicked {
-  border-color: var(--ec-color-action);
-  background: var(--ec-color-action-subtle);
-}
-
-.offerName {
-  font-weight: var(--ec-fw-medium);
-  white-space: nowrap;
-}
-
-.offerBar {
-  height: 6px;
-  border-radius: var(--ec-radius-full);
-  background: var(--ec-color-border-warm-strong);
-}
 
 /* The chosen offer gets a check in the last column */
-.offerCheck {
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: var(--ec-radius-full);
-  background: var(--ec-color-action);
-  color: var(--ec-color-on-action);
-}
-
-.offerPicked .offerBar {
-  background: var(--ec-color-action);
-}
-
-.offerBar[data-width='78'] { width: 78%; }
-.offerBar[data-width='54'] { width: 54%; }
-.offerBar[data-width='92'] { width: 92%; }
 
 /* Invoice to paid */
-.track {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  padding: var(--ec-space-5) var(--ec-space-4);
-}
-
-.trackStep {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--ec-space-2);
-}
-
-.dotDone,
-.dotNow {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: var(--ec-radius-full);
-}
-
-.dotDone {
-  background: var(--ec-color-action);
-  color: var(--ec-color-on-action);
-}
-
-.dotNow {
-  border: 2px solid var(--ec-color-action);
-  background: var(--ec-color-surface);
-  box-shadow: 0 0 0 4px var(--ec-color-action-subtle);
-}
-
-.trackLabel {
-  font-weight: var(--ec-fw-medium);
-}
-
-.trackLine {
-  position: absolute;
-  top: 11px;
-  left: calc(50% + 12px);
-  width: calc(100% - 24px);
-  height: 2px;
-  background: var(--ec-color-action);
-}
 
 /* Reports */
 .chart {

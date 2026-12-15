@@ -13,7 +13,7 @@
 
 .top {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) repeat(4, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
   gap: var(--ec-space-10);
   width: min(var(--ec-container), 100% - 2 * var(--ec-gutter));
   margin-inline: auto;
@@ -240,10 +240,10 @@ a.contact:hover {
 
 /* ---------- Responsive ---------- */
 
-/* Below 1280px the brand and newsletter take their own row above the four columns */
+/* Below 1280px the brand and newsletter take their own row above the three columns */
 @media (max-width: 1279px) {
   .top {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .brand {

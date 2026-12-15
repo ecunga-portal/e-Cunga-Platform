@@ -9,7 +9,6 @@ import AuthSplitLayout from './layouts/AuthSplitLayout.tsx';
 import AuthShowcase from './components/auth/AuthShowcase.tsx';
 import AppShell from './layouts/AppShell.tsx';
 import HomePage from './pages/public/HomePage.tsx';
-import PricingPage from './pages/public/PricingPage.tsx';
 import AboutPage from './pages/public/AboutPage.tsx';
 import ContactPage from './pages/public/ContactPage.tsx';
 import LegalNoticePage from './pages/public/LegalNoticePage.tsx';
@@ -20,7 +19,6 @@ import ResetPasswordPage from './pages/auth/ResetPasswordPage.tsx';
 import ActivateAccountPage from './pages/auth/ActivateAccountPage.tsx';
 import OAuthCallbackPage from './pages/auth/OAuthCallbackPage.tsx';
 import RoleDashboard from './pages/app/RoleDashboard.tsx';
-import EcosystemDetailPage from './pages/public/EcosystemDetailPage.tsx';
 import ThemeDocumentSync from './components/ThemeDocumentSync.tsx';
 
 function AppNotFound() {
@@ -37,14 +35,15 @@ export default function App() {
         <Routes>
           <Route element={<MainLayout />}>
             <Route index element={<HomePage />} />
-            <Route path="pricing" element={<PricingPage />} />
+            <Route path="pricing" element={<Navigate to="/#pricing" replace />} />
             <Route path="about" element={<AboutPage />} />
             <Route path="contact" element={<ContactPage />} />
             <Route path="privacy" element={<LegalNoticePage doc="privacy" />} />
             <Route path="terms" element={<LegalNoticePage doc="terms" />} />
             <Route path="cookies" element={<LegalNoticePage doc="cookies" />} />
             <Route path="security" element={<LegalNoticePage doc="security" />} />
-            <Route path="ecosystem/:id" element={<EcosystemDetailPage />} />
+            {/* Pricing and the sector pages now live on the landing page. */}
+            <Route path="ecosystem/*" element={<Navigate to="/#sectors" replace />} />
           </Route>
 
           <Route path="auth/callback" element={<OAuthCallbackPage />} />

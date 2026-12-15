@@ -1,9 +1,8 @@
-import { Link } from 'react-router-dom';
 import { useI18n } from '../../i18n/I18nContext.tsx';
 import { NavGlyph, type NavGlyphName } from '../site/NavGlyph.tsx';
 import styles from './SectorSection.module.css';
 
-/* Sectors: one card per sector, each linking to its /ecosystem/:id page. */
+/* Sectors: one card per sector. The product is the same for all of them, so there are no per-sector pages. */
 
 const SECTORS: { id: string; card: string; icon: NavGlyphName }[] = [
   { id: 'healthcare', card: 'Health', icon: 'health' },
@@ -28,17 +27,12 @@ export default function SectorSection() {
 
         <ul className={styles.grid}>
           {SECTORS.map((sector) => (
-            <li key={sector.id}>
-              <Link to={`/ecosystem/${sector.id}`} className={styles.card}>
-                <span className={styles.icon}>
-                  <NavGlyph name={sector.icon} />
-                </span>
-                <h3 className={styles.cardTitle}>{t(`home.card${sector.card}Title`)}</h3>
-                <p className={styles.cardBody}>{t(`home.card${sector.card}Body`)}</p>
-                <span className={styles.more}>
-                  {t('home.sectors.more')} <span aria-hidden>→</span>
-                </span>
-              </Link>
+            <li key={sector.id} className={styles.card}>
+              <span className={styles.icon}>
+                <NavGlyph name={sector.icon} />
+              </span>
+              <h3 className={styles.cardTitle}>{t(`home.card${sector.card}Title`)}</h3>
+              <p className={styles.cardBody}>{t(`home.card${sector.card}Body`)}</p>
             </li>
           ))}
         </ul>

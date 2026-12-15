@@ -12,8 +12,8 @@ Monorepo with npm workspaces:
 - `pages/public/` — marketing pages (home, pricing, contact, ecosystem, legal) and their shared `MarketingPages.module.css`.
 - `pages/auth/` — sign in, sign up, password recovery, activation, OAuth callback. `AuthForms.module.css` lives here too (the dashboard uses its `.error`).
 - `pages/app/` — dashboards (not ours).
-- `components/home/` — home page sections, one component each (hero exploded view and How it works in `HomeJourney`, problem, features bento, role tabs, sectors, suppliers, About band, FAQ, closing call-to-action).
-- `components/auth/` — auth form pieces. `components/site/` — public-site chrome used by `MainLayout`/`AuthSplitLayout` (SiteHeader, SiteFooter, BrandLockup, HashSectionLink, HomeTopLink, ScrollToTop). The menus live in `siteNav.ts`, shared by the header and footer: add a page there and both pick it up.
+- `components/home/` — landing page sections, one component each (hero exploded view, problem and How it works with a role chip per step in `HomeJourney`, features bento, sectors, suppliers, pricing, FAQ, contact).
+- `components/auth/` — auth form pieces. `components/site/` — public-site chrome used by `MainLayout`/`AuthSplitLayout` (SiteHeader, SiteFooter, BrandLockup, HashSectionLink, HomeTopLink, ScrollToTop). The links live in `siteNav.ts`. The public site is one landing page: every header link scrolls to a section (no dropdowns, at most 5 links), and the footer repeats them as a sitemap plus the real pages (About, legal). `/pricing` and `/ecosystem/*` redirect to their sections; `/about` and `/contact` (the form) stay as pages, reached from buttons and the footer.
 - `components/` (top level) — shared with the dashboards; moving these means editing dashboard imports, so leave them.
 - `layouts/`, `hooks/`, `utils/`, `context/`, `i18n/`, `styles/tokens.css` as named.
 

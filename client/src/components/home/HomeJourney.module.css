@@ -233,6 +233,17 @@
   font-size: var(--ec-fs-xs);
 }
 
+.stepRole {
+  margin-left: var(--ec-space-1);
+  padding: 2px var(--ec-space-2);
+  border: 1px solid var(--ec-color-border-warm);
+  border-radius: var(--ec-radius-full);
+  font-size: var(--ec-fs-xs);
+  line-height: var(--ec-lh-xs);
+  font-weight: var(--ec-fw-medium);
+  color: var(--ec-color-text-secondary);
+}
+
 .stepTitle {
   font-size: var(--ec-fs-2xl);
   line-height: var(--ec-lh-2xl);
