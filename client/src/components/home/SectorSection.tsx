@@ -2,7 +2,11 @@ import { useI18n } from '../../i18n/I18nContext.tsx';
 import { NavGlyph, type NavGlyphName } from '../site/NavGlyph.tsx';
 import styles from './SectorSection.module.css';
 
-/* Sectors: one card per sector. The product is the same for all of them, so there are no per-sector pages. */
+/*
+ * Sectors: one card per sector. The product is the same for all of them, so
+ * there are no per-sector pages. On desktop the travelling requisition glides
+ * along the track above the cards; the card it is over gets `data-current`.
+ */
 
 const SECTORS: { id: string; card: string; icon: NavGlyphName }[] = [
   { id: 'healthcare', card: 'Health', icon: 'health' },
@@ -25,9 +29,11 @@ export default function SectorSection() {
           <p className={styles.lead}>{t('home.sectors.lead')}</p>
         </header>
 
+        <div className={styles.track} data-journey="sector-track" aria-hidden />
+
         <ul className={styles.grid}>
           {SECTORS.map((sector) => (
-            <li key={sector.id} className={styles.card}>
+            <li key={sector.id} className={styles.card} data-journey-sector={sector.id}>
               <span className={styles.icon}>
                 <NavGlyph name={sector.icon} />
               </span>

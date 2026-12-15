@@ -181,6 +181,17 @@
   color: var(--ec-color-text-secondary);
 }
 
+/* Draft: one dashed placeholder row */
+.draftItem {
+  margin: 0;
+  padding: var(--ec-space-3);
+  border: 1px dashed var(--ec-color-border-warm-strong);
+  border-radius: var(--ec-radius-md);
+  color: var(--ec-color-text-tertiary);
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+}
+
 .items {
   display: flex;
   flex-direction: column;

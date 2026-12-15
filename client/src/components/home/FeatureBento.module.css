@@ -183,12 +183,30 @@
   background: var(--ec-color-success-solid);
 }
 
-.meterLow {
-  background: var(--ec-color-warning-solid);
+/* Restocked row (the journey's landing spot): --arrive 0 → 1 fills it from 18% */
+.meterRestock {
+  width: calc(18% + 82% * var(--arrive, 1));
+  background: color-mix(in oklch, var(--ec-color-warning-solid), var(--ec-color-success-solid) calc(var(--arrive, 1) * 100%));
+}
+
+.pillSwap {
+  display: grid;
+  justify-self: start;
+}
+
+.pillSwap > .pill {
+  grid-area: 1 / 1;
+}
+
+.pillBefore {
+  opacity: calc(1 - var(--arrive, 1));
+}
+
+.pillAfter {
+  opacity: var(--arrive, 1);
 }
 
 .meterFill[data-level='82'] { width: 82%; }
-.meterFill[data-level='18'] { width: 18%; }
 .meterFill[data-level='56'] { width: 56%; }
 
 /* Approvals */

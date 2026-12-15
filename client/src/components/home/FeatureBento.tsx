@@ -16,22 +16,32 @@ function StockArt() {
     { name: t('home.hero.lowStockItem'), level: 18, low: true },
     { name: t('home.bento.artGauze'), level: 56, low: false },
   ];
+  // The low row is where the travelling requisition lands: as it arrives (--arrive 0 → 1, set by
+  // usePageJourney) the bar fills and "Low stock" turns into "In stock". Without the journey it shows restocked.
   return (
     <div className={styles.panel}>
-      {rows.map((row) => (
-        <div key={row.name} className={styles.stockRow}>
-          <span className={styles.stockName}>{row.name}</span>
-          <span className={styles.meter}>
-            <span
-              className={row.low ? `${styles.meterFill} ${styles.meterLow}` : styles.meterFill}
-              data-level={row.level}
-            />
-          </span>
-          <span className={row.low ? `${styles.pill} ${styles.pillWarning}` : `${styles.pill} ${styles.pillSuccess}`}>
-            {row.low ? t('home.hero.lowStock') : t('home.bento.artInStock')}
-          </span>
-        </div>
-      ))}
+      {rows.map((row) =>
+        row.low ? (
+          <div key={row.name} className={`${styles.stockRow} ${styles.restock}`} data-journey="stock">
+            <span className={styles.stockName}>{row.name}</span>
+            <span className={styles.meter}>
+              <span className={`${styles.meterFill} ${styles.meterRestock}`} />
+            </span>
+            <span className={styles.pillSwap}>
+              <span className={`${styles.pill} ${styles.pillWarning} ${styles.pillBefore}`}>{t('home.hero.lowStock')}</span>
+              <span className={`${styles.pill} ${styles.pillSuccess} ${styles.pillAfter}`}>{t('home.bento.artInStock')}</span>
+            </span>
+          </div>
+        ) : (
+          <div key={row.name} className={styles.stockRow}>
+            <span className={styles.stockName}>{row.name}</span>
+            <span className={styles.meter}>
+              <span className={styles.meterFill} data-level={row.level} />
+            </span>
+            <span className={`${styles.pill} ${styles.pillSuccess}`}>{t('home.bento.artInStock')}</span>
+          </div>
+        )
+      )}
     </div>
   );
 }

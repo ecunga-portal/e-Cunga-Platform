@@ -108,7 +108,7 @@ const HeroScene = forwardRef<HTMLDivElement, HeroSceneProps>(function HeroScene(
         </div>
       </div>
 
-      <div ref={slotRef} className={styles.slot}>
+      <div ref={slotRef} className={styles.slot} data-journey="hero-slot">
         {slot}
       </div>
     </div>

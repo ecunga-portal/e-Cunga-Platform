@@ -462,6 +462,15 @@ const eng = {
       "q6": "Is it available in Kinyarwanda?",
       "a6": "Not yet. We're translating e-Cunga Portal into Kinyarwanda; for now it's in English."
     },
+    "journey": {
+      "byHealth": "Requested by the pharmacy",
+      "byHotel": "Requested by housekeeping",
+      "byRetail": "Requested by the shop floor",
+      "byPublic": "Requested by the district office",
+      "draftTitle": "Your first request",
+      "draftStatus": "Draft",
+      "draftItem": "Add the items your team needs"
+    },
     "pricing": {
       "eyebrow": "Pricing"
     },
@@ -915,7 +924,7 @@ const eng = {
     "accountInactive": "This account has been disabled. For more information, please contact us at hello.ecunga@gmail.com or +250 781 975 074."
   },
   "pricing": {
-    "heroTitle": "Simple pricing",
+    "heroTitle": "Pricing",
     "heroSub": "Pick a plan that fits your team. You can change later.",
     "monthly": "Monthly",
     "annual": "Annual",

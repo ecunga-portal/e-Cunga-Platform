@@ -4,15 +4,15 @@ import { useI18n } from '../../i18n/I18nContext.tsx';
 import HeroScene from './HeroScene.tsx';
 import ProblemSection from './ProblemSection.tsx';
 import RequisitionCard, { FLOW_STEPS, type FlowStep } from './RequisitionCard.tsx';
-import { useHomeJourney } from './useHomeJourney.ts';
 import styles from './HomeJourney.module.css';
 
 /*
  * The top of the home page: the hero (with its exploded workspace), the
- * problem, and the How it works walkthrough. One requisition card lifts out of
- * the hero, flies down past the problem into the walkthrough's sticky stage,
- * then moves through the workflow as the steps scroll past. Each step names
- * the role that does it, so this section also covers "who does what".
+ * problem, and the How it works walkthrough, whose sticky stage card moves
+ * through the workflow as the steps scroll past. Each step names the role that
+ * does it, so this section also covers "who does what". The card that flies
+ * between sections lives in the page (usePageJourney); the `data-journey`
+ * marks below are its stops.
  */
 
 /** Who does each step (labels are roles.<key>). */
@@ -27,20 +27,14 @@ const STEP_ROLE: Record<FlowStep, 'clerk' | 'supervisor' | 'supplier' | 'account
 interface HomeJourneyProps {
   /** Rendered under the hero buttons (the trusted-partner strip). */
   heroFooter?: ReactNode;
+  /** The page-long card journey is running: the hero card and the stage card make way for it. */
+  journey: boolean;
 }
 
-export default function HomeJourney({ heroFooter }: HomeJourneyProps) {
+export default function HomeJourney({ heroFooter, journey }: HomeJourneyProps) {
   const { t } = useI18n();
-  const root = useRef<HTMLDivElement>(null);
-  const hero = useRef<HTMLElement>(null);
-  const heroSlot = useRef<HTMLDivElement>(null);
-  const stageColumn = useRef<HTMLDivElement>(null);
-  const stage = useRef<HTMLDivElement>(null);
-  const traveler = useRef<HTMLDivElement>(null);
   const stepRefs = useRef<(HTMLElement | null)[]>([]);
   const [activeStep, setActiveStep] = useState<FlowStep>('request');
-
-  const { enabled, landed } = useHomeJourney({ root, hero, heroSlot, stageColumn, stage, traveler });
 
   // The step crossing the middle of the viewport drives the stage card.
   useEffect(() => {
@@ -60,8 +54,8 @@ export default function HomeJourney({ heroFooter }: HomeJourneyProps) {
   }, []);
 
   return (
-    <div ref={root} className={styles.journey} data-home-journey>
-      <section ref={hero} className={styles.hero}>
+    <div className={styles.journey}>
+      <section className={styles.hero} data-journey="hero">
         <div className={styles.heroInner}>
           <div className={styles.heroCopy}>
             <p className={styles.eyebrow}>{t('home.heroEyebrow')}</p>
@@ -78,15 +72,14 @@ export default function HomeJourney({ heroFooter }: HomeJourneyProps) {
           </div>
           <div className={styles.heroArt}>
             <HeroScene
-              ref={heroSlot}
-              slot={<RequisitionCard step="request" decorative className={enabled ? styles.hiddenCard : undefined} />}
+              slot={<RequisitionCard step="request" decorative className={journey ? styles.hiddenCard : undefined} />}
             />
           </div>
         </div>
         {heroFooter ? <div className={styles.heroFooter}>{heroFooter}</div> : null}
       </section>
 
-      <ProblemSection lane={enabled} />
+      <ProblemSection lane={journey} />
 
       <section id="how-it-works" className={styles.flow} aria-labelledby="how-it-works-title">
         <div className={styles.flowInner}>
@@ -123,8 +116,8 @@ export default function HomeJourney({ heroFooter }: HomeJourneyProps) {
               ))}
             </ol>
 
-            <div ref={stageColumn} className={styles.stageColumn}>
-              <div ref={stage} className={`${styles.stage} ${landed ? '' : styles.hiddenCard}`}>
+            <div className={styles.stageColumn} data-journey="stage-column">
+              <div className={styles.stage} data-journey="stage" data-step={activeStep}>
                 <RequisitionCard step={activeStep} />
               </div>
             </div>
@@ -132,11 +125,6 @@ export default function HomeJourney({ heroFooter }: HomeJourneyProps) {
         </div>
       </section>
 
-      {enabled ? (
-        <div ref={traveler} className={`${styles.traveler} ${landed ? styles.travelerDone : ''}`} aria-hidden>
-          <RequisitionCard step="request" decorative />
-        </div>
-      ) : null}
     </div>
   );
 }

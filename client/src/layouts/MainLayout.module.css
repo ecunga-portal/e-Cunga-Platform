@@ -1,3 +1,14 @@
+/*
+ * theme.css gives body and #root overflow-x: hidden, which makes them scroll containers that never
+ * scroll, so nothing on the public site could stick (the How it works stage, the journey
+ * chip). On public pages only, clip instead: same horizontal clipping, no scroll container.
+ * (theme.css also styles the dashboards, so it stays as it is.)
+ */
+:global(body):has(.page),
+:global(#root):has(.page) {
+  overflow-x: clip;
+}
+
 .page {
   /* Space the fixed SiteHeader takes: 12px offset + 60px bar */
   --site-header-h: 72px;

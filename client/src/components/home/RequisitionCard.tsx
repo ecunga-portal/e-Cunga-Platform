@@ -3,7 +3,8 @@ import styles from './RequisitionCard.module.css';
 
 /*
  * The requisition that travels down the home page: REQ-0142 shown at one of
- * five workflow steps. Every figure is illustrative sample data.
+ * five workflow steps, or (`draft`) a new, empty REQ-0143. Every figure is
+ * illustrative sample data.
  */
 
 export const FLOW_STEPS = ['request', 'approve', 'compare', 'pay', 'close'] as const;
@@ -25,8 +26,12 @@ function Check({ size = 12 }: { size?: number }) {
   );
 }
 
-function StepBody({ step }: { step: FlowStep }) {
+function StepBody({ step, draft }: { step: FlowStep; draft: boolean }) {
   const { t } = useI18n();
+
+  if (draft) {
+    return <p className={styles.draftItem}>{t('home.journey.draftItem')}</p>;
+  }
 
   if (step === 'approve') {
     return (
@@ -106,24 +111,28 @@ function StepBody({ step }: { step: FlowStep }) {
 
 interface RequisitionCardProps {
   step: FlowStep;
+  /** Who asked, under the code. Defaults to the pharmacy. */
+  requestedBy?: string;
+  /** A new requisition with nothing in it yet (REQ-0143, "Draft"). */
+  draft?: boolean;
   /** Decorative copies (the travelling card) are hidden from assistive tech. */
   decorative?: boolean;
   className?: string;
 }
 
-export default function RequisitionCard({ step, decorative = false, className }: RequisitionCardProps) {
+export default function RequisitionCard({ step, requestedBy, draft = false, decorative = false, className }: RequisitionCardProps) {
   const { t } = useI18n();
-  const index = FLOW_STEPS.indexOf(step);
-  const status = STATUS[step];
+  const index = draft ? -1 : FLOW_STEPS.indexOf(step);
+  const status = draft ? { key: 'home.journey.draftStatus', tone: styles.toneBrand } : STATUS[step];
 
   return (
     <div className={`${styles.card} ${className ?? ''}`} aria-hidden={decorative || undefined}>
       <div className={styles.head}>
         <div>
-          <p className={styles.code}>REQ-0142</p>
-          <p className={styles.title}>{t('home.flow.cardRequestedBy')}</p>
+          <p className={styles.code}>{draft ? 'REQ-0143' : 'REQ-0142'}</p>
+          <p className={styles.title}>{draft ? t('home.journey.draftTitle') : (requestedBy ?? t('home.flow.cardRequestedBy'))}</p>
         </div>
-        <span key={step} className={`${styles.status} ${status.tone}`}>
+        <span key={draft ? 'draft' : step} className={`${styles.status} ${status.tone}`}>
           {t(status.key)}
         </span>
       </div>
@@ -138,8 +147,8 @@ export default function RequisitionCard({ step, decorative = false, className }:
       </ol>
 
       <div className={styles.body}>
-        <div key={step} className={styles.bodyInner}>
-          <StepBody step={step} />
+        <div key={draft ? 'draft' : step} className={styles.bodyInner}>
+          <StepBody step={step} draft={draft} />
         </div>
       </div>
     </div>

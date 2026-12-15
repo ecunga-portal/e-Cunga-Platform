@@ -274,34 +274,13 @@
   margin-inline: auto;
 }
 
-/* ---------- The travelling card ---------- */
+/* While the page journey runs, the stage card shows only while the travelling card is hidden in it */
 
-.traveler {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 5;
-  width: 400px;
-  transform-origin: 0 0;
-  pointer-events: none;
-  will-change: transform;
-  animation: fadeIn var(--ec-duration-slow) var(--ec-ease-out) 700ms both;
+:global([data-journey-phase='fly']) .stage {
+  visibility: hidden;
 }
 
 /* Deeper shadow mid-flight, as if lifted off the page */
-.traveler::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: var(--ec-radius-xl);
-  box-shadow: 0 40px 80px -20px rgb(105 39 81 / 0.35);
-  opacity: var(--lift, 0);
-}
-
-.travelerDone {
-  visibility: hidden;
-}
 
 .hiddenCard {
   visibility: hidden;
@@ -311,12 +290,6 @@
   from {
     opacity: 0;
     translate: 0 12px;
-  }
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
   }
 }
 
@@ -396,8 +369,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .heroCopy,
-  .traveler {
+  .heroCopy {
     animation: none;
   }
 }

@@ -1,4 +1,5 @@
 .page {
+  position: relative;
   width: 100%;
   overflow: clip;
 }
@@ -87,4 +88,60 @@
   .trustedTrack {
     animation: none;
   }
+}
+
+/* ---------- Journey: the chip the requisition parks as over Pricing and FAQ ---------- */
+
+.parkLane {
+  position: relative;
+}
+
+/* Only where the page margin is wide enough to hold it clear of the content */
+.chipRail {
+  display: none;
+}
+
+@media (min-width: 1440px) {
+  .page[data-journey='on'] .chipRail {
+    display: block;
+    position: absolute;
+    top: 0;
+    right: var(--ec-space-3);
+    bottom: 0;
+    z-index: 4;
+    pointer-events: none;
+  }
+}
+
+.chip {
+  position: sticky;
+  top: 50vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ec-space-1);
+  padding: var(--ec-space-2) var(--ec-space-3);
+  border: 1px solid var(--ec-color-border-warm);
+  border-radius: var(--ec-radius-lg);
+  background: var(--ec-color-surface);
+  box-shadow: var(--ec-shadow-md);
+  opacity: var(--park, 0);
+  font-family: var(--ec-font-brand);
+}
+
+.chipCode {
+  font-family: var(--ec-font-mono);
+  font-size: var(--ec-fs-xs);
+  line-height: var(--ec-lh-xs);
+  color: var(--ec-color-text-secondary);
+}
+
+.chipStatus {
+  padding: 0 var(--ec-space-2);
+  border-radius: var(--ec-radius-full);
+  background: var(--ec-color-action-subtle);
+  color: var(--ec-color-action-text);
+  font-size: var(--ec-fs-xs);
+  line-height: var(--ec-lh-xs);
+  font-weight: var(--ec-fw-semibold);
 }

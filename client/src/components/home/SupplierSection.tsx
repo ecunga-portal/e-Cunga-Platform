@@ -5,7 +5,8 @@ import styles from './SupplierSection.module.css';
 /*
  * For suppliers: the other side of e-Cunga. Copy on the left, an illustrated
  * supplier inbox on a plum panel on the right. Sample data stays illustrative
- * (REQ-0142, "Organization A").
+ * (REQ-0142, "Organization A"). The top row is where the travelling requisition
+ * lands on desktop: it fades in as the card arrives (--arrive, set by usePageJourney).
  */
 
 const POINTS = ['list', 'inbox', 'docs', 'pay'] as const;
@@ -75,7 +76,11 @@ export default function SupplierSection() {
             </div>
             <ul className={styles.rows}>
               {REQUESTS.map((req, i) => (
-                <li key={req.id} className={i === 0 ? `${styles.row} ${styles.rowOpen}` : styles.row}>
+                <li
+                  key={req.id}
+                  className={i === 0 ? `${styles.row} ${styles.rowOpen}` : styles.row}
+                  data-journey={i === 0 ? 'supplier' : undefined}
+                >
                   <span className={styles.avatar}>{req.org}</span>
                   <div className={styles.rowText}>
                     <p className={styles.rowOrg}>{t(`home.suppliers.artOrg${req.org}`)}</p>

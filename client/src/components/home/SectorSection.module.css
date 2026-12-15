@@ -57,6 +57,27 @@
   list-style: none;
 }
 
+/* Room for the travelling requisition (desktop journey only), with a line it rides along */
+.track {
+  display: none;
+}
+
+:global([data-journey='on']) .track {
+  display: block;
+  position: relative;
+  height: 200px;
+  margin-bottom: var(--ec-space-6);
+}
+
+:global([data-journey='on']) .track::after {
+  content: '';
+  position: absolute;
+  right: 12.5%;
+  bottom: 0;
+  left: 12.5%;
+  border-top: 1px dashed var(--ec-color-border-warm-strong);
+}
+
 .card {
   display: flex;
   flex-direction: column;
@@ -65,6 +86,15 @@
   border: 1px solid var(--ec-color-border-warm);
   border-radius: var(--ec-radius-xl);
   background: var(--ec-color-surface);
+  transition:
+    border-color var(--ec-duration-base) var(--ec-ease-standard),
+    box-shadow var(--ec-duration-base) var(--ec-ease-standard);
+}
+
+/* The sector the travelling requisition is over */
+.card[data-current='true'] {
+  border-color: var(--ec-color-action);
+  box-shadow: var(--ec-shadow-md);
 }
 
 .icon {
