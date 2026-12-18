@@ -171,17 +171,15 @@
 .cardBody {
   flex: 1;
   margin-top: var(--ec-space-2);
-  font-size: var(--ec-fs-sm);
-  line-height: var(--ec-lh-sm);
+  font-size: var(--ec-fs-md);
+  line-height: var(--ec-lh-md);
   color: var(--ec-color-text-secondary);
 }
 
 /* The first and third cards are plum, like the hero */
 .card:nth-child(odd) {
   border-color: transparent;
-  background:
-    radial-gradient(120% 80% at 50% 0%, var(--ec-plum-600) 0%, transparent 60%),
-    var(--ec-plum-700);
+  background: var(--ec-plum-700);
   color: var(--ec-ink-0);
 }
 

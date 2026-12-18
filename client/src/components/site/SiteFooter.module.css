@@ -170,8 +170,8 @@ a.contact:hover {
 
 .hours {
   margin-top: var(--ec-space-3);
-  font-size: var(--ec-fs-xs);
-  line-height: var(--ec-lh-xs);
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   color: rgb(255 255 255 / 0.55);
 }
 
@@ -217,8 +217,8 @@ a.contact:hover {
   /* Room on the right for the floating Help button */
   padding: var(--ec-space-6) 72px var(--ec-space-6) 0;
   border-top: 1px solid rgb(255 255 255 / 0.12);
-  font-size: var(--ec-fs-xs);
-  line-height: var(--ec-lh-xs);
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   color: rgb(255 255 255 / 0.55);
 }
 

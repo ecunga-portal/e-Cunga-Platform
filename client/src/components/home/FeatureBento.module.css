@@ -81,8 +81,8 @@
 
 .tileBody {
   margin-top: var(--ec-space-2);
-  font-size: var(--ec-fs-sm);
-  line-height: var(--ec-lh-sm);
+  font-size: var(--ec-fs-md);
+  line-height: var(--ec-lh-md);
   color: var(--ec-color-text-secondary);
 }
 
@@ -93,9 +93,7 @@
   min-height: 160px;
   padding: var(--ec-space-4);
   border-radius: var(--ec-radius-lg);
-  background:
-    radial-gradient(var(--ec-color-border-warm) 1px, transparent 1.5px) 0 0 / 16px 16px,
-    var(--ec-color-bg-warm);
+  background: var(--ec-color-surface-warm);
 }
 
 /* ---------- Shared illustration pieces ---------- */

@@ -103,8 +103,8 @@
 
 .itemBody {
   margin-top: var(--ec-space-1);
-  font-size: var(--ec-fs-sm);
-  line-height: var(--ec-lh-sm);
+  font-size: var(--ec-fs-md);
+  line-height: var(--ec-lh-md);
   color: var(--ec-color-text-secondary);
 }
 

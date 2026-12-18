@@ -285,7 +285,7 @@
   border-radius: var(--ec-radius-full);
   background: var(--ec-color-action-subtle);
   color: var(--ec-color-action-text);
-  font-weight: var(--ec-fw-bold);
+  font-weight: var(--ec-fw-semibold);
 }
 
 .quoteName {
@@ -323,7 +323,8 @@
 .amount {
   font-size: var(--ec-fs-2xl);
   line-height: var(--ec-lh-2xl);
-  font-weight: var(--ec-fw-extrabold);
+  font-weight: var(--ec-fw-semibold);
+  font-variant-numeric: tabular-nums;
   letter-spacing: var(--ec-tracking-tight);
 }
 

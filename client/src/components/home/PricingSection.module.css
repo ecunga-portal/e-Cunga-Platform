@@ -2,10 +2,7 @@
 
 .section {
   padding: var(--ec-section-y) 0;
-  background:
-    radial-gradient(rgb(255 255 255 / 0.14) 1px, transparent 1.5px) 0 0 / 20px 20px,
-    radial-gradient(80% 60% at 50% 0%, var(--ec-plum-600) 0%, transparent 70%),
-    var(--ec-plum-700);
+  background: var(--ec-plum-700);
   font-family: var(--ec-font-brand);
   color: var(--ec-ink-0);
 }
@@ -164,7 +161,8 @@
 .amount {
   font-size: var(--ec-fs-4xl);
   line-height: var(--ec-lh-4xl);
-  font-weight: var(--ec-fw-extrabold);
+  font-weight: var(--ec-fw-semibold);
+  font-variant-numeric: tabular-nums;
   letter-spacing: var(--ec-tracking-tight);
 }
 
@@ -228,8 +226,8 @@
 .point {
   display: flex;
   gap: var(--ec-space-2);
-  font-size: var(--ec-fs-sm);
-  line-height: var(--ec-lh-sm);
+  font-size: var(--ec-fs-md);
+  line-height: var(--ec-lh-md);
   color: var(--ec-color-text-secondary);
 }
 

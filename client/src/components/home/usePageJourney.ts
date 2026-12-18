@@ -165,7 +165,14 @@ export function usePageJourney(root: RefObject<HTMLElement | null>, traveler: Re
       const atReport = Math.max(docTop(report) - 0.6 * vh, leaveStage + 1);
 
       const atSupplier = docTop(supplier) - 0.6 * vh;
-      const contactPose = fit(contact);
+      // Contact: fit inside the slot by width and height, centred, so the card never spills onto the details below.
+      const contactRect = contact.getBoundingClientRect();
+      const contactScale = Math.min(contactRect.width / cardW, contactRect.height / cardH);
+      const contactPose: Pose = {
+        x: contactRect.left - rootRect.left + (contactRect.width - cardW * contactScale) / 2,
+        y: contactRect.top - rootRect.top,
+        scale: contactScale,
+      };
       const maxScroll = document.documentElement.scrollHeight - vh;
       const atContact = Math.max(Math.min(docTop(contact) - 0.4 * vh, maxScroll - 1), atSupplier + 2);
       const chipShown = !!chip && chip.offsetWidth > 0;

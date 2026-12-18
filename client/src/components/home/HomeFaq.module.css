@@ -101,8 +101,8 @@
 .answer {
   max-width: 620px;
   padding-bottom: var(--ec-space-5);
-  font-size: var(--ec-fs-sm);
-  line-height: var(--ec-lh-sm);
+  font-size: var(--ec-fs-md);
+  line-height: var(--ec-lh-md);
   color: var(--ec-color-text-secondary);
 }
 

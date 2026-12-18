@@ -425,7 +425,7 @@ const eng = {
     "logIn": "Log in",
     "bookDemo": "Book Demo",
     "hero": {
-      "title": "Buy smarter, from request to payment.",
+      "title": "From stock request to supplier payment",
       "lead": "e-Cunga Portal brings stock, requisitions, approvals and verified suppliers into one clear workspace for your whole team.",
       "primary": "Get started",
       "secondary": "Book a demo",
@@ -440,13 +440,13 @@ const eng = {
       "quotesIn": "3 proformas received"
     },
     "sectors": {
-      "title": "Made for the way your sector buys.",
+      "title": "Made for the way your sector buys",
       "lead": "Hospitals and clinics come first, and the same workflow fits hotels, shops and public institutions."
     },
     "faq": {
-      "title": "Questions, answered.",
+      "title": "Questions, answered",
       "lead": "Can't find what you're looking for?",
-      "contact": "Talk to our team.",
+      "contact": "Talk to our team",
       "q1": "Who is e-Cunga Portal for?",
       "a1": "Organizations in Rwanda that buy supplies, starting with hospitals and clinics and including hotels, shops and public institutions, and the suppliers who serve them.",
       "q2": "How do we get started?",
@@ -474,13 +474,13 @@ const eng = {
       "about": "About e-Cunga"
     },
     "cta": {
-      "title": "Bring every purchase into one place.",
+      "title": "Bring every purchase into one place",
       "lead": "Register your company and give your team one clear path from request to payment.",
       "primary": "Get started",
       "secondary": "Book a demo"
     },
     "bento": {
-      "title": "Everything a purchase needs, in one workspace.",
+      "title": "Everything a purchase needs, in one workspace",
       "lead": "From the shelf to the final payment, each step has its own screen and leaves a record.",
       "stockTitle": "Know what's on the shelf",
       "stockBody": "An inventory list with quantities and low-stock alerts, kept current by the people who use the stock.",
@@ -499,7 +499,7 @@ const eng = {
       "artMessageOut": "Yes, the proforma is attached."
     },
     "problem": {
-      "title": "Buying supplies still runs on paper and phone calls.",
+      "title": "Buying supplies still runs on paper and phone calls",
       "lead": "One purchase can pass through notebooks, chat threads and signatures on paper. That's where things slip.",
       "lostTitle": "Requests get lost",
       "lostBody": "Paper forms and chat messages are hard to follow, so nobody can tell which request is waiting on whom.",
@@ -512,7 +512,7 @@ const eng = {
       "link": "See how e-Cunga fixes this"
     },
     "suppliers": {
-      "title": "Get requests from organizations ready to buy.",
+      "title": "Get requests from organizations ready to buy",
       "lead": "Suppliers on e-Cunga list their products, answer requests with a proforma and follow each order to payment, all in one workspace.",
       "listTitle": "List your products and prices",
       "listBody": "Organizations browse the marketplace and connect with you.",
@@ -539,7 +539,7 @@ const eng = {
     },
     "flow": {
       "eyebrow": "How it works",
-      "title": "One requisition, from request to closed.",
+      "title": "One requisition, from request to closed",
       "lead": "Every role sees its own step, and nothing gets lost between people.",
       "stepLabel": "Step {n}",
       "next": "Next: {step}",
@@ -627,13 +627,13 @@ const eng = {
     "sectorRetail": "Retail",
     "sectorPublic": "Institutions",
     "cardHealthTitle": "Hospitals & clinics",
-    "cardHealthBody": "Track medicines, consumables, and departmental requests with better expiry and replenishment control.",
+    "cardHealthBody": "Track medicines and consumables, see what expires soon, and follow each ward's requests.",
     "cardHotelTitle": "Hotels",
-    "cardHotelBody": "Keep housekeeping, maintenance, and back-of-house supply flow visible across teams and branches.",
+    "cardHotelBody": "Housekeeping, kitchen and maintenance supplies, requested and approved in one place.",
     "cardRetailTitle": "Retail & wholesale",
-    "cardRetailBody": "Improve stock movement visibility, reorder discipline, and branch-level accountability.",
+    "cardRetailBody": "Follow stock across branches, restock before the shelf is empty, and know who ordered what.",
     "cardPublicTitle": "Institutions",
-    "cardPublicBody": "Standardize requisition approvals, reporting, and supplier documentation in one secure portal.",
+    "cardPublicBody": "Every approval, proforma and payment on record, ready when a purchase is checked.",
     "plansEyebrow": "Flexible plans",
     "plansTitle": "Flexible Plans for Growth",
     "plansCopy": "Choose the rollout that matches your current stock complexity and team size.",
@@ -940,38 +940,38 @@ const eng = {
     "priceEssYr": "240,000",
     "priceProYr": "480,000",
     "essentialPts": [
-      "Up to 100 SKU's",
+      "Up to 100 SKUs",
       "Access to marketplace",
       "1 month free trial",
-      "Invite 10 working staff",
-      "Auto Requisition & Manual requisition",
+      "Up to 10 staff accounts",
+      "Automatic and manual requisitions",
       "Weekly stock movement report",
-      "Smart mail notifications",
+      "Email notifications",
       "Access to suppliers"
     ],
     "professionalPts": [
-      "Unlimited SKU's",
+      "Unlimited SKUs",
       "Access to marketplace",
       "1 month free trial",
-      "Invite 15 working staff",
-      "Auto Requisition & Manual requisition",
+      "Up to 15 staff accounts",
+      "Automatic and manual requisitions",
       "Weekly stock movement report",
-      "Smart mail notifications",
+      "Email notifications",
       "Access to all suppliers"
     ],
     "customPts": [
-      "Unlimited SKU's",
+      "Unlimited SKUs",
       "Access to marketplace",
       "1 month free trial",
-      "Invite agreed working staff",
-      "Auto Requisition & Manual requisition",
+      "Staff accounts as agreed",
+      "Automatic and manual requisitions",
       "Weekly stock movement report",
-      "Smart mail notifications",
+      "Email notifications",
       "Access to all suppliers",
       "Custom feature development",
       "Dedicated support manager"
     ],
-    "ctaSales": "Contact Sales",
+    "ctaSales": "Contact sales",
     "faq1q": "Can I switch plans anytime?",
     "faq1a": "You can upgrade as your inventory operations grow, and our team will help migrate your workflows smoothly.",
     "faq2q": "Do you offer custom onboarding?",

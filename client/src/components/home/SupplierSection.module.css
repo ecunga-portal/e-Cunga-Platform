@@ -80,8 +80,8 @@
 
 .pointBody {
   margin-top: var(--ec-space-1);
-  font-size: var(--ec-fs-sm);
-  line-height: var(--ec-lh-sm);
+  font-size: var(--ec-fs-md);
+  line-height: var(--ec-lh-md);
   color: var(--ec-color-text-secondary);
 }
 
@@ -144,10 +144,7 @@
   min-height: 440px;
   padding: var(--ec-space-12) var(--ec-space-10);
   border-radius: var(--ec-radius-xl);
-  background:
-    radial-gradient(rgb(255 255 255 / 0.14) 1px, transparent 1.5px) 0 0 / 20px 20px,
-    radial-gradient(120% 80% at 50% 0%, var(--ec-plum-600) 0%, transparent 60%),
-    var(--ec-plum-700);
+  background: var(--ec-plum-700);
   overflow: hidden;
 }
 

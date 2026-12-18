@@ -92,7 +92,7 @@
 .chromeTitle {
   margin-left: var(--ec-space-2);
   font-size: var(--ec-fs-xs);
-  font-weight: var(--ec-fw-extrabold);
+  font-weight: var(--ec-fw-semibold);
   color: var(--ec-color-action-text);
 }
 
@@ -146,15 +146,16 @@
 }
 
 .kpi span {
-  font-size: 10px;
-  line-height: 14px;
+  font-size: var(--ec-fs-xs);
+  line-height: var(--ec-lh-xs);
   color: var(--ec-color-text-tertiary);
 }
 
 .kpi strong {
   font-size: var(--ec-fs-lg);
   line-height: var(--ec-lh-lg);
-  font-weight: var(--ec-fw-extrabold);
+  font-weight: var(--ec-fw-semibold);
+  font-variant-numeric: tabular-nums;
   color: var(--ec-color-text);
 }
 
@@ -309,9 +310,25 @@
   }
 }
 
+/*
+ * Phones: the exploded view would shrink to unreadable text, so show only the
+ * requisition card it holds, at full size.
+ */
 @media (max-width: 640px) {
   .scene {
-    zoom: 0.6;
+    width: 100%;
+    height: auto;
+    perspective: none;
+  }
+
+  .rig {
+    display: none;
+  }
+
+  .slot {
+    position: static;
+    width: 100%;
+    zoom: 1;
   }
 }
 

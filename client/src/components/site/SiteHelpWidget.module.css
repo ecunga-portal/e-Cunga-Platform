@@ -35,7 +35,8 @@
   border-radius: var(--ec-radius-full);
   background: var(--ec-color-action);
   color: var(--ec-color-on-action);
-  box-shadow: var(--ec-shadow-lg);
+  /* The white ring keeps the button visible when it floats over plum sections */
+  box-shadow: 0 0 0 2px var(--ec-color-surface), var(--ec-shadow-lg);
   cursor: pointer;
   pointer-events: auto;
   transition: background-color var(--ec-duration-fast) var(--ec-ease-standard);
@@ -47,7 +48,7 @@
 
 .fab:focus-visible {
   outline: none;
-  box-shadow: var(--ec-shadow-lg), var(--ec-focus-ring);
+  box-shadow: 0 0 0 2px var(--ec-color-surface), var(--ec-shadow-lg), var(--ec-focus-ring);
 }
 
 /* The chat icon turns into a close icon */
