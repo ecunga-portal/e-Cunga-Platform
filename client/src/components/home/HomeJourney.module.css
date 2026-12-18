@@ -415,14 +415,18 @@
     display: none;
   }
 
-  /* No stacking here: each card holds its own requisition, too tall to stick */
-  .steps {
-    gap: var(--ec-space-4);
+  /* Same stacking as desktop, but the cards stick just under the header
+     (each holds its own requisition, so they're too tall to centre). */
+  .flow {
+    --stack-top: calc(var(--site-header-h, 56px) + var(--ec-space-3));
+    --stack-step: 10px;
   }
 
-  .step,
-  .step:nth-child(n) {
-    position: static;
+  .steps {
+    gap: 8vh;
+  }
+
+  .step {
     min-height: 0;
   }
 

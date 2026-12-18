@@ -131,7 +131,7 @@ Plum and navy surfaces (header, hero, Pricing, Contact, the auth panel, step car
 | `--ec-gutter` | clamp(20–32px) | Page side padding |
 | `--ec-section-y` | clamp(56–80px) | Vertical padding of landing sections |
 
-**Breakpoints** (CSS variables can't be used in media queries, so write the literal values): 640 (phones), 768, 1024 (below it: single column, header menu sheet, no sticky stacking, no journey), 1280px. Short laptop screens use `@media (max-height: 760px) and (min-width: 1024px)` to tighten spacing.
+**Breakpoints** (CSS variables can't be used in media queries, so write the literal values): 640 (phones), 768, 1024 (below it: single column, header menu sheet, no journey; the How it works cards still stack, just under the header), 1280px. Short laptop screens use `@media (max-height: 760px) and (min-width: 1024px)` to tighten spacing.
 
 ## Shape
 
@@ -162,7 +162,7 @@ Shadows are navy-tinted and layered: `--ec-shadow-xs`, `-sm`, `-md` (hover, rais
 | `--ec-ease-out` | cubic-bezier(0.16, 1, 0.3, 1) | Entrances, growing |
 | `--ec-ease-in` | cubic-bezier(0.4, 0, 1, 1) | Exits |
 
-All durations drop to 0 under `prefers-reduced-motion`, so a component using the tokens needs no extra CSS. Scroll-driven effects (the journey, stacking cards) are off below 1024px and under reduced motion.
+All durations drop to 0 under `prefers-reduced-motion`, so a component using the tokens needs no extra CSS. The travelling journey is off below 1024px and under reduced motion; the How it works cards stack on every screen size.
 
 Allowed: colour and border changes, a small zoom on cards (scale 1.03), sliding highlights, scroll-linked movement. Not allowed: blur-ins, staggered build-ups, moving buttons on hover.
 
