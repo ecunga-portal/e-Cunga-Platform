@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 import User from '../../src/models/User.js';
 import StockItem from '../../src/models/StockItem.js';
 
-const uri = process.env.MONGODB_URI;
+const uri = (process.env.MONGO_URI || process.env.MONGODB_URI);
 if (!uri) throw new Error('MONGODB_URI is not set.');
 await mongoose.connect(uri);
 

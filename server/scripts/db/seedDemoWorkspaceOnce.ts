@@ -8,7 +8,7 @@ import 'dotenv/config';
 import mongoose from 'mongoose';
 import { seedDemoWorkspace } from '../../src/database/seeders/demoWorkspace.seeder.js';
 
-const uri = process.env.MONGODB_URI?.trim();
+const uri = (process.env.MONGO_URI || process.env.MONGODB_URI)?.trim();
 if (!uri) {
   console.error('MONGODB_URI is not set.');
   process.exit(1);

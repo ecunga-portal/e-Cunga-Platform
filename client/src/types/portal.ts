@@ -181,6 +181,8 @@ export interface Invoice {
   deliveryNoteUrl: string;
   finalInvoiceUrl: string;
   paymentProofUrl: string;
+  receiptUrl: string;
+  receiptSentAt: string;
   paymentChannel: string;
   dueDate: string;
   paymentDeadline: string;
@@ -205,6 +207,8 @@ export interface SupplierCatalogItem {
   unit: string;
   description: string;
   storageLocation: string;
+  batchNumber?: string;
+  expiryDate?: string;
   listed: boolean;
 }
 

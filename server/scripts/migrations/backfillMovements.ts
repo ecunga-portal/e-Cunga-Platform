@@ -11,7 +11,7 @@ interface StringIdDocument extends Document {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.join(__dirname, '../../.env') });
 
-const uri = process.env.MONGODB_URI?.trim() ?? '';
+const uri = (process.env.MONGO_URI || process.env.MONGODB_URI)?.trim() ?? '';
 if (!uri) {
   console.error('MONGODB_URI is not set. Add it to server/.env.');
   process.exit(1);

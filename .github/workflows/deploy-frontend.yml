@@ -1,0 +1,59 @@
+name: Deploy Frontend (Netlify)
+
+# Builds the client and publishes it to Netlify on every push to main.
+# This uses a direct CLI deploy (NETLIFY_AUTH_TOKEN + NETLIFY_SITE_ID) so it keeps
+# working even when the site's git integration is disconnected.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "client/**"
+      - "netlify.toml"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/deploy-frontend.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-netlify-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and deploy client
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22 # netlify-cli 23 requires Node >= 22.12
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build client
+        run: npm --workspace ecunga-client run build
+        env:
+          VITE_API_URL: https://e-cunga-platform-b6so.onrender.com
+
+      - name: Deploy to Netlify
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${NETLIFY_AUTH_TOKEN:-}" ] || [ -z "${NETLIFY_SITE_ID:-}" ]; then
+            echo "::error::NETLIFY_AUTH_TOKEN and NETLIFY_SITE_ID repository secrets are required."
+            exit 1
+          fi
+
+          npx --yes netlify-cli@latest deploy \
+            --prod \
+            --filter ecunga-client \
+            --dir="${GITHUB_WORKSPACE}/client/dist" \
+            --site "${NETLIFY_SITE_ID}" \
+            --auth "${NETLIFY_AUTH_TOKEN}" \
+            --message "GitHub ${GITHUB_SHA::7}: ${GITHUB_EVENT_NAME}"

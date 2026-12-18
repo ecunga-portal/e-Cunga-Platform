@@ -70,13 +70,9 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
   ],
   supplier: [
     { segment: 'dashboard', label: 'Dashboard' },
-    { segment: 'supervisors', label: 'Supervisors' },
-    { segment: 'inbox', label: 'Request & Proformas' },
-    { segment: 'documents', label: 'Invoice' },
-    { segment: 'products', label: 'Products' },
+    { segment: 'orders', label: 'Orders' },
+    { segment: 'inventory', label: 'Products & stock' },
     { segment: 'reports', label: 'Reports' },
-    { segment: 'delivery', label: 'Delivery' },
-    { segment: 'payments', label: 'Payments' },
     { segment: 'settings', label: 'Settings' },
   ],
 };
@@ -89,9 +85,36 @@ const EXTRA_SEGMENTS_BY_ROLE: Record<Role, string[]> = {
   supervisor: ['messages', 'profile', 'account-settings', 'notifications', 'preferences'],
   accountant: ['messages', 'profile', 'account-settings', 'notifications'],
   admin: ['messages', 'profile', 'account-settings', 'notifications'],
-  /** Legacy supplier URL; supplier-only editor routes (not in main nav) */
-  supplier: ['history', 'product-edit', 'messages', 'profile', 'account-settings', 'notifications'],
+  /** Top-bar bell only; everything else lives in the five main supplier pages. */
+  supplier: ['notifications'],
 };
+
+/**
+ * Retired URLs that should land on their replacement page (bookmarks, older emails).
+ * Checked before segment validation so old links never bounce to the dashboard.
+ */
+const LEGACY_SEGMENT_REDIRECTS: Partial<Record<Role, Record<string, string>>> = {
+  supplier: {
+    inbox: 'orders',
+    'approved-proforma': 'orders',
+    'rejected-proforma': 'orders',
+    documents: 'orders',
+    delivery: 'orders',
+    payments: 'reports',
+    products: 'inventory',
+    'product-edit': 'inventory',
+    history: 'inventory',
+    supervisors: 'dashboard',
+    messages: 'dashboard',
+    profile: 'settings',
+    'account-settings': 'settings',
+  },
+};
+
+export function legacySegmentRedirect(role: string, segment: string): string | null {
+  if (!isValidRole(role)) return null;
+  return LEGACY_SEGMENT_REDIRECTS[role]?.[segment] ?? null;
+}
 
 export function isValidRole(role: unknown): role is Role {
   return (ROLES as readonly unknown[]).includes(role);

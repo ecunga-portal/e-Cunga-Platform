@@ -15,6 +15,10 @@ const supplierCatalogItemSchema = new mongoose.Schema(
     unit: { type: String, default: 'units' },
     description: { type: String, default: '' },
     storageLocation: { type: String, default: '' },
+    /** Lot / batch number (traceability for medical supplies). */
+    batchNumber: { type: String, default: '' },
+    /** ISO date (YYYY-MM-DD); empty when the product does not expire. */
+    expiryDate: { type: String, default: '' },
     listed: { type: Boolean, default: true },
   },
   { timestamps: true }

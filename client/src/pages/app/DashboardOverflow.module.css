@@ -37,8 +37,7 @@
   :global([class*='kpi']),
   :global([class*='StatCard']),
   :global([class*='SummaryCard']),
-  :global([class*='InvoiceStatCard']),
-  :global([class*='supplierDashStat']) {
+  :global([class*='InvoiceStatCard']) {
     text-align: center;
     display: flex;
     flex-direction: column;
@@ -66,7 +65,6 @@
   }
 
   /* Quick shortcuts grid items */
-  :global([class*='supplierQuick']),
   :global([class*='QuickCard']),
   :global([class*='quickTile']) {
     text-align: center;
