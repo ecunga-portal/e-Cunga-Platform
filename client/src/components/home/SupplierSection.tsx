@@ -5,8 +5,9 @@ import styles from './SupplierSection.module.css';
 /*
  * For suppliers: the other side of e-Cunga. Copy on the left, an illustrated
  * supplier inbox on a plum panel on the right. Sample data stays illustrative
- * (REQ-0142, "Organization A"). The top row is where the travelling requisition
- * lands on desktop: it fades in as the card arrives (--arrive, set by usePageJourney).
+ * (REQ-0142, "Organization A"). On desktop the top row is the request the
+ * sectors section handed on: it drops in as the inbox scrolls into view
+ * (--arrive, set by usePageJourney).
  */
 
 const POINTS = ['list', 'inbox', 'docs', 'pay'] as const;

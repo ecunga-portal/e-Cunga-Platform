@@ -15,14 +15,14 @@
   margin-inline: auto;
 }
 
+/* Left-aligned, so the travelling card can drop through the right side into the Reports tile */
 .head {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--ec-space-3);
   max-width: 640px;
-  margin: 0 auto var(--ec-space-12);
-  text-align: center;
+  margin-bottom: var(--ec-space-12);
 }
 
 .eyebrow {
@@ -231,7 +231,9 @@
   background: var(--ec-color-action-subtle);
 }
 
+/* This month: where the travelling requisition lands. --arrive 0 → 1 grows it from 24% to 88% */
 .bar:last-child {
+  height: calc(24% + 64% * var(--arrive, 1));
   background: var(--ec-color-action);
 }
 
@@ -240,7 +242,6 @@
 .bar[data-height='52'] { height: 52%; }
 .bar[data-height='78'] { height: 78%; }
 .bar[data-height='60'] { height: 60%; }
-.bar[data-height='88'] { height: 88%; }
 
 /* Expiry */
 .expiry {

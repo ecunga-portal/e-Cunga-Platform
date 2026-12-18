@@ -98,51 +98,54 @@ export default function HomeJourney({ heroFooter, journey }: HomeJourneyProps) {
 
       <section id="how-it-works" className={styles.flow} aria-labelledby="how-it-works-title">
         <div className={styles.flowInner}>
-          <header className={styles.flowHead}>
-            <p className={styles.eyebrow}>{t('home.flow.eyebrow')}</p>
-            <h2 id="how-it-works-title" className={styles.flowTitle}>
-              {t('home.flow.title')}
-            </h2>
-            <p className={styles.flowLead}>{t('home.flow.lead')}</p>
-          </header>
-
           <div className={styles.flowGrid}>
-            <ol className={styles.steps}>
-              {FLOW_STEPS.map((step, i) => {
-                const next = FLOW_STEPS[i + 1];
-                return (
-                  <li
-                    key={step}
-                    ref={(node) => {
-                      stepRefs.current[i] = node;
-                    }}
-                    data-step={step}
-                    className={styles.step}
-                  >
-                    <p className={styles.stepLabel}>
-                      <span className={styles.stepNumber}>{pad2(i + 1)}</span>
-                      {t(`home.flow.steps.${step}`)}
-                      <span className={styles.stepRole}>{t(`roles.${STEP_ROLE[step]}`)}</span>
-                    </p>
-                    <h3 className={styles.stepTitle}>{t(`home.flow.${step}Title`)}</h3>
-                    <p className={styles.stepBody}>{t(`home.flow.${step}Body`)}</p>
-                    <div className={styles.stepCard}>
-                      <RequisitionCard step={step} decorative />
-                    </div>
-                    <div className={styles.stepFoot}>
-                      <span className={styles.stepBar} aria-hidden>
-                        {FLOW_STEPS.map((s, j) => (
-                          <span key={s} data-filled={j <= i} />
-                        ))}
-                      </span>
-                      <span className={styles.stepNext}>
-                        {next ? t('home.flow.next', { step: t(`home.flow.steps.${next}`) }) : t('home.flow.allDone')}
-                      </span>
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
+            {/* The heading sits above the steps, so the travelling card has a clear lane on the right */}
+            <div className={styles.stepsColumn}>
+              <header className={styles.flowHead}>
+                <p className={styles.eyebrow}>{t('home.flow.eyebrow')}</p>
+                <h2 id="how-it-works-title" className={styles.flowTitle}>
+                  {t('home.flow.title')}
+                </h2>
+                <p className={styles.flowLead}>{t('home.flow.lead')}</p>
+              </header>
+
+              <ol className={styles.steps}>
+                {FLOW_STEPS.map((step, i) => {
+                  const next = FLOW_STEPS[i + 1];
+                  return (
+                    <li
+                      key={step}
+                      ref={(node) => {
+                        stepRefs.current[i] = node;
+                      }}
+                      data-step={step}
+                      className={styles.step}
+                    >
+                      <p className={styles.stepLabel}>
+                        <span className={styles.stepNumber}>{pad2(i + 1)}</span>
+                        {t(`home.flow.steps.${step}`)}
+                        <span className={styles.stepRole}>{t(`roles.${STEP_ROLE[step]}`)}</span>
+                      </p>
+                      <h3 className={styles.stepTitle}>{t(`home.flow.${step}Title`)}</h3>
+                      <p className={styles.stepBody}>{t(`home.flow.${step}Body`)}</p>
+                      <div className={styles.stepCard}>
+                        <RequisitionCard step={step} decorative />
+                      </div>
+                      <div className={styles.stepFoot}>
+                        <span className={styles.stepBar} aria-hidden>
+                          {FLOW_STEPS.map((s, j) => (
+                            <span key={s} data-filled={j <= i} />
+                          ))}
+                        </span>
+                        <span className={styles.stepNext}>
+                          {next ? t('home.flow.next', { step: t(`home.flow.steps.${next}`) }) : t('home.flow.allDone')}
+                        </span>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
 
             <div className={styles.stageColumn} data-journey="stage-column">
               <div className={styles.stage} data-journey="stage" data-step={activeStep}>

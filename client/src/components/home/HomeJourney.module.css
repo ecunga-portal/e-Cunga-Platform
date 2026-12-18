@@ -166,14 +166,13 @@
   background: var(--ec-color-bg-band);
 }
 
+/* Left-aligned above the steps, leaving the right lane to the stage card */
 .flowHead {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--ec-space-3);
-  max-width: 640px;
-  margin: 0 auto var(--ec-space-10);
-  text-align: center;
+  margin-bottom: var(--ec-space-10);
 }
 
 .flowTitle {

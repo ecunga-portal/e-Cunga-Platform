@@ -206,6 +206,7 @@
   border-color: var(--ec-color-action);
   box-shadow: 0 0 0 3px var(--ec-color-action-subtle);
   opacity: var(--arrive, 1);
+  transform: translateY(calc((1 - var(--arrive, 1)) * -12px));
 }
 
 .avatar {

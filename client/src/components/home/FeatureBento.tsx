@@ -16,8 +16,8 @@ function StockArt() {
     { name: t('home.hero.lowStockItem'), level: 18, low: true },
     { name: t('home.bento.artGauze'), level: 56, low: false },
   ];
-  // The low row is where the travelling requisition lands: as it arrives (--arrive 0 → 1, set by
-  // usePageJourney) the bar fills and "Low stock" turns into "In stock". Without the journey it shows restocked.
+  // The low row restocks as it scrolls into view (--arrive 0 → 1, set by usePageJourney): the bar
+  // fills and "Low stock" turns into "In stock". Without the journey it shows restocked.
   return (
     <div className={styles.panel}>
       {rows.map((row) =>
@@ -46,12 +46,17 @@ function StockArt() {
   );
 }
 
+// The last bar (this month) is where the requisition from How it works lands: it grows as the card
+// arrives (--arrive, set by usePageJourney). Without the journey it shows full height.
+const BARS = [40, 64, 52, 78, 60];
+
 function ReportArt() {
   return (
     <div className={`${styles.panel} ${styles.chart}`}>
-      {[40, 64, 52, 78, 60, 88].map((h, i) => (
+      {BARS.map((h, i) => (
         <span key={i} className={styles.bar} data-height={h} />
       ))}
+      <span className={styles.bar} data-journey="report" />
     </div>
   );
 }

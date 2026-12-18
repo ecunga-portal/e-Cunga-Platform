@@ -2,12 +2,17 @@ import { useEffect, useState, type RefObject } from 'react';
 import type { FlowStep } from './RequisitionCard.tsx';
 
 /*
- * The requisition card's trip down the landing page (desktop, motion allowed):
+ * The requisition card's trip down the landing page (desktop, motion allowed).
+ * The rule: the card only travels through clear space. Where the next stop is
+ * across content, the current section takes the card in and the next section
+ * brings its own piece out, driven by scroll.
  *
  *   hero → How it works (the sticky stage card takes over and steps to Closed)
- *   → Features (folds into the "Syringes 5 ml" stock row, which fills up)
- *   → Sectors (glides across the four sector cards, its requester changing)
- *   → For suppliers (lands as the top row of the supplier inbox)
+ *   → Features (drops straight down into the Reports tile and becomes this
+ *     month's spending bar; the low stock row restocks on its own)
+ *   → Sectors (a slim REQ-0142 chip slides along the top of the sector cards,
+ *     its requester changing, and the last card takes it in)
+ *   → For suppliers (the request drops into the inbox as its top row)
  *   → Pricing and FAQ (a small chip waits in the right margin)
  *   → Contact (grows into REQ-0143, "Your first request", and stays there).
  *
@@ -15,13 +20,14 @@ import type { FlowStep } from './RequisitionCard.tsx';
  * scrolls with the page natively and only its progress is scroll-driven. Each
  * stop is an element marked `data-journey="…"`; positions are measured live in
  * root coordinates every frame. Stops react through CSS variables the hook
- * sets on them (`--arrive`, `--park`) and `data-current` on the sector cards;
+ * sets on them (`--arrive`, `--park`, the sector chip's `--x`, `--show`,
+ * `--absorb` and `data-sector`) and `data-current` on the sector cards;
  * `data-journey-phase="stage"` on the root shows the real stage card while
  * the traveller is hidden. With the journey off, none of this is set and every
  * stop shows its finished state.
  */
 
-export type JourneyView = { variant: 'flow'; step: FlowStep } | { variant: 'sector'; sector: number } | { variant: 'draft' };
+export type JourneyView = { variant: 'flow'; step: FlowStep } | { variant: 'draft' };
 
 interface Pose {
   x: number;
@@ -30,14 +36,13 @@ interface Pose {
 }
 
 const MEDIA = '(min-width: 1024px) and (prefers-reduced-motion: no-preference)';
-const SECTOR_SCALE = 0.6;
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const progress = (y: number, from: number, to: number) => (to > from ? clamp01((y - from) / (to - from)) : 1);
 
-const viewKey = (v: JourneyView) => (v.variant === 'flow' ? `flow-${v.step}` : v.variant === 'sector' ? `sector-${v.sector}` : 'draft');
+const viewKey = (v: JourneyView) => (v.variant === 'flow' ? `flow-${v.step}` : 'draft');
 
 export function usePageJourney(root: RefObject<HTMLElement | null>, traveler: RefObject<HTMLElement | null>) {
   const [enabled, setEnabled] = useState(() => typeof window !== 'undefined' && window.matchMedia(MEDIA).matches);
@@ -61,8 +66,14 @@ export function usePageJourney(root: RefObject<HTMLElement | null>, traveler: Re
     const reset = () => {
       delete rootEl.dataset.journeyPhase;
       find('stock')?.style.removeProperty('--arrive');
+      find('report')?.style.removeProperty('--arrive');
       find('supplier')?.style.removeProperty('--arrive');
       find('chip')?.style.removeProperty('--park');
+      const sectorChip = find('sector-chip');
+      if (sectorChip) {
+        ['--x', '--show', '--absorb'].forEach((name) => sectorChip.style.removeProperty(name));
+        delete sectorChip.dataset.sector;
+      }
       sectorCards().forEach((card) => delete card.dataset.current);
     };
 
@@ -94,22 +105,46 @@ export function usePageJourney(root: RefObject<HTMLElement | null>, traveler: Re
       const column = find('stage-column');
       const stage = find('stage');
       const stock = find('stock');
-      const track = find('sector-track');
+      const report = find('report');
+      const sectorChip = find('sector-chip');
+      const track = sectorChip?.parentElement;
       const supplier = find('supplier');
       const chip = find('chip');
       const contact = find('contact');
       const sectors = sectorCards();
-      if (!card || !heroSlot || !column || !stage || !stock || !track || !supplier || !contact || sectors.length < 2) return;
+      if (!card || !heroSlot || !column || !stage || !stock || !report || !sectorChip || !track || !supplier || !contact || sectors.length < 2) return;
 
       const rootRect = rootEl.getBoundingClientRect();
       const cardW = stage.offsetWidth || 400;
+      const cardH = card.offsetHeight || 260;
       const docTop = (el: HTMLElement) => el.getBoundingClientRect().top + y;
       const fit = (el: HTMLElement): Pose => {
         const r = el.getBoundingClientRect();
         return { x: r.left - rootRect.left, y: r.top - rootRect.top, scale: r.width / cardW };
       };
+      // A stop's progress while it moves up the screen from `from` to `to` (fractions of the viewport).
+      const onScreen = (el: HTMLElement, from: number, to: number) => progress(y, docTop(el) - from * vh, docTop(el) - to * vh);
 
-      // ---- Stops and the scroll positions where the card arrives at / leaves them ----
+      // ---- Section pieces that move on their own, wherever the card is ----
+      const stockArrive = onScreen(stock, 0.85, 0.6);
+      const supplierArrive = onScreen(supplier, 0.85, 0.6);
+
+      // Sectors: the chip fades in over the first card, glides to the last, then drops into it.
+      const trackRect = track.getBoundingClientRect();
+      const centre = (i: number) => {
+        const r = sectors[i].getBoundingClientRect();
+        return r.left + r.width / 2 - trackRect.left;
+      };
+      const atSectors = docTop(track) - 0.62 * vh;
+      const glide = 0.4 * vh;
+      const chipIn = progress(y, atSectors - 0.1 * vh, atSectors);
+      const f = progress(y, atSectors, atSectors + glide) * (sectors.length - 1);
+      const absorb = progress(y, atSectors + glide, atSectors + glide + 0.1 * vh);
+      const seg = Math.min(Math.floor(f), sectors.length - 2);
+      const chipX = lerp(centre(seg), centre(seg + 1), easeInOut(f - seg));
+      const currentSector = chipIn > 0 ? Math.round(f) : -1;
+
+      // ---- The travelling card's stops ----
       const stickyTop = parseFloat(getComputedStyle(stage).top) || 0;
       const colRect = column.getBoundingClientRect();
       const colTop = colRect.top + y;
@@ -119,22 +154,17 @@ export function usePageJourney(root: RefObject<HTMLElement | null>, traveler: Re
       const stageIn: Pose = { x: stageX, y: colRect.top - rootRect.top, scale: 1 };
       const stageOut: Pose = { ...stageIn, y: stageIn.y + column.offsetHeight - stage.offsetHeight };
 
-      const stockPose = fit(stock);
-      const atStock = Math.max(docTop(stock) - 0.62 * vh, leaveStage + 1);
-      const leaveStock = atStock + 0.12 * vh;
-
-      const trackTop = track.getBoundingClientRect().top - rootRect.top;
-      const sectorPose = (i: number): Pose => {
-        const r = sectors[i].getBoundingClientRect();
-        return { x: r.left - rootRect.left + (r.width - cardW * SECTOR_SCALE) / 2, y: trackTop, scale: SECTOR_SCALE };
+      // Into this month's bar: the card shrinks to the bar's width, centred on it, its foot on the bar's top.
+      const barRect = report.getBoundingClientRect();
+      const barScale = barRect.width / cardW;
+      const reportPose: Pose = {
+        x: barRect.left - rootRect.left,
+        y: barRect.top - rootRect.top - cardH * barScale,
+        scale: barScale,
       };
-      // Glide while the track is in the lower-middle of the screen, so the card stays in view.
-      const atSectors = Math.max(docTop(track) - 0.62 * vh, leaveStock + 1);
-      const leaveSectors = atSectors + 0.4 * vh;
+      const atReport = Math.max(docTop(report) - 0.6 * vh, leaveStage + 1);
 
-      const supplierPose = fit(supplier);
-      const atSupplier = Math.max(docTop(supplier) - 0.55 * vh, leaveSectors + 1);
-
+      const atSupplier = docTop(supplier) - 0.6 * vh;
       const contactPose = fit(contact);
       const maxScroll = document.documentElement.scrollHeight - vh;
       const atContact = Math.max(Math.min(docTop(contact) - 0.4 * vh, maxScroll - 1), atSupplier + 2);
@@ -152,10 +182,8 @@ export function usePageJourney(root: RefObject<HTMLElement | null>, traveler: Re
       let opacity = 1;
       let lift = 0;
       let next: JourneyView = { variant: 'flow', step: 'request' };
-      let stockArrive = 0;
-      let supplierArrive = 0;
+      let reportArrive = 0;
       let park = 0;
-      let currentSector = -1;
 
       // Vertical position is linear in scroll, so the card keeps pace with the page and stays on
       // screen; sideways movement and scale ease, which bends the path into a curve.
@@ -171,45 +199,22 @@ export function usePageJourney(root: RefObject<HTMLElement | null>, traveler: Re
         fly(fit(heroSlot), stageIn, progress(y, 0, atStage));
       } else if (y < leaveStage) {
         opacity = 0; // the real stage card is showing
-      } else if (y < atStock) {
-        // Closed: fold into the low-stock row, which fills up.
-        const e = fly(stageOut, stockPose, progress(y, leaveStage, atStock));
-        opacity = 1 - clamp01((e - 0.85) / 0.15);
-        stockArrive = clamp01((e - 0.8) / 0.2);
+      } else if (y < atReport) {
+        // Closed: drop straight down into the Reports tile, shrinking early so it is small before it
+        // reaches the tile, and become this month's bar, which grows as the card lands.
+        const p = progress(y, leaveStage, atReport);
+        const shrink = 1 - (1 - p) ** 3;
+        const e = easeInOut(p);
+        lift = Math.sin(Math.PI * p) * 0.6;
+        pose = { x: lerp(stageOut.x, reportPose.x, e), y: lerp(stageOut.y, reportPose.y, p), scale: lerp(1, reportPose.scale, shrink) };
+        opacity = 1 - clamp01((p - 0.8) / 0.2);
+        reportArrive = clamp01((p - 0.7) / 0.3);
         next = { variant: 'flow', step: (stage.dataset.step as FlowStep | undefined) ?? 'close' };
-      } else if (y < leaveStock) {
-        opacity = 0;
-        stockArrive = 1;
-      } else if (y < atSectors) {
-        // A new request grows out of the stock tile and heads for the first sector.
-        const e = fly(stockPose, sectorPose(0), progress(y, leaveStock, atSectors));
-        opacity = clamp01(e / 0.3);
-        stockArrive = 1;
-        next = { variant: 'sector', sector: 0 };
-      } else if (y < leaveSectors) {
-        // Glide across the sector cards; the requester changes with each one.
-        const f = progress(y, atSectors, leaveSectors) * (sectors.length - 1);
-        const i = Math.min(Math.floor(f), sectors.length - 2);
-        const a = sectorPose(i);
-        const b = sectorPose(i + 1);
-        const e = easeInOut(f - i);
-        pose = { x: lerp(a.x, b.x, e), y: a.y, scale: SECTOR_SCALE };
-        currentSector = Math.round(f);
-        stockArrive = 1;
-        next = { variant: 'sector', sector: currentSector };
-      } else if (y < atSupplier) {
-        // Into the supplier's inbox, as its top row.
-        const last = sectors.length - 1;
-        const e = fly(sectorPose(last), supplierPose, progress(y, leaveSectors, atSupplier));
-        opacity = 1 - clamp01((e - 0.85) / 0.15);
-        supplierArrive = clamp01((e - 0.8) / 0.2);
-        stockArrive = 1;
-        next = { variant: 'sector', sector: last };
       } else if (y < leaveChip) {
-        // Pricing and FAQ: only the parked chip, in the margin.
+        // Sectors, suppliers, pricing and FAQ: each section shows its own piece; the card waits as
+        // the margin chip once the supplier row is in.
         opacity = 0;
-        stockArrive = 1;
-        supplierArrive = 1;
+        reportArrive = 1;
         park = clamp01((y - atSupplier) / (0.2 * vh));
       } else {
         // Contact: grow out of the chip into "Your first request", then stay.
@@ -217,16 +222,20 @@ export function usePageJourney(root: RefObject<HTMLElement | null>, traveler: Re
         const e = fly(from, contactPose, progress(y, leaveChip, atContact));
         opacity = chipShown ? clamp01(e / 0.3) : e;
         park = chipShown ? 1 - clamp01(e / 0.3) : 0;
-        stockArrive = 1;
-        supplierArrive = 1;
+        reportArrive = 1;
         next = { variant: 'draft' };
       }
 
       // ---- Apply ----
       rootEl.dataset.journeyPhase = y >= atStage && y < leaveStage ? 'stage' : 'fly';
       stock.style.setProperty('--arrive', stockArrive.toFixed(3));
+      report.style.setProperty('--arrive', reportArrive.toFixed(3));
       supplier.style.setProperty('--arrive', supplierArrive.toFixed(3));
       chip?.style.setProperty('--park', park.toFixed(3));
+      sectorChip.style.setProperty('--x', `${chipX.toFixed(1)}px`);
+      sectorChip.style.setProperty('--show', chipIn.toFixed(3));
+      sectorChip.style.setProperty('--absorb', absorb.toFixed(3));
+      sectorChip.dataset.sector = String(Math.max(currentSector, 0));
       sectors.forEach((el, i) => {
         if (i === currentSector) el.dataset.current = 'true';
         else delete el.dataset.current;
