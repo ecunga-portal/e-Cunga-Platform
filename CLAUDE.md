@@ -35,31 +35,24 @@ Before calling a client change done: `npm run typecheck -w client` and `npm run 
 
 ## Design system
 
-Tokens live in `client/src/styles/tokens.css`, loaded globally in `client/src/main.tsx`. Use them for all public-site work instead of raw values. They only add new names, so the dashboards are unaffected.
+The full design system (principles, tokens with their values, colour on plum and navy, page patterns, forms, do and don't) is in `DESIGN.md`; read it before any public-site styling:
 
-- **Use roles, not raw colours.** `--ec-color-text`, `-text-secondary`, `-text-tertiary`, `-bg`, `-bg-subtle`, `-surface`, `-border`, `-border-strong`, `-action`, `-action-hover`, `-on-action`, `-action-subtle`, `-focus`, plus `success / warning / danger / info` (each with `-bg`, `-border`, `-solid`). Roles switch automatically in dark mode (`data-ec-theme="dark"`), so components need no dark-mode CSS. Every text pairing meets WCAG AA.
-- **Brand:** plum `#692751` = `--ec-plum-700` (actions, links, focus, selected states). Navy `#121c2a` = `--ec-ink-900` (text, dark bands, footer). Plum is an accent: most of the page is neutral ink.
-- **Warm neutrals** for public surfaces: `--ec-color-bg-warm`, `-surface-warm`, `-border-warm`, `-border-warm-strong` (inputs and outline buttons use `-border-warm-strong`). `--ec-color-bg-band` is the tint for landing sections that alternate with white (`bg-warm` is too faint to read as a change).
-- **Primitives** (`--ec-plum-50…950`, `--ec-ink-0…950`) are OKLCH-generated scales. Only reach for them when no role fits.
-- **Font:** Plus Jakarta Sans (`--ec-font-brand`), loaded in `client/index.html`. The theme's `--ec-font-sans` names a font that is never loaded, so set `font-family: var(--ec-font-brand)` on public page roots. `--ec-font-mono` for codes/IDs.
-- **Type:** `--ec-fs-xs|sm|md|lg|xl|2xl|3xl|4xl|5xl` (12 → 48px), each with a matching `--ec-lh-*`; `--ec-fs-display` for the landing hero only. Body is 16px (`md`). Form text (labels, inputs, placeholders, buttons, links) is 14px (`sm`), except inputs on touch screens stay 16px so iOS doesn't zoom on focus (`@media (pointer: fine)` switches them to 14px). Form titles are 24px (`2xl`). Headings 24px+ use `--ec-tracking-tight`.
-- **Weights:** `--ec-fw-medium` for labels, `-semibold` for buttons and text links, `-bold` (700) for section and form titles, `-extrabold` (800) only for hero titles and the wordmark. Keep pages light: not everything bold.
-- **Spacing:** 4px grid, `--ec-space-1` (4px) … `--ec-space-24` (96px). Sections use `--ec-section-y`, pages `--ec-container` + `--ec-gutter`.
-- **Shape:** `--ec-radius-control` (10px) for buttons and inputs (not pills: reviewers found them too round), `-lg` (12px) for cards, `-xl` (16px) for panels and the header bar, `-full` only for dots, badges, avatars and icon buttons. Controls are `--ec-control-md` (44px) tall.
-- **Depth:** `--ec-shadow-xs … xl` (navy-tinted). Every focus state uses `--ec-focus-ring`.
-- **Motion:** `--ec-duration-fast` (150ms) for hovers, `-base` (250ms) for small changes, `-slow` (400ms) for entrances, with `--ec-ease-standard` / `--ec-ease-out`. Durations drop to 0 under `prefers-reduced-motion`. No blur-in or staggered build-ups; don't move buttons on hover.
-- **Layers:** `--ec-z-sticky|dropdown|overlay|modal|toast`. 1200 is used by the existing HelpWidget.
-- **Breakpoints:** 640 / 768 / 1024 / 1280px (literal values in media queries).
+@DESIGN.md
 
-**Why px:** the root font size is 13px, so `1rem` = 13px and rem-based sizes come out smaller than intended. Tokens are in px.
+The rules most often missed:
+
+- Tokens only (`client/src/styles/tokens.css`): roles like `--ec-color-text` over primitives, never raw hex. They only add names, so the dashboards are unaffected.
+- Font is DM Sans via `--ec-font-brand`: set it on public page roots (the dashboard theme's font is never loaded). Sizes are px because 1rem = 13px here.
+- Buttons and inputs use `--ec-radius-control` (10px, not pills) and are 44px tall. One plum button per form.
+- On plum or navy: white text, a white main button with plum text, white focus rings.
+- Motion uses the duration tokens (0 under reduced motion); no blur-ins, staggered build-ups or moving buttons.
 
 ## UI conventions
 
-- Labels in sentence case ("Company name", not "COMPANY NAME").
-- One primary (plum) button per form; secondary actions as outline buttons or text links.
-- Forms: label above field; on sign in, "Remember for 30 days" and "Forgot password?" share one row under the password. Inputs and buttons use `--ec-radius-control`; every password field is a `PasswordInput` (components/auth) with its own eye-icon show/hide toggle, on sign in, sign up and reset; validation shows inline errors under the field and focuses the first empty one.
-- Keep things compact: when a page feels big, reduce sizes and spacing before anything else. No legal/copyright footer on auth pages.
-- Don't invent features, numbers or claims in UI copy. Placeholder/sample data in mockups must look illustrative.
+- Labels in sentence case; label above field; inline errors under the field, focus the first invalid one.
+- On sign in, "Remember for 30 days" and "Forgot password?" share one row under the password. Every password field is a `PasswordInput`.
+- Keep things compact: when a page feels big, reduce sizes and spacing first. No legal/copyright footer on auth pages.
+- Don't invent features, numbers or claims in UI copy. Sample data must look illustrative.
 - Keep existing routes, API calls and business logic when restyling.
 
 ## Auth pages
@@ -67,7 +60,7 @@ Tokens live in `client/src/styles/tokens.css`, loaded globally in `client/src/ma
 - **Sign in and sign up** use `AuthSplitLayout` (`client/src/layouts/`): white form column on the left (header with `BrandLockup` + an optional `headerAction`), plum panel on the right (`aside`, hidden below 1024px; omit it for a single centred column). Pass page content as `children` when the page drives the panel (sign up does); otherwise the nested route renders. Forgot and reset password use it without the panel (one simple centred column); so does account activation.
 - **Shared form styles** live in `client/src/components/auth/AuthForm.module.css` (title, lead, alert, field, label, input, toggle, buttons, links). Page-specific styles go in the page's own module.
 - **Header right slot:** empty on sign in and sign up (just the logo). Sign-up progress is a "Step 2 of 3" counter with a thin bar above the form title (`SignUpProgress`), on all three screens. "Already have an account? Sign in" sits under the sign-up form, like "Create account" under sign in.
-- **Alignment:** the form column and the plum panel both use a `1fr auto 1fr` grid, so the form and the panel content share the viewport's centre line. Keep it that way for new auth pages.
+- **Alignment:** the form column and the plum panel both use a `1fr auto 1fr` grid, so the form and the panel content share the viewport's centre line. Keep it that way for new auth pages. On windows 760px tall or less the form column drops the empty bottom row and centres the form under the header instead, so sign up (the longest form) fits 1366×657.
 - **Invites:** activation is a one-time step reached from the invite email, so sign in has no permanent invite link. The `INVITE_ACTIVATION_REQUIRED` error links to `/activate-account`; that is the only place it appears. Don't add invite text to the header or under the form.
 - **No floating Help button** (`HelpWidget`) on auth pages. It stays on marketing pages (`MainLayout`) and the dashboards.
 - **Showcase panel** (`AuthShowcase`, used by sign in and sign up): an auto-advancing carousel (6s) of HTML/CSS product illustrations (`ShowcaseArt`), not images. Arrows and dots, no Pause button. It holds still on hover, on keyboard focus, when the tab is hidden, and under `prefers-reduced-motion`. Sample data in the illustrations stays illustrative (REQ-0142, "Supplier A"). Sign in and sign up show the same panel, with a faint dot-grid texture over the plum; the header's right slot is what tells the pages apart. Don't add testimonials or customer quotes unless they are real.

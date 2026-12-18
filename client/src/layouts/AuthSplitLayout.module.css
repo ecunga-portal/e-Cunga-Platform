@@ -107,13 +107,18 @@
   box-sizing: border-box;
 }
 
+/* Short windows (e.g. 1366×657): no empty row mirroring the header, which would
+ * cost the longest form (sign up) its last lines; the form centres in the space
+ * under the header instead. */
 @media (max-height: 760px) {
   .formColumn {
-    padding-block: var(--ec-space-4);
+    grid-template-rows: auto 1fr;
+    padding-block: var(--ec-space-3);
   }
 
   .main {
-    padding-block: var(--ec-space-3) 0;
+    align-items: center;
+    padding-block: 0;
   }
 }
 
