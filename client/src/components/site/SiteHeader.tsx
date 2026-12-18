@@ -9,7 +9,8 @@ import styles from './SiteHeader.module.css';
 
 /*
  * Public-site header: a floating glass bar with How it works · Features ·
- * Pricing · FAQ · Contact, a language toggle, "Sign in" and one "Get started".
+ * Pricing · FAQ · Contact, "Sign in" and one "Get started". (The EN/RW
+ * toggle comes back once Kinyarwanda is translated.)
  * Every link scrolls to a section of the landing page (from another page it
  * goes there first). No dropdowns.
  * - The link for the section in view is highlighted; a plum pill slides to it,
@@ -17,31 +18,6 @@ import styles from './SiteHeader.module.css';
  * - The bar tightens and gains a shadow once the page scrolls.
  * - Below 1024px the links move into a drop-down sheet.
  */
-
-function LanguageToggle() {
-  const { language, setLanguage, t } = useI18n();
-  const options = [
-    { id: 'eng', short: 'EN', name: t('marketing.nav.english') },
-    { id: 'kiny', short: 'RW', name: t('marketing.nav.kinyarwanda') },
-  ];
-  return (
-    <div className={styles.lang} role="group" aria-label={t('marketing.nav.language')}>
-      {options.map((o) => (
-        <button
-          key={o.id}
-          type="button"
-          className={language === o.id ? `${styles.langBtn} ${styles.langBtnOn}` : styles.langBtn}
-          aria-pressed={language === o.id}
-          title={o.name}
-          onClick={() => setLanguage(o.id)}
-        >
-          <span aria-hidden>{o.short}</span>
-          <span className={styles.srOnly}>{o.name}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
 
 export default function SiteHeader() {
   const { t } = useI18n();
@@ -170,7 +146,6 @@ export default function SiteHeader() {
         </nav>
 
         <div className={styles.actions}>
-          <LanguageToggle />
           <Link to="/login" className={styles.signIn}>
             {t('marketing.signIn')}
           </Link>
@@ -217,7 +192,6 @@ export default function SiteHeader() {
               {t('marketing.signIn')}
             </Link>
           </div>
-          <LanguageToggle />
         </div>
       </div>
       {sheetOpen ? <div className={styles.scrim} aria-hidden onClick={closeSheet} /> : null}

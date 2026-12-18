@@ -143,46 +143,6 @@ button.link {
   gap: var(--ec-space-2);
 }
 
-.lang {
-  display: inline-flex;
-  padding: 3px;
-  border: 1px solid var(--ec-color-border-warm);
-  border-radius: var(--ec-radius-full);
-  background: var(--ec-color-surface);
-}
-
-.langBtn {
-  min-width: 34px;
-  height: 26px;
-  padding: 0 var(--ec-space-2);
-  border: 0;
-  border-radius: var(--ec-radius-full);
-  background: transparent;
-  color: var(--ec-color-text-tertiary);
-  font: inherit;
-  font-size: var(--ec-fs-xs);
-  font-weight: var(--ec-fw-semibold);
-  cursor: pointer;
-  transition:
-    background-color var(--ec-duration-fast) var(--ec-ease-standard),
-    color var(--ec-duration-fast) var(--ec-ease-standard);
-}
-
-.langBtn:hover {
-  color: var(--ec-color-text);
-}
-
-.langBtnOn,
-.langBtnOn:hover {
-  background: var(--ec-color-text);
-  color: var(--ec-color-surface);
-}
-
-.langBtn:focus-visible {
-  outline: none;
-  box-shadow: var(--ec-focus-ring);
-}
-
 .signIn,
 .cta,
 .outline {
@@ -379,14 +339,6 @@ button.link {
   overflow: hidden;
 }
 
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
 
 @keyframes sheetIn {
   from {

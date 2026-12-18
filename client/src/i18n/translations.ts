@@ -427,7 +427,7 @@ const eng = {
     "hero": {
       "title": "Buy smarter, from request to payment.",
       "lead": "e-Cunga Portal brings stock, requisitions, approvals and verified suppliers into one clear workspace for your whole team.",
-      "primary": "Register your company",
+      "primary": "Get started",
       "secondary": "Book a demo",
       "sceneAria": "Illustration of the e-Cunga workspace: a stock dashboard, a low-stock alert, a supervisor approval and supplier proformas.",
       "kpiStock": "In stock",
@@ -482,7 +482,7 @@ const eng = {
     "cta": {
       "title": "Bring every purchase into one place.",
       "lead": "Register your company and give your team one clear path from request to payment.",
-      "primary": "Register your company",
+      "primary": "Get started",
       "secondary": "Book a demo"
     },
     "bento": {
@@ -531,7 +531,7 @@ const eng = {
       "docsBody": "Upload documents once. The buyer's team sees them at every step.",
       "payTitle": "Follow approval and payment",
       "payBody": "See which proformas were approved and which orders are paid.",
-      "cta": "Register as a supplier",
+      "cta": "Get started",
       "secondary": "Talk to our team",
       "artTitle": "Requests",
       "artSub": "From your connected organizations",
