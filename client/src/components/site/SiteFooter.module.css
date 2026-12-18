@@ -1,8 +1,8 @@
-/* Public-site footer on the navy footer background */
+/* Public-site footer: near-black plum (almost black, warm), the base under every plum surface */
 
 .footer {
   margin-top: auto;
-  background: var(--ec-footer-bg);
+  background: var(--ec-plum-990);
   font-family: var(--ec-font-brand);
   color: rgb(255 255 255 / 0.72);
 }
@@ -90,7 +90,7 @@
   font: inherit;
   font-size: var(--ec-fs-sm);
   font-weight: var(--ec-fw-semibold);
-  color: var(--ec-ink-900);
+  color: var(--ec-plum);
   cursor: pointer;
   transition: background-color var(--ec-duration-fast) var(--ec-ease-standard);
 }

@@ -2,6 +2,8 @@
   position: relative;
   width: 100%;
   overflow: clip;
+  /* White under the sections without their own band (FAQ, Contact), not the layout's cool grey */
+  background: var(--ec-color-bg);
 }
 
 /* Partner logos under the hero: a looping marquee. */

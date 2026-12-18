@@ -70,6 +70,7 @@ OKLCH-generated so steps are even. Use them only when no role fits (mostly on pl
 | 800 | `#591c43` | `#232c38` |
 | **900** | `#411130` | **`#121c2a` brand navy** |
 | 950 | `#2c0820` | `#070e17` |
+| 990 | `#12040d` near-black plum (footer only) | |
 
 Aliases: `--ec-plum` (= plum-700), `--ec-navy` (= ink-900).
 
@@ -85,7 +86,7 @@ Roles say what a colour is *for*. They switch automatically in dark mode (`data-
 | `--ec-color-text-inverse` | white | Text on navy or plum |
 | `--ec-color-bg` | white | Page |
 | `--ec-color-bg-subtle` / `-muted` | ink-50 / ink-100 | Wells, skeletons |
-| `--ec-color-bg-inverse` | ink-900 | Footer, navy bands |
+| `--ec-color-bg-inverse` | ink-900 | Navy bands |
 | `--ec-color-surface` | white | Cards, panels, inputs |
 | `--ec-color-overlay` | navy at 50% | Behind sheets and modals |
 | `--ec-color-border` / `-strong` | ink-200 / ink-300 | Dividers / hover edges |
@@ -110,7 +111,7 @@ Roles say what a colour is *for*. They switch automatically in dark mode (`data-
 
 ### On plum and navy
 
-Plum and navy surfaces (header, hero, Pricing, Contact, the auth panel, step cards, plum sector cards) follow the same recipe:
+Plum and navy surfaces (header, hero, Pricing, Contact, the footer, the auth panel, step cards, plum sector cards) follow the same recipe:
 
 - Text white; secondary text plum-100 (on plum) or ink-300 (on navy); small labels plum-200.
 - Tints and dividers are white at low opacity: `rgb(255 255 255 / 0.14)` for fills, `/ 0.18–0.24` for borders.
@@ -176,10 +177,10 @@ Allowed: colour and border changes, a small zoom on cards (scale 1.03), sliding 
 
 - **Header** (`SiteHeader`): a full-width plum bar, 64px (56px below 1024px), fixed. Bold white links (at most five, all scrolling to landing sections), a light pill behind the current or hovered link, white "Get started". Gains a shadow once the page scrolls. Below 1024px the links move into a white drop-down sheet.
 - **Hero**: continues the header's plum edge to edge, so the two read as one block. Its glow sits low so the top edge matches the header's flat plum.
-- **Section rhythm**: hero (plum) · Problem (white) · How it works (band) · Features (white) · Sectors (band) · For suppliers (white) · Pricing (plum) · FAQ (white) · Contact (plum panel) · footer (navy). How it works and Sectors stay light because they hold plum cards.
+- **Section rhythm**: hero (plum) · Problem (white) · How it works (band) · Features (white) · Sectors (band) · For suppliers (white) · Pricing (plum) · FAQ (white) · Contact (plum panel) · footer (near-black plum). How it works and Sectors stay light because they hold plum cards.
 - **Section heads**: an h2 (`4xl`, bold) and a lead (`lg`, secondary). Left-aligned where the travelling card needs the right side clear (How it works, Features), centred elsewhere.
 - **The travelling requisition** (`usePageJourney`, desktop only): one REQ-0142 card moves down the page through `data-journey` stops. It only moves through empty space and never covers text; where its next stop is across content, the current section takes it in and the next section shows its own version.
-- **Footer** (`SiteFooter`): navy, sitemap of the header links plus About and the legal pages.
+- **Footer** (`SiteFooter`): near-black plum (`--ec-plum-990`, `#12040d`): almost black, but warm, so it closes the page without reading as one more plum block. White text, the inverse logo, a white Subscribe button with plum text. Sitemap of the header links plus About and the legal pages.
 
 ### Auth pages
 
