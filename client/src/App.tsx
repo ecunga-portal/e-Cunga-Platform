@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext.tsx';
 import { FlashProvider } from './context/FlashContext.tsx';
@@ -7,7 +8,6 @@ import RoleHomeRedirect from './components/RoleHomeRedirect.tsx';
 import MainLayout from './layouts/MainLayout.tsx';
 import AuthSplitLayout from './layouts/AuthSplitLayout.tsx';
 import AuthShowcase from './components/auth/AuthShowcase.tsx';
-import AppShell from './layouts/AppShell.tsx';
 import HomePage from './pages/public/HomePage.tsx';
 import AboutPage from './pages/public/AboutPage.tsx';
 import ContactPage from './pages/public/ContactPage.tsx';
@@ -18,8 +18,31 @@ import ForgotPasswordPage from './pages/auth/ForgotPasswordPage.tsx';
 import ResetPasswordPage from './pages/auth/ResetPasswordPage.tsx';
 import ActivateAccountPage from './pages/auth/ActivateAccountPage.tsx';
 import OAuthCallbackPage from './pages/auth/OAuthCallbackPage.tsx';
-import RoleDashboard from './pages/app/RoleDashboard.tsx';
 import ThemeDocumentSync from './components/ThemeDocumentSync.tsx';
+import { useI18n } from './i18n/I18nContext.tsx';
+import loadingStyles from './components/ProtectedRoute.module.css';
+
+/*
+ * The dashboards (and the PDF, Excel and emoji libraries they use) load only
+ * when someone opens /app, so the public pages don't download them.
+ */
+const loadRoleDashboard = () => import('./pages/app/RoleDashboard.tsx');
+const RoleDashboard = lazy(loadRoleDashboard);
+// Fetch the dashboard page alongside the shell instead of after it.
+const AppShell = lazy(() => {
+  void loadRoleDashboard();
+  return import('./layouts/AppShell.tsx');
+});
+
+function DashboardLoading() {
+  const { t } = useI18n();
+  return (
+    <div className={loadingStyles.wrap} role="status">
+      <div className={loadingStyles.spinner} aria-hidden />
+      <p>{t('common.loading')}</p>
+    </div>
+  );
+}
 
 function AppNotFound() {
   return <Navigate to="/" replace />;
@@ -68,8 +91,22 @@ export default function App() {
 
           <Route path="app" element={<ProtectedRoute />}>
             <Route index element={<RoleHomeRedirect />} />
-            <Route path=":role/:segment" element={<AppShell />}>
-              <Route index element={<RoleDashboard />} />
+            <Route
+              path=":role/:segment"
+              element={
+                <Suspense fallback={<DashboardLoading />}>
+                  <AppShell />
+                </Suspense>
+              }
+            >
+              <Route
+                index
+                element={
+                  <Suspense fallback={<DashboardLoading />}>
+                    <RoleDashboard />
+                  </Suspense>
+                }
+              />
             </Route>
           </Route>
 

@@ -83,6 +83,11 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         output: {
           manualChunks(id) {
+            // Vite's lazy-import helpers get their own tiny chunk; otherwise Rollup
+            // can park them in vendor-pdf and the landing page loads jsPDF for them.
+            if (id.includes('vite/preload-helper') || id.includes('commonjsHelpers')) {
+              return 'vendor-runtime';
+            }
             if (id.includes('node_modules')) {
               if (id.includes('xlsx')) {
                 return 'vendor-xlsx';

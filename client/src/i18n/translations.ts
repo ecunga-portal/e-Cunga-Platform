@@ -1034,6 +1034,7 @@ const eng = {
     "cookiesP3": "You can clear cookies from your browser settings; signing in again will recreate essential session tokens."
   },
   "common": {
+    "loading": "Loading…",
     "yourWarehouse": "your warehouse",
     "clearFiltersAria": "Clear filters",
     "clearSearchAria": "Clear search",
