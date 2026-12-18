@@ -26,14 +26,6 @@
   text-align: center;
 }
 
-.eyebrow {
-  font-size: var(--ec-fs-xs);
-  line-height: var(--ec-lh-xs);
-  font-weight: var(--ec-fw-semibold);
-  letter-spacing: var(--ec-tracking-wide);
-  text-transform: uppercase;
-  color: var(--ec-color-action-text);
-}
 
 .title {
   font-size: var(--ec-fs-4xl);
@@ -142,8 +134,15 @@
   border-radius: var(--ec-radius-xl);
   background: var(--ec-color-surface);
   transition:
+    transform var(--ec-duration-base) var(--ec-ease-out),
     border-color var(--ec-duration-base) var(--ec-ease-standard),
     box-shadow var(--ec-duration-base) var(--ec-ease-standard);
+}
+
+/* A small zoom on hover (durations drop to 0 under reduced motion, so it just snaps) */
+.card:hover {
+  transform: scale(1.03);
+  box-shadow: var(--ec-shadow-lg);
 }
 
 /* The sector the travelling requisition is over */
@@ -175,6 +174,29 @@
   font-size: var(--ec-fs-sm);
   line-height: var(--ec-lh-sm);
   color: var(--ec-color-text-secondary);
+}
+
+/* The first and third cards are plum, like the hero */
+.card:nth-child(odd) {
+  border-color: transparent;
+  background:
+    radial-gradient(120% 80% at 50% 0%, var(--ec-plum-600) 0%, transparent 60%),
+    var(--ec-plum-700);
+  color: var(--ec-ink-0);
+}
+
+.card:nth-child(odd)[data-current='true'] {
+  border-color: var(--ec-ink-0);
+  box-shadow: 0 0 0 3px var(--ec-plum-300), var(--ec-shadow-md);
+}
+
+.card:nth-child(odd) .icon {
+  background: rgb(255 255 255 / 0.14);
+  color: var(--ec-ink-0);
+}
+
+.card:nth-child(odd) .cardBody {
+  color: var(--ec-plum-100);
 }
 
 @media (max-width: 1023px) {

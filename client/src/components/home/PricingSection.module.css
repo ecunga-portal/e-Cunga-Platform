@@ -1,10 +1,13 @@
-/* Pricing: three plan cards on a warm band, with a monthly / annual switch */
+/* Pricing: three white plan cards on a full-width plum band (like the hero), with a monthly / annual switch */
 
 .section {
   padding: var(--ec-section-y) 0;
-  background: var(--ec-color-bg-band);
+  background:
+    radial-gradient(rgb(255 255 255 / 0.14) 1px, transparent 1.5px) 0 0 / 20px 20px,
+    radial-gradient(80% 60% at 50% 0%, var(--ec-plum-600) 0%, transparent 70%),
+    var(--ec-plum-700);
   font-family: var(--ec-font-brand);
-  color: var(--ec-color-text);
+  color: var(--ec-ink-0);
 }
 
 .section :where(h2, h3, p, ul) {
@@ -26,14 +29,6 @@
   text-align: center;
 }
 
-.eyebrow {
-  font-size: var(--ec-fs-xs);
-  line-height: var(--ec-lh-xs);
-  font-weight: var(--ec-fw-semibold);
-  letter-spacing: var(--ec-tracking-wide);
-  text-transform: uppercase;
-  color: var(--ec-color-action-text);
-}
 
 .title {
   font-size: var(--ec-fs-4xl);
@@ -46,7 +41,7 @@
 .lead {
   font-size: var(--ec-fs-lg);
   line-height: var(--ec-lh-lg);
-  color: var(--ec-color-text-secondary);
+  color: var(--ec-plum-100);
 }
 
 /* ---------- Monthly / annual ---------- */
@@ -61,9 +56,9 @@
 .toggle {
   display: inline-flex;
   padding: var(--ec-space-1);
-  border: 1px solid var(--ec-color-border-warm);
+  border: 1px solid rgb(255 255 255 / 0.24);
   border-radius: var(--ec-radius-control);
-  background: var(--ec-color-surface);
+  background: rgb(255 255 255 / 0.08);
 }
 
 .toggleBtn {
@@ -72,7 +67,7 @@
   border: 0;
   border-radius: var(--ec-radius-sm);
   background: transparent;
-  color: var(--ec-color-text-secondary);
+  color: var(--ec-plum-100);
   font: inherit;
   font-size: var(--ec-fs-sm);
   font-weight: var(--ec-fw-semibold);
@@ -83,18 +78,18 @@
 }
 
 .toggleBtn:hover {
-  color: var(--ec-color-text);
+  color: var(--ec-ink-0);
 }
 
 .toggleOn,
 .toggleOn:hover {
-  background: var(--ec-color-action);
-  color: var(--ec-color-on-action);
+  background: var(--ec-ink-0);
+  color: var(--ec-plum-700);
 }
 
 .toggleBtn:focus-visible {
   outline: none;
-  box-shadow: var(--ec-focus-ring);
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 0.6);
 }
 
 .save {
@@ -120,6 +115,7 @@
 }
 
 .card {
+  color: var(--ec-color-text);
   display: flex;
   flex-direction: column;
   gap: var(--ec-space-5);
@@ -129,9 +125,10 @@
   background: var(--ec-color-surface);
 }
 
+/* On plum, the most popular plan gets a light ring */
 .cardHighlight {
-  border-color: var(--ec-color-action);
-  box-shadow: var(--ec-shadow-lg);
+  border-color: var(--ec-ink-0);
+  box-shadow: 0 0 0 3px var(--ec-plum-300), var(--ec-shadow-xl);
 }
 
 .cardHead {

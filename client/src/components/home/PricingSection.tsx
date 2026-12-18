@@ -28,7 +28,6 @@ export default function PricingSection() {
     <section id="pricing" className={styles.section} aria-labelledby="pricing-title">
       <div className={styles.inner}>
         <header className={styles.head}>
-          <p className={styles.eyebrow}>{t('home.pricing.eyebrow')}</p>
           <h2 id="pricing-title" className={styles.title}>
             {t('pricing.heroTitle')}
           </h2>

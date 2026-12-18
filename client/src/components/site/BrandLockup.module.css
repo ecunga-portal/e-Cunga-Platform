@@ -36,3 +36,9 @@
 .inverse .name {
   color: var(--ec-ink-0);
 }
+
+/* A thin light ring keeps the plum mark visible on plum and navy */
+.inverse .mark {
+  border-radius: 22%;
+  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.5);
+}

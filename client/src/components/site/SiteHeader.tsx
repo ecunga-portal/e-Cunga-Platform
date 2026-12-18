@@ -8,14 +8,15 @@ import { HEADER_LINKS, sectionId } from './siteNav.ts';
 import styles from './SiteHeader.module.css';
 
 /*
- * Public-site header: a floating glass bar with How it works · Features ·
- * Pricing · FAQ · Contact, "Sign in" and one "Get started". (The EN/RW
+ * Public-site header: a full-width plum bar (the landing hero's plum) with
+ * bold white links How it works · Features · Pricing · FAQ · Contact,
+ * "Sign in" and one white "Get started". (The EN/RW
  * toggle comes back once Kinyarwanda is translated.)
  * Every link scrolls to a section of the landing page (from another page it
  * goes there first). No dropdowns.
- * - The link for the section in view is highlighted; a plum pill slides to it,
+ * - The link for the section in view is highlighted; a light pill slides to it,
  *   or to the hovered link.
- * - The bar tightens and gains a shadow once the page scrolls.
+ * - The bar gains a shadow once the page scrolls.
  * - Below 1024px the links move into a drop-down sheet.
  */
 
@@ -125,7 +126,7 @@ export default function SiteHeader() {
     <header className={styles.header} data-scrolled={scrolled || sheetOpen} data-open={sheetOpen}>
       <div className={styles.bar}>
         <HomeTopLink className={styles.logo} aria-label={t('marketing.nav.homeAria')}>
-          <BrandLockup size="lg" />
+          <BrandLockup size="lg" tone="inverse" />
         </HomeTopLink>
 
         <nav ref={navRef} className={styles.nav} aria-label={t('marketing.nav.primaryAria')}>

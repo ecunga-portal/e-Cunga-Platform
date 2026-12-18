@@ -13,7 +13,6 @@ export default function HomeFaq() {
     <section id="faq" className={styles.section} aria-labelledby="faq-title">
       <div className={styles.inner}>
         <header className={styles.head}>
-          <p className={styles.eyebrow}>{t('home.faq.eyebrow')}</p>
           <h2 id="faq-title" className={styles.title}>
             {t('home.faq.title')}
           </h2>

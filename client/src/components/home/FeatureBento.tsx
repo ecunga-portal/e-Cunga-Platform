@@ -103,7 +103,6 @@ export default function FeatureBento() {
     <section id="features" className={styles.section} aria-labelledby="features-title">
       <div className={styles.inner}>
         <header className={styles.head}>
-          <p className={styles.eyebrow}>{t('home.bento.eyebrow')}</p>
           <h2 id="features-title" className={styles.title}>
             {t('home.bento.title')}
           </h2>

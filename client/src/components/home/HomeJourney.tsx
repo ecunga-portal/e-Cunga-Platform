@@ -102,7 +102,6 @@ export default function HomeJourney({ heroFooter, journey }: HomeJourneyProps) {
             {/* The heading sits above the steps, so the travelling card has a clear lane on the right */}
             <div className={styles.stepsColumn}>
               <header className={styles.flowHead}>
-                <p className={styles.eyebrow}>{t('home.flow.eyebrow')}</p>
                 <h2 id="how-it-works-title" className={styles.flowTitle}>
                   {t('home.flow.title')}
                 </h2>

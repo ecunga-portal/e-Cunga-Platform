@@ -20,7 +20,6 @@ export default function ContactSection() {
     <section id="contact" className={styles.section} aria-labelledby="contact-title">
       <div className={styles.card}>
         <div className={styles.copy}>
-          <p className={styles.eyebrow}>{t('home.contact.eyebrow')}</p>
           <h2 id="contact-title" className={styles.title}>
             {t('home.cta.title')}
           </h2>

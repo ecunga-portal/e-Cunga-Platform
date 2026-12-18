@@ -3,7 +3,7 @@ import styles from './BrandLockup.module.css';
 interface BrandLockupProps {
   /** md: auth pages. lg: the public site header. */
   size?: 'md' | 'lg';
-  /** inverse: light name for dark backgrounds (the footer). */
+  /** inverse: light name and a ringed mark for dark backgrounds (the header and footer). */
   tone?: 'default' | 'inverse';
 }
 

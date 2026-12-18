@@ -33,14 +33,6 @@
   gap: var(--ec-space-4);
 }
 
-.eyebrow {
-  font-size: var(--ec-fs-xs);
-  line-height: var(--ec-lh-xs);
-  font-weight: var(--ec-fw-semibold);
-  letter-spacing: var(--ec-tracking-wide);
-  text-transform: uppercase;
-  color: rgb(255 255 255 / 0.72);
-}
 
 .title {
   max-width: 680px;

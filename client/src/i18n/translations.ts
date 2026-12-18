@@ -440,12 +440,10 @@ const eng = {
       "quotesIn": "3 proformas received"
     },
     "sectors": {
-      "eyebrow": "Sectors",
       "title": "Made for the way your sector buys.",
       "lead": "Hospitals and clinics come first, and the same workflow fits hotels, shops and public institutions."
     },
     "faq": {
-      "eyebrow": "FAQ",
       "title": "Questions, answered.",
       "lead": "Can't find what you're looking for?",
       "contact": "Talk to our team.",
@@ -471,11 +469,7 @@ const eng = {
       "draftStatus": "Draft",
       "draftItem": "Add the items your team needs"
     },
-    "pricing": {
-      "eyebrow": "Pricing"
-    },
     "contact": {
-      "eyebrow": "Contact",
       "detailsTitle": "Talk to our team",
       "about": "About e-Cunga"
     },
@@ -486,7 +480,6 @@ const eng = {
       "secondary": "Book a demo"
     },
     "bento": {
-      "eyebrow": "Features",
       "title": "Everything a purchase needs, in one workspace.",
       "lead": "From the shelf to the final payment, each step has its own screen and leaves a record.",
       "stockTitle": "Know what's on the shelf",
@@ -506,7 +499,6 @@ const eng = {
       "artMessageOut": "Yes, the proforma is attached."
     },
     "problem": {
-      "eyebrow": "The problem",
       "title": "Buying supplies still runs on paper and phone calls.",
       "lead": "One purchase can pass through notebooks, chat threads and signatures on paper. That's where things slip.",
       "lostTitle": "Requests get lost",
@@ -520,7 +512,6 @@ const eng = {
       "link": "See how e-Cunga fixes this"
     },
     "suppliers": {
-      "eyebrow": "For suppliers",
       "title": "Get requests from organizations ready to buy.",
       "lead": "Suppliers on e-Cunga list their products, answer requests with a proforma and follow each order to payment, all in one workspace.",
       "listTitle": "List your products and prices",

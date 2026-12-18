@@ -10,8 +10,8 @@
 }
 
 .page {
-  /* Space the fixed SiteHeader takes: 12px offset + 60px bar */
-  --site-header-h: 72px;
+  /* Space the fixed SiteHeader takes */
+  --site-header-h: 64px;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -21,4 +21,10 @@
 .main {
   flex: 1;
   padding-top: var(--site-header-h);
+}
+
+@media (max-width: 1023px) {
+  .page {
+    --site-header-h: 56px;
+  }
 }

@@ -22,7 +22,6 @@ export default function ProblemSection({ lane }: { lane: boolean }) {
     <section className={styles.section} aria-labelledby="problem-title" data-lane={lane}>
       <div className={styles.inner}>
         <header className={styles.head}>
-          <p className={styles.eyebrow}>{t('home.problem.eyebrow')}</p>
           <h2 id="problem-title" className={styles.title}>
             {t('home.problem.title')}
           </h2>

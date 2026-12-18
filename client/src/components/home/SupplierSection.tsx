@@ -39,7 +39,6 @@ export default function SupplierSection() {
     <section id="for-suppliers" className={styles.section} aria-labelledby="for-suppliers-title">
       <div className={styles.inner}>
         <div className={styles.copy}>
-          <p className={styles.eyebrow}>{t('home.suppliers.eyebrow')}</p>
           <h2 id="for-suppliers-title" className={styles.title}>
             {t('home.suppliers.title')}
           </h2>

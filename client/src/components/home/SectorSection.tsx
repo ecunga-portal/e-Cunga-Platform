@@ -24,7 +24,6 @@ export default function SectorSection() {
     <section id="sectors" className={styles.section} aria-labelledby="sectors-title">
       <div className={styles.inner}>
         <header className={styles.head}>
-          <p className={styles.eyebrow}>{t('home.sectors.eyebrow')}</p>
           <h2 id="sectors-title" className={styles.title}>
             {t('home.sectors.title')}
           </h2>

@@ -1,12 +1,18 @@
-/* Public-site header. Height is exposed as --site-header-h on MainLayout's .page. */
+/* Public-site header. Its height is --site-header-h on MainLayout's .page (64px; 56px below 1024px). */
 
+/* A full-width plum bar, the same plum as the landing hero it sits on */
 .header {
   position: fixed;
   inset: 0 0 auto;
   z-index: var(--ec-z-sticky);
-  padding: var(--ec-space-3) var(--ec-gutter) 0;
+  padding: 0 var(--ec-gutter);
+  background: var(--ec-plum-700);
   font-family: var(--ec-font-brand);
-  pointer-events: none;
+  transition: box-shadow var(--ec-duration-base) var(--ec-ease-standard);
+}
+
+.header[data-scrolled='true'] {
+  box-shadow: var(--ec-shadow-md);
 }
 
 .bar {
@@ -16,27 +22,8 @@
   align-items: center;
   gap: var(--ec-space-6);
   max-width: var(--ec-container);
-  height: 60px;
+  height: 64px;
   margin-inline: auto;
-  padding: 0 var(--ec-space-2) 0 var(--ec-space-5);
-  border: 1px solid transparent;
-  border-radius: var(--ec-radius-xl);
-  background: transparent;
-  pointer-events: auto;
-  transition:
-    height var(--ec-duration-base) var(--ec-ease-standard),
-    background-color var(--ec-duration-base) var(--ec-ease-standard),
-    border-color var(--ec-duration-base) var(--ec-ease-standard),
-    box-shadow var(--ec-duration-base) var(--ec-ease-standard);
-}
-
-/* Once the page scrolls the bar becomes a floating glass pill */
-.header[data-scrolled='true'] .bar {
-  height: 54px;
-  border-color: var(--ec-color-border-warm);
-  background: color-mix(in srgb, var(--ec-color-surface) 80%, transparent);
-  box-shadow: var(--ec-shadow-md);
-  backdrop-filter: blur(16px) saturate(160%);
 }
 
 .logo {
@@ -47,9 +34,13 @@
   text-decoration: none;
 }
 
-.logo:focus-visible {
+/* On plum, every focus state is a white ring */
+.logo:focus-visible,
+.link:focus-visible,
+.actions a:focus-visible,
+.menuBtn:focus-visible {
   outline: none;
-  box-shadow: var(--ec-focus-ring);
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 0.6);
 }
 
 /* ---------- Links with the sliding pill ---------- */
@@ -78,7 +69,7 @@
   height: 36px;
   margin-top: -18px;
   border-radius: var(--ec-radius-md);
-  background: var(--ec-color-action-subtle);
+  background: rgb(255 255 255 / 0.14);
   opacity: 0;
   pointer-events: none;
   transition:
@@ -99,18 +90,12 @@
   height: 36px;
   padding-inline: var(--ec-space-4);
   border-radius: var(--ec-radius-md);
-  color: var(--ec-color-text-secondary);
+  color: var(--ec-ink-0);
   font-size: var(--ec-fs-sm);
   line-height: var(--ec-lh-sm);
-  font-weight: var(--ec-fw-medium);
+  font-weight: var(--ec-fw-bold);
   text-decoration: none;
   white-space: nowrap;
-  transition: color var(--ec-duration-fast) var(--ec-ease-standard);
-}
-
-.link:hover,
-.linkActive {
-  color: var(--ec-color-action-text);
 }
 
 /* Menu triggers are buttons styled like the links */
@@ -120,19 +105,10 @@ button.link {
   background: transparent;
   font: inherit;
   font-size: var(--ec-fs-sm);
-  font-weight: var(--ec-fw-medium);
+  font-weight: var(--ec-fw-bold);
   cursor: pointer;
 }
 
-
-/* Invisible bridge over the gap, so moving the mouse down doesn't close the menu */
-
-/* A link set apart under the list (For suppliers under the sectors) */
-
-.link:focus-visible {
-  outline: none;
-  box-shadow: var(--ec-focus-ring);
-}
 
 /* ---------- Right side ---------- */
 
@@ -164,11 +140,12 @@ button.link {
 }
 
 .signIn {
-  color: var(--ec-color-text);
+  color: var(--ec-ink-0);
+  font-weight: var(--ec-fw-bold);
 }
 
 .signIn:hover {
-  color: var(--ec-color-action-text);
+  background: rgb(255 255 255 / 0.14);
 }
 
 .cta {
@@ -181,14 +158,23 @@ button.link {
   background: var(--ec-color-action-hover);
 }
 
+/* In the plum bar the main button turns white, so it still stands out */
+.actions .cta {
+  background: var(--ec-ink-0);
+  color: var(--ec-plum-700);
+}
+
+.actions .cta:hover {
+  background: var(--ec-plum-50);
+}
+
 .outline {
   border-color: var(--ec-color-border-warm-strong);
   background: var(--ec-color-surface);
   color: var(--ec-color-text);
 }
 
-.signIn:focus-visible,
-.cta:focus-visible,
+.sheet .cta:focus-visible,
 .outline:focus-visible {
   outline: none;
   box-shadow: var(--ec-focus-ring);
@@ -205,13 +191,8 @@ button.link {
   border: 0;
   border-radius: var(--ec-radius-full);
   background: transparent;
-  color: var(--ec-color-text);
+  color: var(--ec-ink-0);
   cursor: pointer;
-}
-
-.menuBtn:focus-visible {
-  outline: none;
-  box-shadow: var(--ec-focus-ring);
 }
 
 .burger {
@@ -373,16 +354,8 @@ button.link {
     display: grid;
   }
 
-  .header[data-scrolled='true'] .bar,
   .bar {
     height: 56px;
-  }
-
-  /* Small screens: keep the glass bar from the start so the logo always reads */
-  .bar {
-    border-color: var(--ec-color-border-warm);
-    background: color-mix(in srgb, var(--ec-color-surface) 88%, transparent);
-    backdrop-filter: blur(16px) saturate(160%);
   }
 }
 
