@@ -79,7 +79,7 @@ export default function HomeJourney({ heroFooter, journey }: HomeJourneyProps) {
                 <Link to="/register" className={styles.btnLight}>
                   {t('home.hero.primary')}
                 </Link>
-                <Link to="/contact" className={styles.btnGhost}>
+                <Link to="/contact?topic=demo" className={styles.btnGhost}>
                   {t('home.hero.secondary')}
                 </Link>
               </div>

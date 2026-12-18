@@ -1,343 +1,299 @@
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ApiError, apiFetch } from '../../api/client.ts';
+import AuthIntro from '../../components/auth/AuthIntro.tsx';
+import SelectMenu from '../../components/auth/SelectMenu.tsx';
+import TrustedPartners from '../../components/auth/TrustedPartners.tsx';
+import { CONTACT } from '../../components/site/contactInfo.ts';
+import SiteIcon from '../../components/site/SiteIcon.tsx';
 import { useI18n } from '../../i18n/I18nContext.tsx';
-import '../../theme.css';
-import styles from './MarketingPages.module.css';
+import form from '../../components/auth/AuthForm.module.css';
+import styles from './ContactPage.module.css';
 
-function MailIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width={18} height={18} fill="none" aria-hidden>
-      <rect x="3" y="5" width="18" height="14" rx="3" stroke="currentColor" strokeWidth="1.8" />
-      <path d="m5.5 7.5 6.5 5 6.5-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
+/*
+ * Contact (/contact): a plum panel with our details on the left, the form on
+ * the right. The form starts with what the visitor wants (book a demo, ask a
+ * question, get support); `?topic=demo` preselects it, which is where every
+ * "Book a demo" button points. The server takes one message, so the topic is
+ * sent as the message's first line for the team's inbox.
+ */
 
-function PhoneIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width={18} height={18} fill="none" aria-hidden>
-      <path
-        d="M7.8 4.6h2l1.1 4.3-1.9 1.8a15.5 15.5 0 0 0 4.3 4.3l1.8-1.9 4.3 1.1v2a1.8 1.8 0 0 1-2 1.8c-7 0-12.6-5.7-12.6-12.6a1.8 1.8 0 0 1 1.8-1.8Z"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
+const TOPICS = ['demo', 'question', 'support'] as const;
+type Topic = (typeof TOPICS)[number];
 
-function WhatsAppIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width={18} height={18} fill="none" aria-hidden>
-      <rect x="2" y="2" width="20" height="20" rx="5" fill="#25D366" />
-      <path d="M8 17.3 8.75 14.95A5.25 5.25 0 1 1 17.2 12a5.25 5.25 0 0 1-7.52 4.73L8 17.3Z" fill="#fff" />
-      <path
-        d="M10.28 9.2c.15-.33.32-.34.47-.35h.4c.13 0 .34.05.5.23.17.19.64.64.64 1.55 0 .9-.66 1.8-.75 1.93-.09.13-1.31 2.1-3.25 2.86-1.61.63-1.94.52-2.28.48-.35-.03-1.13-.46-1.29-.89-.17-.44-.17-.82-.11-.9.05-.07.18-.12.39-.22.2-.1.33-.17.45-.26.13-.09.22-.14.33.02.11.16.45.57.56.68.1.12.2.13.38.05.18-.09.73-.28 1.39-.87.51-.46.86-1.03.96-1.22.1-.18.01-.27-.08-.36-.08-.09-.18-.22-.27-.32s-.12-.18-.17-.31c-.06-.13-.03-.24.02-.33.04-.1.4-.97.54-1.33Z"
-        fill="#25D366"
-      />
-    </svg>
-  );
-}
+/** First line of the message the team reads in the admin inbox (not shown to visitors). */
+const TOPIC_PREFIX: Record<Topic, string> = {
+  demo: '[Demo request]',
+  question: '[Question]',
+  support: '[Support]',
+};
 
-function PinIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width={18} height={18} fill="none" aria-hidden>
-      <path
-        d="M12 20s6-4.9 6-10a6 6 0 1 0-12 0c0 5.1 6 10 6 10Z"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-      <circle cx="12" cy="10" r="2.4" stroke="currentColor" strokeWidth="1.8" />
-    </svg>
-  );
-}
-
-function GlobeIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width={16} height={16} fill="none" aria-hidden>
-      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.8" />
-      <path d="M3.5 9h17M3.5 15h17M12 3c2.4 2.4 3.7 5.6 3.7 9s-1.3 6.6-3.7 9c-2.4-2.4-3.7-5.6-3.7-9S9.6 5.4 12 3Z" stroke="currentColor" strokeWidth="1.5" />
-    </svg>
-  );
-}
-
-function ShareIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width={16} height={16} fill="none" aria-hidden>
-      <circle cx="18" cy="5" r="2.5" stroke="currentColor" strokeWidth="1.8" />
-      <circle cx="6" cy="12" r="2.5" stroke="currentColor" strokeWidth="1.8" />
-      <circle cx="18" cy="19" r="2.5" stroke="currentColor" strokeWidth="1.8" />
-      <path d="m8.3 11 7.1-4.1M8.3 13l7.1 4.1" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-const CONTACT_INDUSTRY_OPTIONS = [
-  'Healthcare',
-  'Hotel / hospitality',
-  'Retail & wholesale',
-  'Industry / manufacturing',
-  'Agribusiness',
-  'Government / NGO',
-  'Other',
+/** Stored as these English values, as before; shown with the sign-up industry labels. */
+const ORG_TYPES = [
+  ['Healthcare', 'healthcare'],
+  ['Laboratory', 'lab'],
+  ['Hotel / hospitality', 'hotel'],
+  ['Retail & wholesale', 'retail'],
+  ['Industry / manufacturing', 'industry'],
+  ['Agribusiness', 'agri'],
+  ['Government / NGO', 'gov'],
+  ['Other', 'other'],
 ] as const;
 
-const CONTACT_INDUSTRY_KEY: Record<(typeof CONTACT_INDUSTRY_OPTIONS)[number], string> = {
-  Healthcare: 'healthcare',
-  'Hotel / hospitality': 'hotel',
-  'Retail & wholesale': 'retail',
-  'Industry / manufacturing': 'industry',
-  Agribusiness: 'agri',
-  'Government / NGO': 'gov',
-  Other: 'other',
-};
+type Field = 'firstName' | 'lastName' | 'email' | 'message';
+const FIELDS: Field[] = ['firstName', 'lastName', 'email', 'message'];
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const isTopic = (value: string | null): value is Topic => TOPICS.includes(value as Topic);
 
 export default function ContactPage() {
   const { t } = useI18n();
-  const [formStatus, setFormStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
-  const [formMessage, setFormMessage] = useState('');
-  const [shareTip, setShareTip] = useState('');
+  const [params] = useSearchParams();
+  const initialTopic = params.get('topic');
 
-  async function handleContactSubmit(e: FormEvent<HTMLFormElement>) {
+  const [topic, setTopic] = useState<Topic>(isTopic(initialTopic) ? initialTopic : 'question');
+  const [values, setValues] = useState<Record<Field, string>>({ firstName: '', lastName: '', email: '', message: '' });
+  const [orgType, setOrgType] = useState<string>(ORG_TYPES[0][0]);
+  const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
+  const [status, setStatus] = useState<'idle' | 'sending' | 'sent'>('idle');
+  const [serverError, setServerError] = useState('');
+
+  const update = (field: Field, value: string) => {
+    setValues((v) => ({ ...v, [field]: value }));
+    if (errors[field]) setErrors((e) => ({ ...e, [field]: undefined }));
+  };
+
+  const validate = () => {
+    const next: Partial<Record<Field, string>> = {};
+    if (!values.firstName.trim()) next.firstName = t('contact.errFirstName');
+    if (!values.lastName.trim()) next.lastName = t('contact.errLastName');
+    if (!values.email.trim()) next.email = t('contact.errEmail');
+    else if (!EMAIL_RE.test(values.email.trim())) next.email = t('contact.errEmailInvalid');
+    if (!values.message.trim()) next.message = t('contact.errMessage');
+    return next;
+  };
+
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = e.currentTarget;
-    const fd = new FormData(form);
-    const payload = {
-      firstName: String(fd.get('firstName') || '').trim(),
-      lastName: String(fd.get('lastName') || '').trim(),
-      email: String(fd.get('email') || '').trim(),
-      industry: String(fd.get('industry') || '').trim(),
-      message: String(fd.get('message') || '').trim(),
-    };
-    setFormStatus('sending');
-    setFormMessage('');
+    const next = validate();
+    setErrors(next);
+    const firstInvalid = FIELDS.find((f) => next[f]);
+    if (firstInvalid) {
+      document.getElementById(`contact-${firstInvalid}`)?.focus();
+      return;
+    }
+
+    setStatus('sending');
+    setServerError('');
     try {
       await apiFetch('/contact', {
         method: 'POST',
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          firstName: values.firstName.trim(),
+          lastName: values.lastName.trim(),
+          email: values.email.trim(),
+          industry: orgType,
+          message: `${TOPIC_PREFIX[topic]}\n\n${values.message.trim()}`,
+        }),
       });
-      setFormStatus('success');
-      setFormMessage(t('contact.formSuccess'));
-      form.reset();
+      setStatus('sent');
     } catch (err) {
-      setFormStatus('error');
+      setStatus('idle');
       const msg = err instanceof Error ? err.message : '';
-      const friendly =
-        msg.includes('Failed to fetch') || msg.includes('NetworkError') || (err instanceof ApiError && err.status === 0)
-          ? t('contact.formNetworkError')
-          : msg || t('contact.formError');
-      setFormMessage(friendly);
+      const offline = msg.includes('Failed to fetch') || msg.includes('NetworkError') || (err instanceof ApiError && err.status === 0);
+      setServerError(offline ? t('contact.formNetworkError') : msg || t('contact.formError'));
     }
   }
 
-  async function handleShare() {
-    setShareTip('');
-    const url = typeof window !== 'undefined' ? window.location.href : '';
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: 'e-Cunga', text: 'Contact e-Cunga', url });
-      } else if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(url);
-        setShareTip(t('contact.linkCopied'));
-        setTimeout(() => setShareTip(''), 2800);
-      }
-    } catch {
-      if (navigator.clipboard?.writeText) {
-        try {
-          await navigator.clipboard.writeText(url);
-          setShareTip(t('contact.linkCopied'));
-          setTimeout(() => setShareTip(''), 2800);
-        } catch {
-          setShareTip(t('contact.shareFailed'));
-        }
-      } else {
-        setShareTip(t('contact.shareFailed'));
-      }
-    }
-  }
+  const fieldProps = (field: Field) => ({
+    id: `contact-${field}`,
+    name: field,
+    'aria-invalid': errors[field] ? true : undefined,
+    'aria-describedby': errors[field] ? `contact-${field}-error` : undefined,
+  });
+
+  const fieldError = (field: Field) =>
+    errors[field] ? (
+      <p id={`contact-${field}-error`} className={form.fieldError}>
+        {errors[field]}
+      </p>
+    ) : null;
 
   return (
     <div className={styles.page}>
-      <section className={styles.heroBandPrimary}>
-        <div className={styles.containNarrow}>
-          <p className={styles.contactEyebrow}>{t('contact.eyebrow')}</p>
-          <h1 className={styles.contactTitle}>{t('contact.title')}</h1>
-          <p className={styles.heroSub} style={{ textAlign: 'center', marginBottom: '0.5rem' }}>
-            {t('contact.lead')}
-          </p>
-        </div>
-      </section>
+      <div className={styles.shell}>
+        <aside className={styles.panel}>
+          <div className={styles.panelCopy}>
+            <p className={styles.eyebrow}>{t('contact.eyebrow')}</p>
+            <h1 className={styles.title}>{t('contact.title')}</h1>
+            <p className={styles.lead}>{t('contact.lead')}</p>
+          </div>
 
-      <div className={styles.contain}>
-        <div className={styles.contactGrid}>
-          <div className={styles.contactPanel}>
-            <div className={styles.contactPanelTop}>
-              <span className={styles.contactChip}>{t('contact.chip')}</span>
-              <h2 className={styles.contactPanelTitle}>{t('contact.panelTitle')}</h2>
-              <p className={styles.contactPanelCopy}>{t('contact.panelCopy')}</p>
-            </div>
+          <ul className={styles.details}>
+            <li>
+              <a href={`mailto:${CONTACT.email}`} className={styles.item}>
+                <SiteIcon name="mail" />
+                {CONTACT.email}
+              </a>
+            </li>
+            <li>
+              <a href={CONTACT.phoneHref} className={styles.item}>
+                <SiteIcon name="phone" />
+                {CONTACT.phone}
+              </a>
+            </li>
+            <li>
+              <a href={CONTACT.whatsapp} target="_blank" rel="noreferrer" className={styles.item}>
+                <SiteIcon name="whatsapp" />
+                {t('marketing.footerWhatsapp')}
+              </a>
+            </li>
+            <li className={styles.item}>
+              <SiteIcon name="pin" />
+              <span>
+                {t('aboutPage.location')}
+                <span className={styles.itemMuted}>{t('marketing.footerHours')}</span>
+              </span>
+            </li>
+          </ul>
 
-            <div className={styles.contactInfoCard}>
-              <div className={styles.contactBlock}>
-                <div className={`${styles.contactIconBox} ${styles.contactIconMail}`}>
-                  <MailIcon />
-                </div>
-                <div className={styles.contactBlockBody}>
-                  <p className={styles.contactLabel}>{t('contact.labelSupport')}</p>
-                  <a href="mailto:hello.ecunga@gmail.com" className={styles.contactValue}>
-                    hello.ecunga@gmail.com
-                  </a>
-                  <p className={styles.contactMuted}>{t('contact.mutedSupport')}</p>
-                </div>
-              </div>
-              <div className={styles.contactBlock}>
-                <div className={`${styles.contactIconBox} ${styles.contactIconPhone}`}>
-                  <PhoneIcon />
-                </div>
-                <div className={styles.contactBlockBody}>
-                  <p className={styles.contactLabel}>{t('contact.labelHq')}</p>
-                  <p className={styles.contactValue}>+250 781 975 074</p>
-                  <p className={styles.contactMuted} style={{ marginTop: '0.25rem' }}>+250 789 060 629</p>
-                  <p className={styles.contactMuted}>{t('contact.mutedHq')}</p>
-                </div>
-              </div>
-              <div className={styles.contactBlock}>
-                <div className={`${styles.contactIconBox} ${styles.contactIconWhatsApp}`}>
-                  <WhatsAppIcon />
-                </div>
-                <div className={styles.contactBlockBody}>
-                  <p className={styles.contactLabel}>WhatsApp</p>
-                  <a href="https://wa.me/250781975074" target="_blank" rel="noreferrer" className={styles.contactValue}>
-                    +250 781 975 074
-                  </a>
-                  <p className={styles.contactMuted} style={{ marginTop: '0.25rem' }}>Quick support and demo coordination</p>
-                </div>
-              </div>
-              <div className={styles.contactBlock}>
-                <div className={`${styles.contactIconBox} ${styles.contactIconPin}`}>
-                  <PinIcon />
-                </div>
-                <div className={styles.contactBlockBody}>
-                  <p className={styles.contactLabel}>{t('contact.labelCenter')}</p>
-                  <p className={styles.contactValue}>{t('contact.valueAddr')}</p>
-                  <p className={styles.contactMuted}>{t('contact.mutedAddr')}</p>
-                </div>
-              </div>
-            </div>
+          <p className={styles.reply}>{t('contact.replyTime')}</p>
 
-            <div className={styles.mapCard}>
-              <div className={styles.mapStub} role="img" aria-label={t('contact.mapAria')} />
-              <div className={styles.mapMeta}>
-                <strong>{t('contact.mapStrong')}</strong>
-                <span>{t('contact.mapSpan')}</span>
-              </div>
-            </div>
+          <TrustedPartners />
+        </aside>
 
-            <div className={styles.backHomeRow} style={{ justifyContent: 'flex-start', marginTop: '1.2rem' }}>
-              <Link to="/" className={styles.backHomeBtn}>
-                {t('pricing.backHome')}
+        <section className={styles.formCard} aria-labelledby="contact-form-title">
+          {status === 'sent' ? (
+            <div className={styles.sent}>
+              <AuthIntro
+                icon="check"
+                title={t('contact.sentTitle')}
+                lead={t('contact.sentLead', { email: values.email.trim() })}
+                focusOnMount
+              />
+              <Link to="/" className={form.outline}>
+                {t('contact.sentHome')}
               </Link>
             </div>
-          </div>
+          ) : (
+            <form className={form.form} onSubmit={handleSubmit} noValidate>
+              <div className={form.intro}>
+                <h2 id="contact-form-title" className={form.title}>
+                  {t('contact.formTitle')}
+                </h2>
+                <p className={form.lead}>{t('contact.formLead')}</p>
+              </div>
 
-          <div className={styles.formWrap}>
-            <div className={styles.formIntro}>
-              <span className={styles.formKicker}>{t('contact.formKicker')}</span>
-              <h2 className={styles.formTitle}>{t('contact.formTitle')}</h2>
-              <p className={styles.formLead}>{t('contact.formLead')}</p>
-            </div>
+              <fieldset className={styles.fieldset}>
+                <legend className={form.label}>{t('contact.topicLabel')}</legend>
+                <div className={styles.topics}>
+                  {TOPICS.map((value) => (
+                    <label key={value} className={styles.topic}>
+                      <input
+                        type="radio"
+                        name="topic"
+                        value={value}
+                        checked={topic === value}
+                        onChange={() => setTopic(value)}
+                        className={styles.topicInput}
+                      />
+                      <span className={styles.topicTitle}>{t(`contact.topics.${value}`)}</span>
+                      <span className={styles.topicText}>{t(`contact.topics.${value}Text`)}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
 
-            <form className={styles.form} onSubmit={handleContactSubmit}>
-              <div className={styles.formRow2}>
-                <label className={styles.field}>
-                  {t('contact.firstName')}
+              <div className={styles.row}>
+                <div className={form.field}>
+                  <label htmlFor="contact-firstName" className={form.label}>
+                    {t('contact.firstName')}
+                  </label>
                   <input
+                    {...fieldProps('firstName')}
+                    className={form.input}
                     type="text"
-                    name="firstName"
-                    required
-                    className={styles.input}
+                    autoComplete="given-name"
+                    value={values.firstName}
+                    onChange={(e) => update('firstName', e.target.value)}
                     placeholder={t('auth.phName')}
                   />
-                </label>
-                <label className={styles.field}>
-                  {t('contact.lastName')}
+                  {fieldError('firstName')}
+                </div>
+                <div className={form.field}>
+                  <label htmlFor="contact-lastName" className={form.label}>
+                    {t('contact.lastName')}
+                  </label>
                   <input
+                    {...fieldProps('lastName')}
+                    className={form.input}
                     type="text"
-                    name="lastName"
-                    required
-                    className={styles.input}
+                    autoComplete="family-name"
+                    value={values.lastName}
+                    onChange={(e) => update('lastName', e.target.value)}
                     placeholder={t('auth.phLast')}
                   />
-                </label>
+                  {fieldError('lastName')}
+                </div>
               </div>
-              <label className={styles.field}>
-                {t('contact.workEmail')}
-                <input type="email" name="email" required className={styles.input} placeholder="hello@company.com" />
-              </label>
-              <label className={styles.field}>
-                {t('contact.institutionType')}
-                <select name="industry" className={styles.select}>
-                  {CONTACT_INDUSTRY_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt}>
-                      {t(`auth.industryLabels.${CONTACT_INDUSTRY_KEY[opt] || 'other'}`)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className={`${styles.field} ${styles.fieldGrow}`}>
-                {t('contact.message')}
+
+              <div className={styles.row}>
+                <div className={form.field}>
+                  <label htmlFor="contact-email" className={form.label}>
+                    {t('contact.workEmail')}
+                  </label>
+                  <input
+                    {...fieldProps('email')}
+                    className={form.input}
+                    type="email"
+                    autoComplete="email"
+                    value={values.email}
+                    onChange={(e) => update('email', e.target.value)}
+                    placeholder={t('contact.phEmail')}
+                  />
+                  {fieldError('email')}
+                </div>
+                <div className={form.field}>
+                  <span id="contact-org-label" className={form.label}>
+                    {t('contact.orgType')}
+                  </span>
+                  <SelectMenu
+                    id="contact-org"
+                    labelledBy="contact-org-label"
+                    value={orgType}
+                    onChange={setOrgType}
+                    options={ORG_TYPES.map(([value, key]) => ({ value, label: t(`auth.industryLabels.${key}`) }))}
+                  />
+                </div>
+              </div>
+
+              <div className={form.field}>
+                <label htmlFor="contact-message" className={form.label}>
+                  {t('contact.message')}
+                </label>
                 <textarea
-                  name="message"
+                  {...fieldProps('message')}
+                  className={`${form.input} ${styles.textarea}`}
                   rows={4}
-                  required
-                  className={styles.textarea}
-                  placeholder={t('contact.msgPlaceholder')}
+                  value={values.message}
+                  onChange={(e) => update('message', e.target.value)}
+                  placeholder={t(`contact.topics.${topic}Placeholder`)}
                 />
-              </label>
-              {formMessage ? (
-                <p
-                  className={styles.formLead}
-                  style={{
-                    margin: 0,
-                    fontSize: '0.9rem',
-                    color: formStatus === 'error' ? '#b91c1c' : 'var(--ec-primary, #692751)',
-                  }}
-                  role="status"
-                >
-                  {formMessage}
+                {fieldError('message')}
+              </div>
+
+              {serverError ? (
+                <p className={form.alert} role="alert">
+                  {serverError}
                 </p>
               ) : null}
-              <button type="submit" className={styles.btnSolid} disabled={formStatus === 'sending'}>
-                {formStatus === 'sending' ? t('contact.sending') : t('contact.send')}
+
+              <button type="submit" className={form.primary} disabled={status === 'sending'}>
+                {status === 'sending' ? t('contact.sending') : t(`contact.topics.${topic}Send`)}
               </button>
             </form>
-            <div className={styles.formFooter}>
-              <div className={styles.formSocialProof}>
-                <div className={styles.avatarStack} aria-hidden>
-                  <span className={styles.avatarDot} />
-                  <span className={styles.avatarDot} />
-                  <span className={styles.avatarDot} />
-                </div>
-                <span>{t('contact.socialProof')}</span>
-              </div>
-              <div className={styles.formFooterActions}>
-                <a href="https://ecunga.com" className={styles.formFooterBtn} aria-label="Visit e-Cunga website">
-                  <GlobeIcon />
-                </a>
-                <button type="button" className={styles.formFooterBtn} aria-label="Share contact page" onClick={handleShare}>
-                  <ShareIcon />
-                </button>
-              </div>
-            </div>
-            {shareTip ? (
-              <p className={styles.formLead} style={{ marginTop: '0.5rem', fontSize: '0.85rem' }} role="status">
-                {shareTip}
-              </p>
-            ) : null}
-          </div>
-        </div>
+          )}
+        </section>
       </div>
     </div>
   );

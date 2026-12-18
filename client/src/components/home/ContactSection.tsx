@@ -29,7 +29,7 @@ export default function ContactSection() {
             <Link to="/register" className={styles.btnLight}>
               {t('home.cta.primary')}
             </Link>
-            <Link to="/contact" className={styles.btnGhost}>
+            <Link to="/contact?topic=demo" className={styles.btnGhost}>
               {t('home.cta.secondary')}
             </Link>
           </div>

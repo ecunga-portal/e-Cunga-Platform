@@ -114,7 +114,7 @@ export default function AboutPage() {
           </h2>
           <p className={styles.ctaBody}>{t('aboutPage.ctaBody')}</p>
           <div className={styles.ctaActions}>
-            <Link to="/contact" className={styles.btnLight}>
+            <Link to="/contact?topic=demo" className={styles.btnLight}>
               {t('aboutPage.ctaPrimary')}
             </Link>
             <Link to="/register" className={styles.btnGhost}>
