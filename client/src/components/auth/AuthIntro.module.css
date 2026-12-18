@@ -1,0 +1,24 @@
+/* Centred icon tile + title + text for the simple auth screens (password recovery). */
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ec-space-2);
+  text-align: center;
+}
+
+/* Neutral square tile, like an app icon. */
+.tile {
+  width: 48px;
+  height: 48px;
+  margin-bottom: var(--ec-space-3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ec-color-text);
+  background: var(--ec-color-surface);
+  border: 1px solid var(--ec-color-border-warm-strong);
+  border-radius: var(--ec-radius-lg);
+  box-shadow: var(--ec-shadow-xs);
+}

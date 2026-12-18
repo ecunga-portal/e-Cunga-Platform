@@ -52,7 +52,7 @@ export function buildPricingPlans(
         isCustom: true,
         points: entPts,
         cta: t('pricing.ctaSales'),
-        link: '/contact',
+        link: '/contact?topic=demo',
         highlight: false,
       },
     ];
@@ -86,7 +86,7 @@ export function buildPricingPlans(
       isCustom: true,
       points: entPts,
       cta: t('pricing.ctaSales'),
-      link: '/contact',
+      link: '/contact?topic=demo',
       highlight: false,
     },
   ];

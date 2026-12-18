@@ -1,0 +1,171 @@
+/* Sign-up specifics. Shared field, button and heading styles live in components/auth/AuthForm.module.css. */
+
+/* Account type cards */
+.fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.fieldset legend {
+  padding: 0;
+  margin-bottom: var(--ec-space-2);
+}
+
+.roles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--ec-space-3);
+}
+
+.role {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ec-space-0-5);
+  padding: var(--ec-space-3) var(--ec-space-4);
+  background: var(--ec-color-surface);
+  border: 1px solid var(--ec-color-border-warm-strong);
+  border-radius: var(--ec-radius-lg);
+  cursor: pointer;
+  transition: border-color var(--ec-duration-fast) var(--ec-ease-standard),
+    background-color var(--ec-duration-fast) var(--ec-ease-standard);
+}
+
+.role:hover {
+  border-color: var(--ec-plum-400);
+}
+
+.role:has(:checked) {
+  background: var(--ec-color-action-subtle);
+  border-color: var(--ec-color-action);
+  box-shadow: inset 0 0 0 1px var(--ec-color-action);
+}
+
+.role:has(:focus-visible) {
+  box-shadow: var(--ec-focus-ring);
+}
+
+/* The whole card is the control; the native radio stays for keyboard and screen readers. */
+.roleInput {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.roleTitle {
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  font-weight: var(--ec-fw-semibold);
+  color: var(--ec-color-text);
+}
+
+.roleText {
+  font-size: var(--ec-fs-xs);
+  line-height: var(--ec-lh-xs);
+  color: var(--ec-color-text-secondary);
+}
+
+/* "(optional)" after a label */
+.optional {
+  font-weight: var(--ec-fw-regular);
+  color: var(--ec-color-text-tertiary);
+}
+
+/* Logo upload progress while the account is being created */
+.uploadStatus {
+  display: flex;
+  align-items: center;
+  gap: var(--ec-space-3);
+  padding: var(--ec-space-3);
+  background: var(--ec-color-bg-warm);
+  border: 1px solid var(--ec-color-border-warm);
+  border-radius: var(--ec-radius-lg);
+}
+
+.uploadThumb {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+  background: var(--ec-ink-0);
+  border: 1px solid var(--ec-color-border-warm);
+  border-radius: var(--ec-radius-md);
+}
+
+.uploadBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ec-space-1);
+}
+
+.uploadRow {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--ec-space-2);
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+}
+
+.uploadName {
+  font-weight: var(--ec-fw-medium);
+}
+
+.uploadPercent {
+  color: var(--ec-color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.uploadBar {
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border: 0;
+  border-radius: var(--ec-radius-full);
+  overflow: hidden;
+  background: var(--ec-color-surface-warm);
+}
+
+.uploadBar::-webkit-progress-bar {
+  background: var(--ec-color-surface-warm);
+}
+
+.uploadBar::-webkit-progress-value {
+  background: var(--ec-color-action);
+  border-radius: var(--ec-radius-full);
+  transition: width var(--ec-duration-base) var(--ec-ease-standard);
+}
+
+.uploadBar::-moz-progress-bar {
+  background: var(--ec-color-action);
+  border-radius: var(--ec-radius-full);
+}
+
+/* Back + Continue */
+.stepActions {
+  display: flex;
+  gap: var(--ec-space-3);
+  padding-top: var(--ec-space-1);
+}
+
+.back {
+  flex: none;
+  width: auto;
+  padding: 0 var(--ec-space-6);
+}
+
+/* Success */
+.successIcon {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ec-color-success);
+  background: var(--ec-color-success-bg);
+  border-radius: var(--ec-radius-full);
+}
+

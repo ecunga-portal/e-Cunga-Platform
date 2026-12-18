@@ -1,0 +1,367 @@
+/* Public-site header. Its height is --site-header-h on MainLayout's .page (64px; 56px below 1024px). */
+
+/* A full-width plum bar, the same plum as the landing hero it sits on */
+.header {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: var(--ec-z-sticky);
+  padding: 0 var(--ec-gutter);
+  background: var(--ec-plum-700);
+  font-family: var(--ec-font-brand);
+  transition: box-shadow var(--ec-duration-base) var(--ec-ease-standard);
+}
+
+.header[data-scrolled='true'] {
+  box-shadow: var(--ec-shadow-md);
+}
+
+.bar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--ec-space-6);
+  max-width: var(--ec-container);
+  height: 64px;
+  margin-inline: auto;
+}
+
+.logo {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  border-radius: var(--ec-radius-md);
+  text-decoration: none;
+}
+
+/* On plum, every focus state is a white ring */
+.logo:focus-visible,
+.link:focus-visible,
+.actions a:focus-visible,
+.menuBtn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 0.6);
+}
+
+/* ---------- Links with the sliding pill ---------- */
+
+.nav {
+  position: relative;
+  flex: 1;
+  display: flex;
+  justify-content: center;
+}
+
+/* Not positioned, so link offsets are measured from .nav, where the pill lives */
+.links {
+  display: flex;
+  align-items: center;
+  gap: var(--ec-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pill {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  height: 36px;
+  margin-top: -18px;
+  border-radius: var(--ec-radius-md);
+  background: rgb(255 255 255 / 0.14);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform var(--ec-duration-base) var(--ec-ease-out),
+    width var(--ec-duration-base) var(--ec-ease-out),
+    opacity var(--ec-duration-fast) var(--ec-ease-standard);
+}
+
+.pill[data-visible='true'] {
+  opacity: 1;
+}
+
+.link {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding-inline: var(--ec-space-4);
+  border-radius: var(--ec-radius-md);
+  color: var(--ec-ink-0);
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  font-weight: var(--ec-fw-bold);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* Menu triggers are buttons styled like the links */
+button.link {
+  gap: var(--ec-space-1);
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--ec-fs-sm);
+  font-weight: var(--ec-fw-bold);
+  cursor: pointer;
+}
+
+
+/* ---------- Right side ---------- */
+
+.actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--ec-space-2);
+}
+
+.signIn,
+.cta,
+.outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding-inline: var(--ec-space-4);
+  border: 1px solid transparent;
+  border-radius: var(--ec-radius-control);
+  font-size: var(--ec-fs-sm);
+  font-weight: var(--ec-fw-semibold);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--ec-duration-fast) var(--ec-ease-standard),
+    border-color var(--ec-duration-fast) var(--ec-ease-standard),
+    color var(--ec-duration-fast) var(--ec-ease-standard);
+}
+
+.signIn {
+  color: var(--ec-ink-0);
+  font-weight: var(--ec-fw-bold);
+}
+
+.signIn:hover {
+  background: rgb(255 255 255 / 0.14);
+}
+
+.cta {
+  padding-inline: var(--ec-space-5);
+  background: var(--ec-color-action);
+  color: var(--ec-color-on-action);
+}
+
+.cta:hover {
+  background: var(--ec-color-action-hover);
+}
+
+/* In the plum bar the main button turns white, so it still stands out */
+.actions .cta {
+  background: var(--ec-ink-0);
+  color: var(--ec-plum-700);
+}
+
+.actions .cta:hover {
+  background: var(--ec-plum-50);
+}
+
+.outline {
+  border-color: var(--ec-color-border-warm-strong);
+  background: var(--ec-color-surface);
+  color: var(--ec-color-text);
+}
+
+.sheet .cta:focus-visible,
+.outline:focus-visible {
+  outline: none;
+  box-shadow: var(--ec-focus-ring);
+}
+
+/* ---------- Mobile: burger + drop-down sheet ---------- */
+
+.menuBtn {
+  display: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  border: 0;
+  border-radius: var(--ec-radius-full);
+  background: transparent;
+  color: var(--ec-ink-0);
+  cursor: pointer;
+}
+
+.burger {
+  position: relative;
+  width: 18px;
+  height: 12px;
+}
+
+.burger i {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transition:
+    top var(--ec-duration-base) var(--ec-ease-standard),
+    transform var(--ec-duration-base) var(--ec-ease-standard);
+}
+
+.burger i:first-child {
+  top: 1px;
+}
+
+.burger i:last-child {
+  top: 9px;
+}
+
+.header[data-open='true'] .burger i {
+  top: 5px;
+}
+
+.header[data-open='true'] .burger i:first-child {
+  transform: rotate(45deg);
+}
+
+.header[data-open='true'] .burger i:last-child {
+  transform: rotate(-45deg);
+}
+
+.sheet {
+  position: relative;
+  z-index: 2;
+  max-width: var(--ec-container);
+  margin: var(--ec-space-2) auto 0;
+  padding: var(--ec-space-3);
+  border: 1px solid var(--ec-color-border-warm);
+  border-radius: var(--ec-radius-xl);
+  background: var(--ec-color-surface);
+  box-shadow: var(--ec-shadow-xl);
+  pointer-events: auto;
+  max-height: calc(100dvh - 92px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  transform-origin: top center;
+  animation: sheetIn var(--ec-duration-base) var(--ec-ease-out);
+}
+
+.sheetNav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ec-space-2);
+}
+
+.sheet[hidden] {
+  display: none;
+}
+
+.sheetLink {
+  display: flex;
+  align-items: center;
+  gap: var(--ec-space-3);
+  min-height: 48px;
+  padding-inline: var(--ec-space-4);
+  border-radius: var(--ec-radius-lg);
+  color: var(--ec-color-text);
+  font-size: var(--ec-fs-md);
+  font-weight: var(--ec-fw-medium);
+  text-decoration: none;
+}
+
+.sheetLink:hover,
+.sheetLinkActive {
+  background: var(--ec-color-action-subtle);
+  color: var(--ec-color-action-text);
+}
+
+.sheetLink:focus-visible {
+  outline: none;
+  box-shadow: var(--ec-focus-ring);
+}
+
+.sheetFoot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ec-space-4);
+  margin-top: var(--ec-space-3);
+  padding-top: var(--ec-space-4);
+  border-top: 1px solid var(--ec-color-border-warm);
+}
+
+.sheetButtons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--ec-space-2);
+  align-self: stretch;
+}
+
+.sheetButtons .cta,
+.sheetButtons .outline {
+  height: var(--ec-control-md);
+}
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background: var(--ec-color-overlay);
+  pointer-events: auto;
+  animation: fade var(--ec-duration-base) var(--ec-ease-standard);
+}
+
+:global(html[data-site-menu-open]) {
+  overflow: hidden;
+}
+
+
+@keyframes sheetIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 1279px) {
+  .bar {
+    gap: var(--ec-space-4);
+  }
+
+  .link {
+    padding-inline: var(--ec-space-3);
+  }
+}
+
+@media (max-width: 1023px) {
+  .nav,
+  .actions {
+    display: none;
+  }
+
+  .menuBtn {
+    display: grid;
+  }
+
+  .bar {
+    height: 56px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .scrim {
+    animation: none;
+  }
+}

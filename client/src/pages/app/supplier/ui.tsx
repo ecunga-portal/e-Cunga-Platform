@@ -390,7 +390,7 @@ export function Modal({
       >
         <div className={s.drawerHead}>
           <div style={{ display: 'grid', gap: '0.25em' }}>
-            <h2 id={titleId} style={{ fontSize: '1.2em', fontWeight: 600 }}>
+            <h2 id={titleId} className={s.modalTitle}>
               {title}
             </h2>
             {subtitle ? <p className={s.muted}>{subtitle}</p> : null}

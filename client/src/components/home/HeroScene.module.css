@@ -1,0 +1,340 @@
+/*
+ * Exploded view of the workspace.
+ * --ec-explode (0 → 1) runs once on load: the parts rise off the dashboard.
+ * --hero-p (0 → 1, set while scrolling the hero) spreads them a little further.
+ */
+
+@property --ec-explode {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
+.scene {
+  --spread: calc(var(--ec-explode) * (1 + var(--hero-p, 0) * 0.55));
+  position: relative;
+  width: 560px;
+  height: 470px;
+  font-family: var(--ec-font-brand);
+  perspective: 2200px;
+  perspective-origin: 50% 30%;
+}
+
+.scene p {
+  margin: 0;
+}
+
+.rig {
+  position: absolute;
+  top: 130px;
+  left: 90px;
+  width: 440px;
+  height: 300px;
+  transform-style: preserve-3d;
+  transform: rotateX(calc(50deg + var(--hero-p, 0) * 6deg)) rotateZ(-34deg);
+  animation: assemble 1400ms var(--ec-ease-out) 150ms both;
+}
+
+.layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-style: preserve-3d;
+  transform: translate3d(var(--x), var(--y), calc(var(--z) * var(--spread)));
+}
+
+/* Exploded-diagram guide: a dashed line from each part down to the dashboard */
+.part::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: calc(var(--z) * var(--spread));
+  border-left: 1.5px dashed var(--ec-plum-300);
+  transform-origin: top;
+  transform: rotateX(-90deg);
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+/* ---------- Base: dashboard window ---------- */
+
+.base {
+  width: 440px;
+  height: 300px;
+  overflow: hidden;
+  border: 1px solid var(--ec-color-border-warm);
+  border-radius: var(--ec-radius-xl);
+  background: var(--ec-color-surface);
+  box-shadow:
+    0 1px 0 var(--ec-color-border-warm),
+    0 40px 60px -20px rgb(18 28 42 / 0.25);
+}
+
+.chrome {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding-inline: var(--ec-space-3);
+  border-bottom: 1px solid var(--ec-color-border-warm);
+  background: var(--ec-color-bg-warm);
+}
+
+.chrome > span {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--ec-radius-full);
+  background: var(--ec-color-border-warm-strong);
+}
+
+.chromeTitle {
+  margin-left: var(--ec-space-2);
+  font-size: var(--ec-fs-xs);
+  font-weight: var(--ec-fw-semibold);
+  color: var(--ec-color-action-text);
+}
+
+.baseBody {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  height: calc(100% - 32px);
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: var(--ec-space-4) var(--ec-space-3);
+  border-right: 1px solid var(--ec-color-border-warm);
+}
+
+.sidebar i {
+  display: block;
+  height: 8px;
+  border-radius: var(--ec-radius-full);
+  background: var(--ec-color-bg-muted);
+}
+
+.sidebar i:nth-child(1) { width: 70%; }
+.sidebar i:nth-child(2) { width: 52%; background: var(--ec-color-action); }
+.sidebar i:nth-child(3) { width: 60%; }
+.sidebar i:nth-child(4) { width: 44%; }
+.sidebar i:nth-child(5) { width: 56%; }
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ec-space-3);
+  padding: var(--ec-space-4);
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--ec-space-2);
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--ec-space-2);
+  border: 1px solid var(--ec-color-border-warm);
+  border-radius: var(--ec-radius-md);
+}
+
+.kpi span {
+  font-size: var(--ec-fs-xs);
+  line-height: var(--ec-lh-xs);
+  color: var(--ec-color-text-tertiary);
+}
+
+.kpi strong {
+  font-size: var(--ec-fs-lg);
+  line-height: var(--ec-lh-lg);
+  font-weight: var(--ec-fw-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--ec-color-text);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ec-space-2);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: var(--ec-space-3);
+  padding: 9px var(--ec-space-2);
+  border-radius: var(--ec-radius-sm);
+  background: var(--ec-color-bg-warm);
+}
+
+.row i {
+  height: 7px;
+  border-radius: var(--ec-radius-full);
+  background: var(--ec-color-border-warm-strong);
+}
+
+.row i:nth-child(2),
+.row i:nth-child(3) {
+  width: 60%;
+}
+
+/* ---------- Parts pulled out of the dashboard ---------- */
+
+.part {
+  box-sizing: border-box;
+  border: 1px solid var(--ec-color-border-warm);
+  border-radius: var(--ec-radius-lg);
+  background: var(--ec-color-surface);
+  box-shadow: var(--ec-shadow-lg);
+}
+
+.partTitle {
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  font-weight: var(--ec-fw-semibold);
+  color: var(--ec-color-text);
+}
+
+.partMeta {
+  font-size: var(--ec-fs-xs);
+  line-height: var(--ec-lh-xs);
+  color: var(--ec-color-text-tertiary);
+}
+
+.stock {
+  width: 190px;
+  padding: var(--ec-space-3);
+}
+
+.partHead {
+  margin-bottom: var(--ec-space-2);
+}
+
+.warnBadge {
+  padding: 1px var(--ec-space-2);
+  border: 1px solid var(--ec-color-warning-border);
+  border-radius: var(--ec-radius-full);
+  background: var(--ec-color-warning-bg);
+  color: var(--ec-color-warning);
+  font-size: var(--ec-fs-xs);
+  font-weight: var(--ec-fw-semibold);
+}
+
+.gauge {
+  height: 6px;
+  margin-top: var(--ec-space-2);
+  border-radius: var(--ec-radius-full);
+  background: var(--ec-color-bg-muted);
+}
+
+.gauge span {
+  display: block;
+  width: 18%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ec-color-warning-solid);
+}
+
+.toast,
+.quotes {
+  display: flex;
+  align-items: center;
+  gap: var(--ec-space-3);
+  padding: var(--ec-space-3);
+}
+
+.toast {
+  width: 200px;
+}
+
+.quotes {
+  width: 210px;
+}
+
+.okIcon,
+.docIcon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--ec-radius-full);
+}
+
+.okIcon {
+  background: var(--ec-color-success-solid);
+  color: var(--ec-ink-0);
+}
+
+.docIcon {
+  background: var(--ec-color-action-subtle);
+  color: var(--ec-color-action-text);
+}
+
+/* ---------- Where the requisition card sits, flat, above the exploded stack ---------- */
+
+.slot {
+  position: absolute;
+  top: 0;
+  left: 8px;
+  z-index: 2;
+  width: 400px;
+  zoom: 0.74;
+  animation: slotIn var(--ec-duration-slow) var(--ec-ease-out) 700ms both;
+}
+
+@keyframes assemble {
+  from {
+    --ec-explode: 0;
+    transform: rotateX(20deg) rotateZ(-12deg);
+  }
+}
+
+@keyframes slotIn {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+  }
+}
+
+@media (max-width: 1279px) {
+  .scene {
+    zoom: 0.86;
+  }
+}
+
+/*
+ * Phones: the exploded view would shrink to unreadable text, so show only the
+ * requisition card it holds, at full size.
+ */
+@media (max-width: 640px) {
+  .scene {
+    width: 100%;
+    height: auto;
+    perspective: none;
+  }
+
+  .rig {
+    display: none;
+  }
+
+  .slot {
+    position: static;
+    width: 100%;
+    zoom: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rig,
+  .slot {
+    animation: none;
+  }
+}

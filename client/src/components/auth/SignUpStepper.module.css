@@ -1,0 +1,108 @@
+/* Sign-up steps on the plum panel: a vertical checklist joined by a line. */
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.step {
+  position: relative;
+}
+
+/* Line from each marker down to the next one */
+.step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 40px;
+  bottom: 0;
+  left: 23px;
+  width: 2px;
+  border-radius: var(--ec-radius-full);
+  background: rgb(255 255 255 / 0.18);
+}
+
+.step[data-state='done']:not(:last-child)::after {
+  background: var(--ec-plum-200);
+}
+
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ec-space-3);
+  width: 100%;
+  padding: var(--ec-space-2) var(--ec-space-2) var(--ec-space-5);
+  font: inherit;
+  text-align: left;
+  color: var(--ec-plum-200);
+  background: none;
+  border: 0;
+  border-radius: var(--ec-radius-lg);
+}
+
+button.item {
+  cursor: pointer;
+  transition: background-color var(--ec-duration-fast) var(--ec-ease-standard);
+}
+
+button.item:hover {
+  background: rgb(255 255 255 / 0.08);
+}
+
+button.item:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ec-ink-0);
+}
+
+.marker {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--ec-fs-sm);
+  font-weight: var(--ec-fw-semibold);
+  border: 1.5px solid rgb(255 255 255 / 0.3);
+  border-radius: var(--ec-radius-full);
+  transition: background-color var(--ec-duration-base) var(--ec-ease-standard),
+    border-color var(--ec-duration-base) var(--ec-ease-standard);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ec-space-0-5);
+  padding-top: var(--ec-space-1);
+}
+
+.label {
+  font-size: var(--ec-fs-md);
+  line-height: var(--ec-lh-md);
+  font-weight: var(--ec-fw-semibold);
+}
+
+.hint {
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  opacity: 0.85;
+}
+
+.step[data-state='current'] .item {
+  color: var(--ec-ink-0);
+}
+
+.step[data-state='current'] .marker {
+  color: var(--ec-plum-700);
+  background: var(--ec-ink-0);
+  border-color: var(--ec-ink-0);
+  box-shadow: 0 0 0 4px rgb(255 255 255 / 0.18);
+}
+
+.step[data-state='done'] .marker {
+  color: var(--ec-plum-700);
+  background: var(--ec-plum-200);
+  border-color: var(--ec-plum-200);
+}

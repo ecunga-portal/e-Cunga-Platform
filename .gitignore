@@ -15,3 +15,6 @@ Thumbs.db
 .snapshots/
 *.pdf
 Figma Design.png
+
+# Claude Code local preview config
+.claude/launch.json

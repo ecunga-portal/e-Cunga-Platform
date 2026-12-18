@@ -2403,33 +2403,37 @@
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * Supplier workspace skin — scoped to [data-workspace='supplier'] so the other
- * roles keep their current shell. Warm paper canvas, plum-ink sidebar, larger type.
+ * roles keep their current shell. Landing palette and type scale (styles/tokens.css):
+ * warm canvas, plum sidebar like the landing header.
  * ═══════════════════════════════════════════════════════════════════════════ */
 
 .app[data-workspace='supplier'] {
-  --sw-paper: #f3efe8;
-  --sw-card: #fcfaf6;
-  --sw-raised: #ece6dc;
-  --sw-ink: #1f1b16;
-  --sw-ink-2: #5e554a;
-  --sw-ink-3: #786f63;
-  --sw-line: rgb(31 27 22 / 0.09);
-  --sw-side: #22141d;
-  --sw-side-text: rgb(255 255 255 / 0.74);
-  --sw-side-line: rgb(255 255 255 / 0.1);
+  --sw-paper: var(--ec-color-bg-warm);
+  --sw-card: var(--ec-color-surface);
+  --sw-raised: var(--ec-color-surface-warm);
+  --sw-ink: var(--ec-color-text);
+  --sw-ink-2: var(--ec-color-text-secondary);
+  --sw-ink-3: var(--ec-color-text-secondary);
+  --sw-line: var(--ec-color-border-warm);
+  --sw-side: var(--ec-plum);
+  --sw-side-text: var(--ec-plum-100);
+  --sw-side-line: rgb(255 255 255 / 0.18);
 
   /* Retint the shared tokens inside the supplier workspace (legacy cards included). */
   --ec-bg-soft: var(--sw-paper);
   --ec-surface: var(--sw-card);
   --ec-white: var(--sw-card);
-  --ec-border: #e3dccf;
+  --ec-border: var(--ec-color-border-warm);
   --ec-text: var(--sw-ink);
   --ec-muted: var(--sw-ink-3);
   --ec-primary-dark: var(--sw-ink);
+  --ec-primary: var(--ec-color-action);
+  --ec-primary-hover: var(--ec-color-action-hover);
+  --ec-on-primary: var(--ec-color-on-action);
 
   background: var(--sw-paper);
-  font-size: 15px;
-  font-family: var(--ec-font-sans);
+  font-size: var(--ec-fs-md);
+  font-family: var(--ec-font-brand);
 }
 
 .app[data-workspace='supplier'] :where(button, input, select, textarea) {
@@ -2437,15 +2441,7 @@
 }
 
 :root[data-ec-theme='dark'] .app[data-workspace='supplier'] {
-  --sw-paper: #161513;
-  --sw-card: #1c1a18;
-  --sw-raised: #262421;
-  --sw-ink: #efe9de;
-  --sw-ink-2: #c3baad;
-  --sw-ink-3: #9d958a;
-  --sw-line: rgb(239 233 222 / 0.08);
-  --sw-side: #110d10;
-  --ec-border: #34302b;
+  --sw-side: var(--ec-plum-900);
 }
 
 /* Sidebar */
@@ -2480,22 +2476,24 @@
   width: 34px;
   height: 34px;
   border-radius: 9px;
-  background: #fcfaf6;
-  color: #22141d;
-  font-size: 19px;
+  background: var(--ec-ink-0);
+  color: var(--ec-plum);
+  font-size: var(--ec-fs-xl);
   font-weight: 600;
   line-height: 1;
 }
 
 .supplierBrandName {
-  font-size: 21px;
+  font-size: var(--ec-fs-xl);
+  line-height: var(--ec-lh-xl);
   font-weight: 600;
   letter-spacing: -0.01em;
-  color: #fff;
+  color: var(--ec-ink-0);
 }
 
 .supplierBrandLabel {
-  font-size: 14px;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   font-weight: 400;
   color: var(--sw-side-text);
 }
@@ -2514,7 +2512,8 @@
   padding: 0 14px;
   gap: 12px;
   border-radius: 10px;
-  font-size: 16px;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   font-weight: 500;
   opacity: 1;
   color: var(--sw-side-text);
@@ -2522,20 +2521,15 @@
 }
 
 .app[data-workspace='supplier'] .navItem:hover {
-  background: rgb(255 255 255 / 0.07);
-  color: #fff;
+  background: rgb(255 255 255 / 0.14);
+  color: var(--ec-ink-0);
 }
 
 .app[data-workspace='supplier'] .navItemActive,
 :root[data-ec-theme='dark'] .app[data-workspace='supplier'] .navItemActive {
-  background: #fcfaf6;
-  color: var(--sw-side);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.18);
-}
-
-:root[data-ec-theme='dark'] .app[data-workspace='supplier'] .navItemActive {
-  background: #efe9de;
-  color: #161513;
+  background: var(--ec-ink-0);
+  color: var(--ec-plum);
+  box-shadow: var(--ec-shadow-xs);
 }
 
 .app[data-workspace='supplier'] .navIcon {
@@ -2564,16 +2558,18 @@
 }
 
 .supplierIdentityName {
-  font-size: 15px;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   font-weight: 500;
-  color: #fff;
+  color: var(--ec-ink-0);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .supplierIdentityCompany {
-  font-size: 13px;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   color: var(--sw-side-text);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2586,7 +2582,7 @@
   border: 0;
   background: none;
   font: inherit;
-  font-size: 14px;
+  font-size: var(--ec-fs-sm);
   color: var(--sw-side-text);
   cursor: pointer;
   text-decoration: underline;
@@ -2595,7 +2591,7 @@
 }
 
 .supplierSignOut:hover {
-  color: #fff;
+  color: var(--ec-ink-0);
 }
 
 /* Top bar sits on the paper, no white band */
@@ -2618,7 +2614,7 @@
 }
 
 .app[data-workspace='supplier'] .searchInput {
-  font-size: 15px;
+  font-size: var(--ec-fs-sm);
   color: var(--sw-ink);
 }
 
@@ -2655,12 +2651,14 @@
 }
 
 .app[data-workspace='supplier'] .profileName {
-  font-size: 15px;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   color: var(--sw-ink);
 }
 
 .app[data-workspace='supplier'] .profileRole {
-  font-size: 13px;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   color: var(--sw-ink-3);
 }
 
@@ -2673,7 +2671,7 @@
 }
 
 .app[data-workspace='supplier'] .langBtn {
-  font-size: 13px;
+  font-size: var(--ec-fs-sm);
   letter-spacing: 0;
 }
 
@@ -2706,7 +2704,7 @@
   border-radius: 12px;
   border: 1px solid var(--sw-line);
   background: var(--sw-card);
-  box-shadow: 0 8px 24px rgb(31 27 22 / 0.08), 0 1px 2px rgb(31 27 22 / 0.05);
+  box-shadow: var(--ec-shadow-lg);
   animation: swMenuIn 0.18s cubic-bezier(0.22, 1, 0.36, 1);
   transform-origin: top right;
 }
@@ -2746,7 +2744,7 @@
 }
 
 .app[data-workspace='supplier'] .accountMenuIdentity strong {
-  font-size: 14px;
+  font-size: var(--ec-fs-sm);
   font-weight: 600;
   color: var(--sw-ink);
   white-space: nowrap;
@@ -2755,7 +2753,7 @@
 }
 
 .app[data-workspace='supplier'] .accountMenuIdentity span {
-  font-size: 13px;
+  font-size: var(--ec-fs-sm);
   color: var(--sw-ink-3);
   overflow-wrap: normal;
   white-space: nowrap;
@@ -2780,7 +2778,7 @@
   height: 36px;
   padding: 0 10px;
   border-radius: 6px;
-  font-size: 14px;
+  font-size: var(--ec-fs-sm);
   font-weight: 500;
   color: var(--sw-ink);
   transition: background-color 0.12s cubic-bezier(0.22, 1, 0.36, 1);
@@ -2799,5 +2797,5 @@
 }
 
 :root[data-ec-theme='dark'] .app[data-workspace='supplier'] .accountMenu {
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+  box-shadow: var(--ec-shadow-lg);
 }

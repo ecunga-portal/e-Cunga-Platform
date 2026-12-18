@@ -1,0 +1,350 @@
+/* Shared auth form styles (sign in, sign up). Shell and panel live in AuthSplitLayout. */
+
+.page {
+  width: 100%;
+  max-width: 360px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ec-space-5);
+}
+
+.wait {
+  margin: 0;
+  text-align: center;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  color: var(--ec-color-text-secondary);
+}
+
+/* Heading */
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ec-space-1);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--ec-fs-2xl);
+  line-height: var(--ec-lh-2xl);
+  font-weight: var(--ec-fw-bold);
+  letter-spacing: var(--ec-tracking-tight);
+}
+
+/* Headings get focus on step changes so screen readers announce them; they
+ * aren't controls, so no focus ring. */
+.title:focus {
+  outline: none;
+}
+
+.lead {
+  margin: 0;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  color: var(--ec-color-text-secondary);
+}
+
+/* Server error */
+.alert {
+  margin: 0;
+  padding: var(--ec-space-3) var(--ec-space-4);
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  color: var(--ec-color-danger);
+  background: var(--ec-color-danger-bg);
+  border: 1px solid var(--ec-color-danger-border);
+  border-radius: var(--ec-radius-lg);
+}
+
+.alertLink {
+  font-weight: var(--ec-fw-semibold);
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  border-radius: var(--ec-radius-xs);
+}
+
+.alertLink:focus-visible {
+  outline: none;
+  box-shadow: var(--ec-focus-ring);
+}
+
+/* Form */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ec-space-4);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ec-space-2);
+}
+
+.label {
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  font-weight: var(--ec-fw-medium);
+}
+
+.input {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--ec-control-md);
+  padding: 0 var(--ec-space-4);
+  font: inherit;
+  font-size: var(--ec-fs-md); /* 16px on touch screens: no zoom on iOS */
+  color: var(--ec-color-text);
+  background: var(--ec-color-surface);
+  border: 1px solid var(--ec-color-border-warm-strong);
+  border-radius: var(--ec-radius-control);
+  transition: border-color var(--ec-duration-fast) var(--ec-ease-standard),
+    box-shadow var(--ec-duration-fast) var(--ec-ease-standard);
+}
+
+.input::placeholder {
+  color: var(--ec-color-text-tertiary);
+}
+
+.input:hover {
+  border-color: var(--ec-plum-400);
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--ec-color-action);
+  box-shadow: var(--ec-focus-ring);
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--ec-color-danger-solid);
+}
+
+.fieldError {
+  margin: 0;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  color: var(--ec-color-danger);
+}
+
+/* Password show / hide */
+.inputWrap {
+  position: relative;
+}
+
+.inputWithToggle {
+  padding-right: 52px;
+}
+
+/* Eye icon button inside the password pill (PasswordInput) */
+.toggle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: var(--ec-color-text-tertiary);
+  background: transparent;
+  border: 0;
+  border-radius: var(--ec-radius-full);
+  cursor: pointer;
+  transition: color var(--ec-duration-fast) var(--ec-ease-standard),
+    background-color var(--ec-duration-fast) var(--ec-ease-standard);
+}
+
+.toggle:hover {
+  color: var(--ec-color-text);
+  background: var(--ec-color-surface-warm);
+}
+
+/* Remember me + forgot password */
+.optionsRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ec-space-2) var(--ec-space-4);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ec-space-2);
+}
+
+.checkRow {
+  display: flex;
+  align-items: center;
+  gap: var(--ec-space-3);
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  color: var(--ec-color-text-secondary);
+  cursor: pointer;
+  width: fit-content;
+}
+
+.checkbox {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--ec-color-action);
+  cursor: pointer;
+}
+
+/* Buttons */
+.primary,
+.outline {
+  /* Also used on links ("Back to sign in" as a button). */
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ec-space-3);
+  width: 100%;
+  height: var(--ec-control-md);
+  font: inherit;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  font-weight: var(--ec-fw-semibold);
+  border-radius: var(--ec-radius-control);
+  cursor: pointer;
+  transition: background-color var(--ec-duration-fast) var(--ec-ease-standard),
+    border-color var(--ec-duration-fast) var(--ec-ease-standard);
+}
+
+.primary {
+  color: var(--ec-color-on-action);
+  background: var(--ec-color-action);
+  border: 0;
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--ec-color-action-hover);
+}
+
+.primary:active:not(:disabled) {
+  background: var(--ec-color-action-active);
+}
+
+.primary:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.outline {
+  color: var(--ec-color-text);
+  background: var(--ec-color-surface);
+  border: 1px solid var(--ec-color-border-warm-strong);
+}
+
+.outline:hover {
+  background: var(--ec-color-bg-warm);
+  border-color: var(--ec-plum-300);
+}
+
+.primary:focus-visible,
+.outline:focus-visible,
+.toggle:focus-visible,
+.textLink:focus-visible,
+.checkbox:focus-visible {
+  outline: none;
+  box-shadow: var(--ec-focus-ring);
+}
+
+/* Links under the form */
+/* "← Back to sign in" under the simple auth screens: quiet, centred. */
+.backLink {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ec-space-2);
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  font-weight: var(--ec-fw-semibold);
+  color: var(--ec-color-text-secondary);
+  text-decoration: none;
+  border-radius: var(--ec-radius-xs);
+  transition: color var(--ec-duration-fast) var(--ec-ease-standard);
+}
+
+.backLink:hover {
+  color: var(--ec-color-text);
+}
+
+.backLink:focus-visible {
+  outline: none;
+  box-shadow: var(--ec-focus-ring);
+}
+
+.links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ec-space-2);
+  text-align: center;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  color: var(--ec-color-text-secondary);
+}
+
+.links p {
+  margin: 0;
+}
+
+
+.textLink {
+  font-weight: var(--ec-fw-semibold);
+  color: var(--ec-color-action-text);
+  text-decoration: none;
+  border-radius: var(--ec-radius-xs);
+}
+
+.textLink:hover {
+  color: var(--ec-color-action-hover);
+  text-decoration: underline;
+}
+
+.links .textLink {
+  white-space: nowrap;
+}
+
+.optionsRow .textLink {
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+}
+
+/* Mouse and trackpad: 14px text to match labels and buttons. Touch keeps 16px. */
+@media (pointer: fine) {
+  .input {
+    font-size: var(--ec-fs-sm);
+  }
+}
+
+/* Short laptop screens: tighter rhythm so longer forms still fit without scrolling. */
+@media (max-height: 760px) and (min-width: 1024px) {
+  .page {
+    gap: var(--ec-space-3);
+  }
+
+  .form {
+    gap: var(--ec-space-3);
+  }
+
+  /* Short laptop windows (e.g. 1366×657): slightly shorter controls and tighter
+   * label spacing, so the longest form (sign up) fits without scrolling. */
+  .field {
+    gap: var(--ec-space-1);
+  }
+
+  .input,
+  .primary,
+  .outline {
+    height: calc(var(--ec-control-md) - var(--ec-space-1));
+  }
+}

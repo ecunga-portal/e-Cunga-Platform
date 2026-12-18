@@ -1,0 +1,280 @@
+/* Contact page: plum details panel on the left, the form on the right, one screen tall on desktop */
+
+.page {
+  padding: var(--ec-space-4) 0 var(--ec-space-16);
+  font-family: var(--ec-font-brand);
+  color: var(--ec-color-text);
+}
+
+.page :where(h1, h2, p, ul) {
+  margin: 0;
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  width: min(var(--ec-container), 100% - 2 * var(--ec-gutter));
+  margin-inline: auto;
+  border: 1px solid var(--ec-color-border-warm);
+  border-radius: var(--ec-radius-xl);
+  background: var(--ec-color-surface);
+  box-shadow: var(--ec-shadow-sm);
+  overflow: hidden;
+}
+
+/* ---------- Plum panel ---------- */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ec-space-8);
+  padding: var(--ec-space-10);
+  background:
+    radial-gradient(rgb(255 255 255 / 0.14) 1px, transparent 1.5px) 0 0 / 20px 20px,
+    radial-gradient(120% 80% at 50% 0%, var(--ec-plum-600) 0%, transparent 60%),
+    var(--ec-plum-700);
+  color: var(--ec-ink-0);
+}
+
+/* The partner logos (if any) sit at the bottom of the panel */
+.panel > div:last-child {
+  align-self: stretch;
+  margin-top: auto;
+}
+
+.panelCopy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ec-space-3);
+}
+
+.eyebrow {
+  font-size: var(--ec-fs-xs);
+  line-height: var(--ec-lh-xs);
+  font-weight: var(--ec-fw-semibold);
+  letter-spacing: var(--ec-tracking-wide);
+  text-transform: uppercase;
+  color: rgb(255 255 255 / 0.72);
+}
+
+.title {
+  font-size: var(--ec-fs-4xl);
+  line-height: var(--ec-lh-4xl);
+  font-weight: var(--ec-fw-bold);
+  letter-spacing: var(--ec-tracking-tight);
+}
+
+.lead {
+  font-size: var(--ec-fs-md);
+  line-height: var(--ec-lh-md);
+  color: rgb(255 255 255 / 0.82);
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ec-space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ec-space-3);
+  border-radius: var(--ec-radius-sm);
+  color: rgb(255 255 255 / 0.9);
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.item > svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+a.item:hover {
+  color: var(--ec-ink-0);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+a.item:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 0.6);
+}
+
+.itemMuted {
+  display: block;
+  color: rgb(255 255 255 / 0.66);
+}
+
+.reply {
+  padding-top: var(--ec-space-5);
+  border-top: 1px solid rgb(255 255 255 / 0.18);
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  font-weight: var(--ec-fw-semibold);
+}
+
+/* ---------- Form ---------- */
+
+.formCard {
+  padding: var(--ec-space-10) var(--ec-space-12);
+}
+
+.fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.fieldset legend {
+  margin-bottom: var(--ec-space-2);
+  padding: 0;
+}
+
+/* Topic cards, like the account type cards on sign up: the whole card is the control */
+.topics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ec-space-3);
+}
+
+.topic {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ec-space-0-5);
+  padding: var(--ec-space-3) var(--ec-space-4);
+  border: 1px solid var(--ec-color-border-warm-strong);
+  border-radius: var(--ec-radius-lg);
+  background: var(--ec-color-surface);
+  cursor: pointer;
+  transition:
+    border-color var(--ec-duration-fast) var(--ec-ease-standard),
+    background-color var(--ec-duration-fast) var(--ec-ease-standard);
+}
+
+.topic:hover {
+  border-color: var(--ec-plum-400);
+}
+
+.topic:has(:checked) {
+  border-color: var(--ec-color-action);
+  background: var(--ec-color-action-subtle);
+  box-shadow: inset 0 0 0 1px var(--ec-color-action);
+}
+
+.topic:has(:focus-visible) {
+  box-shadow: var(--ec-focus-ring);
+}
+
+.topicInput {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.topicTitle {
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  font-weight: var(--ec-fw-semibold);
+}
+
+.topicText {
+  font-size: var(--ec-fs-xs);
+  line-height: var(--ec-lh-xs);
+  color: var(--ec-color-text-secondary);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ec-space-4);
+}
+
+.textarea {
+  height: auto;
+  min-height: 112px;
+  padding-block: var(--ec-space-3);
+  resize: vertical;
+}
+
+/* "Message sent" */
+.sent {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--ec-space-6);
+  max-width: 400px;
+  min-height: 100%;
+  margin-inline: auto;
+}
+
+/* ---------- Smaller screens ---------- */
+
+/* Short laptop screens: tighter rhythm so the whole form stays above the fold */
+@media (max-height: 760px) and (min-width: 1024px) {
+  .page {
+    padding-top: var(--ec-space-2);
+  }
+
+  .panel {
+    gap: var(--ec-space-6);
+    padding: var(--ec-space-8);
+  }
+
+  .formCard {
+    padding: var(--ec-space-6) var(--ec-space-10);
+  }
+
+  .formCard form {
+    gap: var(--ec-space-3);
+  }
+
+  .title {
+    font-size: var(--ec-fs-3xl);
+    line-height: var(--ec-lh-3xl);
+  }
+
+  .textarea {
+    min-height: 80px;
+  }
+}
+
+@media (max-width: 1023px) {
+  .shell {
+    grid-template-columns: 1fr;
+  }
+
+  /* Form first; the details follow it */
+  .panel {
+    order: 2;
+    padding: var(--ec-space-8);
+  }
+
+  .formCard {
+    padding: var(--ec-space-8);
+  }
+}
+
+@media (max-width: 640px) {
+  .title {
+    font-size: var(--ec-fs-3xl);
+    line-height: var(--ec-lh-3xl);
+  }
+
+  .panel,
+  .formCard {
+    padding: var(--ec-space-6) var(--ec-space-5);
+  }
+
+  .topics,
+  .row {
+    grid-template-columns: 1fr;
+  }
+}

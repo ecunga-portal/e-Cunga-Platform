@@ -1,0 +1,284 @@
+/*
+ * e-Cunga design tokens
+ * ---------------------------------------------------------------------------
+ * The single source of truth for colour, type, spacing, shape, depth and
+ * motion on the public site (landing, pricing, contact, auth).
+ *
+ * Three layers:
+ *   1. Primitives   — raw scales (--ec-plum-700, --ec-ink-500). Don't use
+ *                     these in components unless no role fits.
+ *   2. Roles        — what a value is FOR (--ec-color-text, --ec-color-action).
+ *                     Use these. They switch automatically in dark mode.
+ *   3. Scales       — type, spacing, radius, shadow, motion, layout.
+ *
+ * These only ADD names. Existing `--ec-*` values in theme.css are untouched,
+ * so the dashboards (/app/*) are not affected.
+ *
+ * Units are px on purpose: the app's root font size is 13px, so 1rem = 13px.
+ *
+ * Breakpoints (CSS variables can't be used in media queries — use these
+ * literal values): sm 640px · md 768px · lg 1024px · xl 1280px.
+ */
+
+:root {
+  /* =========================================================================
+   * 1. PRIMITIVES
+   * Generated in OKLCH so steps are perceptually even.
+   * ======================================================================= */
+
+  /* Plum — brand. 700 is the exact brand colour. */
+  --ec-plum-50: #fef3f9;
+  --ec-plum-100: #fae7f1;
+  --ec-plum-200: #f5d0e4;
+  --ec-plum-300: #e7afcf;
+  --ec-plum-400: #cc84ae;
+  --ec-plum-500: #aa5f8c;
+  --ec-plum-600: #8c4370;
+  --ec-plum-700: #692751;
+  --ec-plum-800: #591c43;
+  --ec-plum-900: #411130;
+  --ec-plum-950: #2c0820;
+  --ec-plum-990: #12040d; /* near-black plum: the footer */
+
+  /* Ink — cool neutrals tinted toward the brand navy. 900 is the exact navy. */
+  --ec-ink-0: #ffffff;
+  --ec-ink-50: #f9fafc;
+  --ec-ink-100: #f1f4f7;
+  --ec-ink-200: #e3e6ec;
+  --ec-ink-300: #d0d5dc;
+  --ec-ink-400: #9ba2ac;
+  --ec-ink-500: #6c747f;
+  --ec-ink-600: #4e5662;
+  --ec-ink-700: #38404d;
+  --ec-ink-800: #232c38;
+  --ec-ink-900: #121c2a;
+  --ec-ink-950: #070e17;
+
+  /* Brand aliases */
+  --ec-plum: var(--ec-plum-700);
+  --ec-navy: var(--ec-ink-900);
+
+  /* =========================================================================
+   * 2. ROLES — light mode (defaults)
+   * All text pairings below meet WCAG AA (4.5:1) or better.
+   * ======================================================================= */
+
+  /* Text */
+  --ec-color-text: var(--ec-ink-900); /* headings, body — 17.1:1 */
+  --ec-color-text-secondary: var(--ec-ink-600); /* supporting copy — 7.4:1 */
+  --ec-color-text-tertiary: var(--ec-ink-500); /* hints, meta, placeholders — 4.5:1 */
+  --ec-color-text-inverse: var(--ec-ink-0); /* on navy / plum */
+
+  /* Backgrounds & surfaces */
+  --ec-color-bg: var(--ec-ink-0); /* page */
+  --ec-color-bg-subtle: var(--ec-ink-50); /* alternating sections */
+  --ec-color-bg-muted: var(--ec-ink-100); /* wells, code, skeletons */
+  --ec-color-bg-inverse: var(--ec-ink-900); /* navy bands, footer */
+  --ec-color-surface: var(--ec-ink-0); /* cards, panels, inputs */
+  --ec-color-overlay: rgb(7 14 23 / 0.5); /* behind modals and drawers */
+
+  /* Borders */
+  --ec-color-border: var(--ec-ink-200); /* dividers, card edges */
+  --ec-color-border-strong: var(--ec-ink-300); /* inputs, hover edges */
+
+  /* Warm — the public site's soft, plum-tinted look (design C) */
+  --ec-color-bg-warm: #fbf7f9; /* public page background */
+  --ec-color-surface-warm: #f6eef3; /* tinted panels and tiles */
+  --ec-color-bg-band: var(--ec-color-surface-warm); /* landing sections that alternate with white */
+  --ec-color-border-warm: #eee4ea; /* card edges on warm pages */
+  --ec-color-border-warm-strong: #ddd2d8; /* inputs and outline buttons */
+
+  /* Action — plum. One primary action per view. */
+  --ec-color-action: var(--ec-plum-700);
+  --ec-color-action-hover: var(--ec-plum-800);
+  --ec-color-action-active: var(--ec-plum-900);
+  --ec-color-on-action: var(--ec-ink-0); /* text on a plum button — 10.5:1 */
+  --ec-color-action-subtle: var(--ec-plum-50); /* selected rows, tinted tiles */
+  --ec-color-action-subtle-hover: var(--ec-plum-100);
+  --ec-color-action-text: var(--ec-plum-700); /* links, text buttons */
+  --ec-color-focus: var(--ec-plum-500);
+
+  /* Status — fg on its own bg meets AA */
+  --ec-color-success: #067647;
+  --ec-color-success-bg: #ecfdf3;
+  --ec-color-success-border: #abefc6;
+  --ec-color-success-solid: #17b26a;
+
+  --ec-color-warning: #b54708;
+  --ec-color-warning-bg: #fffaeb;
+  --ec-color-warning-border: #fedf89;
+  --ec-color-warning-solid: #f79009;
+
+  --ec-color-danger: #b42318;
+  --ec-color-danger-bg: #fef3f2;
+  --ec-color-danger-border: #fecdca;
+  --ec-color-danger-solid: #d92d20;
+
+  --ec-color-info: #175cd3;
+  --ec-color-info-bg: #eff8ff;
+  --ec-color-info-border: #b2ddff;
+  --ec-color-info-solid: #2e90fa;
+
+  /* =========================================================================
+   * 3. SCALES
+   * ======================================================================= */
+
+  /* ---------- Typography ---------- */
+  --ec-font-brand: 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --ec-font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
+
+  /* Size + matching line height. Pair them: font-size: var(--ec-fs-md);
+   * line-height: var(--ec-lh-md). Inputs use md (16px) so iOS doesn't zoom. */
+  --ec-fs-xs: 12px;  --ec-lh-xs: 16px;  /* badges, fine print */
+  --ec-fs-sm: 14px;  --ec-lh-sm: 20px;  /* labels, secondary text, table cells */
+  --ec-fs-md: 16px;  --ec-lh-md: 24px;  /* body, inputs, buttons */
+  --ec-fs-lg: 18px;  --ec-lh-lg: 28px;  /* lead paragraphs */
+  --ec-fs-xl: 20px;  --ec-lh-xl: 28px;  /* card titles (h4) */
+  --ec-fs-2xl: 24px; --ec-lh-2xl: 32px; /* h3 */
+  --ec-fs-3xl: 30px; --ec-lh-3xl: 38px; /* h2 small, form titles */
+  --ec-fs-4xl: 36px; --ec-lh-4xl: 44px; /* section titles (h2) */
+  --ec-fs-5xl: 48px; --ec-lh-5xl: 56px; /* page titles (h1) */
+  --ec-fs-display: clamp(40px, 5.5vw, 64px); /* landing hero only */
+  --ec-lh-display: 1.05;
+
+  --ec-fw-regular: 400;
+  --ec-fw-medium: 500;
+  --ec-fw-semibold: 600;
+  --ec-fw-bold: 700;
+  --ec-fw-extrabold: 800; /* hero titles and the wordmark only */
+
+  --ec-tracking-tighter: -0.03em; /* display */
+  --ec-tracking-tight: -0.02em; /* headings 24px+ */
+  --ec-tracking-normal: 0;
+  --ec-tracking-wide: 0.06em; /* small uppercase eyebrows only */
+
+  --ec-measure: 65ch; /* max line length for paragraphs */
+
+  /* ---------- Spacing (4px grid) ---------- */
+  --ec-space-0-5: 2px;
+  --ec-space-1: 4px;
+  --ec-space-2: 8px;
+  --ec-space-3: 12px;
+  --ec-space-4: 16px;
+  --ec-space-5: 20px;
+  --ec-space-6: 24px;
+  --ec-space-8: 32px;
+  --ec-space-10: 40px;
+  --ec-space-12: 48px;
+  --ec-space-16: 64px;
+  --ec-space-20: 80px;
+  --ec-space-24: 96px;
+
+  /* ---------- Layout ---------- */
+  --ec-container: 1200px; /* page content width */
+  --ec-container-narrow: 720px; /* articles, legal, forms */
+  --ec-gutter: clamp(20px, 4vw, 32px); /* page side padding */
+  --ec-section-y: clamp(56px, 6vw, 80px); /* vertical space between sections */
+  --ec-header-height: 64px;
+
+  /* ---------- Shape ---------- */
+  --ec-radius-xs: 4px; /* badges, checkboxes */
+  --ec-radius-sm: 6px; /* small buttons, tags */
+  --ec-radius-md: 8px; /* buttons, inputs */
+  --ec-radius-lg: 12px; /* cards */
+  --ec-radius-xl: 16px; /* panels, modals */
+  --ec-radius-2xl: 24px; /* hero media, big bands */
+  --ec-radius-control: 10px; /* public-site buttons and inputs */
+  --ec-radius-full: 9999px; /* pills, avatars, dots */
+
+  --ec-border-width: 1px;
+
+  --ec-control-sm: 36px; /* compact buttons, filters */
+  --ec-control-md: 44px; /* default inputs & buttons — comfortable tap target */
+  --ec-control-lg: 52px; /* hero CTAs */
+
+  /* ---------- Depth (navy-tinted, layered) ---------- */
+  --ec-shadow-xs: 0 1px 2px rgb(18 28 42 / 0.05);
+  --ec-shadow-sm: 0 1px 3px rgb(18 28 42 / 0.08), 0 1px 2px rgb(18 28 42 / 0.04);
+  --ec-shadow-md: 0 4px 8px -2px rgb(18 28 42 / 0.08), 0 2px 4px -2px rgb(18 28 42 / 0.04);
+  --ec-shadow-lg: 0 12px 24px -4px rgb(18 28 42 / 0.1), 0 4px 8px -4px rgb(18 28 42 / 0.04);
+  --ec-shadow-xl: 0 24px 48px -12px rgb(18 28 42 / 0.18);
+  --ec-focus-ring: 0 0 0 4px rgb(105 39 81 / 0.18);
+
+  /* ---------- Motion ---------- */
+  --ec-duration-instant: 100ms; /* press feedback */
+  --ec-duration-fast: 150ms; /* hovers, colour changes */
+  --ec-duration-base: 250ms; /* toggles, small reveals */
+  --ec-duration-slow: 400ms; /* section / page entrances */
+  --ec-ease-standard: cubic-bezier(0.2, 0, 0, 1); /* most UI movement */
+  --ec-ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* entrances */
+  --ec-ease-in: cubic-bezier(0.4, 0, 1, 1); /* exits */
+
+  /* ---------- Layers ---------- */
+  --ec-z-sticky: 1000; /* sticky header */
+  --ec-z-dropdown: 1100; /* menus, popovers */
+  /* 1200 is taken by the existing HelpWidget */
+  --ec-z-overlay: 1300; /* drawers, backdrops */
+  --ec-z-modal: 1400;
+  --ec-z-toast: 1500;
+}
+
+/* ===========================================================================
+ * Dark mode — the app sets data-ec-theme="dark" on <html>.
+ * Only roles change; components using roles need no dark-mode CSS.
+ * ========================================================================= */
+:root[data-ec-theme='dark'] {
+  --ec-color-text: var(--ec-ink-50); /* 18.6:1 */
+  --ec-color-text-secondary: var(--ec-ink-300); /* 11.6:1 */
+  --ec-color-text-tertiary: var(--ec-ink-400); /* 6.7:1 */
+  --ec-color-text-inverse: var(--ec-ink-900);
+
+  --ec-color-bg: var(--ec-ink-950);
+  --ec-color-bg-subtle: var(--ec-ink-900);
+  --ec-color-bg-muted: var(--ec-ink-800);
+  --ec-color-bg-inverse: var(--ec-ink-50);
+  --ec-color-surface: var(--ec-ink-900);
+  --ec-color-overlay: rgb(0 0 0 / 0.6);
+
+  --ec-color-border: var(--ec-ink-800);
+  --ec-color-border-strong: var(--ec-ink-700);
+
+  --ec-color-bg-warm: var(--ec-ink-950);
+  --ec-color-surface-warm: rgb(231 175 207 / 0.07);
+  --ec-color-border-warm: var(--ec-ink-800);
+  --ec-color-border-warm-strong: var(--ec-ink-700);
+
+  --ec-color-action: var(--ec-plum-300); /* 9.3:1 on surface */
+  --ec-color-action-hover: var(--ec-plum-200);
+  --ec-color-action-active: var(--ec-plum-100);
+  --ec-color-on-action: var(--ec-plum-950); /* 9.8:1 */
+  --ec-color-action-subtle: rgb(231 175 207 / 0.12);
+  --ec-color-action-subtle-hover: rgb(231 175 207 / 0.18);
+  --ec-color-action-text: var(--ec-plum-300);
+  --ec-color-focus: var(--ec-plum-400);
+
+  --ec-color-success: #47cd89;
+  --ec-color-success-bg: rgb(23 178 106 / 0.12);
+  --ec-color-success-border: rgb(71 205 137 / 0.3);
+  --ec-color-warning: #fdb022;
+  --ec-color-warning-bg: rgb(247 144 9 / 0.12);
+  --ec-color-warning-border: rgb(253 176 34 / 0.3);
+  --ec-color-danger: #f97066;
+  --ec-color-danger-bg: rgb(217 45 32 / 0.14);
+  --ec-color-danger-border: rgb(249 112 102 / 0.3);
+  --ec-color-info: #53b1fd;
+  --ec-color-info-bg: rgb(46 144 250 / 0.12);
+  --ec-color-info-border: rgb(83 177 253 / 0.3);
+
+  --ec-shadow-xs: 0 1px 2px rgb(0 0 0 / 0.3);
+  --ec-shadow-sm: 0 1px 3px rgb(0 0 0 / 0.4), 0 1px 2px rgb(0 0 0 / 0.2);
+  --ec-shadow-md: 0 4px 8px -2px rgb(0 0 0 / 0.4), 0 2px 4px -2px rgb(0 0 0 / 0.2);
+  --ec-shadow-lg: 0 12px 24px -4px rgb(0 0 0 / 0.45), 0 4px 8px -4px rgb(0 0 0 / 0.2);
+  --ec-shadow-xl: 0 24px 48px -12px rgb(0 0 0 / 0.6);
+  --ec-focus-ring: 0 0 0 4px rgb(231 175 207 / 0.25);
+}
+
+/* Respect reduced motion everywhere tokens are used. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ec-duration-instant: 0ms;
+    --ec-duration-fast: 0ms;
+    --ec-duration-base: 0ms;
+    --ec-duration-slow: 0ms;
+  }
+}

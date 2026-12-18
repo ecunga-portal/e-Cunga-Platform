@@ -112,6 +112,37 @@ function parseUploadResponse<T>(xhr: XMLHttpRequest): T {
   return data as T;
 }
 
+/**
+ * POST a multipart form and report upload progress (0–100). Use it when the form carries
+ * a file worth showing progress for; otherwise `apiFetch` is enough.
+ */
+export function apiPostFormWithProgress<T = unknown>(
+  path: string,
+  form: FormData,
+  onProgress: (percent: number) => void,
+): Promise<T> {
+  const token = getToken();
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', resolveApiUrl(path));
+    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100));
+    };
+    xhr.onload = () => {
+      const data = parseBody(xhr.responseText || '');
+      if (xhr.status < 200 || xhr.status >= 300) {
+        const body = errorBody(data);
+        reject(new ApiError(body?.error || xhr.statusText || 'Request failed', xhr.status, body));
+        return;
+      }
+      resolve(data as T);
+    };
+    xhr.onerror = () => reject(new Error('Network error. Check your connection and try again.'));
+    xhr.send(form);
+  });
+}
+
 /** Mirrors the 201 body of `POST /api/media/upload`. */
 export interface UploadedMedia {
   url: string;

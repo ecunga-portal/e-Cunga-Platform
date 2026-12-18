@@ -1,0 +1,57 @@
+/* Onboarding panel content; the plum panel itself comes from AuthShowcase.module.css. */
+.content {
+  grid-row: 2;
+  width: 100%;
+  max-width: 400px;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ec-space-6);
+  /* Glides in from the right, opposite the form, like the sign-in panel. */
+  animation: panelIn calc(var(--ec-duration-slow) * 1.5) var(--ec-ease-out) backwards;
+}
+
+@keyframes panelIn {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.title {
+  margin: 0;
+  font-size: var(--ec-fs-2xl);
+  line-height: var(--ec-lh-2xl);
+  font-weight: var(--ec-fw-bold);
+  letter-spacing: var(--ec-tracking-tight);
+}
+
+/* "What happens next" */
+.next {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ec-space-1);
+  padding: var(--ec-space-4);
+  background: rgb(255 255 255 / 0.08);
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: var(--ec-radius-lg);
+}
+
+.nextTitle {
+  margin: 0;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  font-weight: var(--ec-fw-semibold);
+}
+
+.nextBody {
+  margin: 0;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  color: var(--ec-plum-100);
+}

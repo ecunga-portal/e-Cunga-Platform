@@ -1,0 +1,258 @@
+/* Pricing: three white plan cards on a full-width plum band (like the hero), with a monthly / annual switch */
+
+.section {
+  padding: var(--ec-section-y) 0;
+  background: var(--ec-plum-700);
+  font-family: var(--ec-font-brand);
+  color: var(--ec-ink-0);
+}
+
+.section :where(h2, h3, p, ul) {
+  margin: 0;
+}
+
+.inner {
+  width: min(var(--ec-container), 100% - 2 * var(--ec-gutter));
+  margin-inline: auto;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ec-space-3);
+  max-width: 640px;
+  margin: 0 auto var(--ec-space-10);
+  text-align: center;
+}
+
+
+.title {
+  font-size: var(--ec-fs-4xl);
+  line-height: var(--ec-lh-4xl);
+  font-weight: var(--ec-fw-bold);
+  letter-spacing: var(--ec-tracking-tight);
+  text-wrap: balance;
+}
+
+.lead {
+  font-size: var(--ec-fs-lg);
+  line-height: var(--ec-lh-lg);
+  color: var(--ec-plum-100);
+}
+
+/* ---------- Monthly / annual ---------- */
+
+.billing {
+  display: flex;
+  align-items: center;
+  gap: var(--ec-space-3);
+  margin-top: var(--ec-space-3);
+}
+
+.toggle {
+  display: inline-flex;
+  padding: var(--ec-space-1);
+  border: 1px solid rgb(255 255 255 / 0.24);
+  border-radius: var(--ec-radius-control);
+  background: rgb(255 255 255 / 0.08);
+}
+
+.toggleBtn {
+  height: 36px;
+  padding-inline: var(--ec-space-5);
+  border: 0;
+  border-radius: var(--ec-radius-sm);
+  background: transparent;
+  color: var(--ec-plum-100);
+  font: inherit;
+  font-size: var(--ec-fs-sm);
+  font-weight: var(--ec-fw-semibold);
+  cursor: pointer;
+  transition:
+    background-color var(--ec-duration-fast) var(--ec-ease-standard),
+    color var(--ec-duration-fast) var(--ec-ease-standard);
+}
+
+.toggleBtn:hover {
+  color: var(--ec-ink-0);
+}
+
+.toggleOn,
+.toggleOn:hover {
+  background: var(--ec-ink-0);
+  color: var(--ec-plum-700);
+}
+
+.toggleBtn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 0.6);
+}
+
+.save {
+  padding: 2px var(--ec-space-2);
+  border: 1px solid var(--ec-color-success-border);
+  border-radius: var(--ec-radius-full);
+  background: var(--ec-color-success-bg);
+  color: var(--ec-color-success);
+  font-size: var(--ec-fs-xs);
+  line-height: var(--ec-lh-xs);
+  font-weight: var(--ec-fw-semibold);
+}
+
+/* ---------- Plans ---------- */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ec-space-4);
+  align-items: start;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  color: var(--ec-color-text);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ec-space-5);
+  padding: var(--ec-space-6);
+  border: 1px solid var(--ec-color-border-warm);
+  border-radius: var(--ec-radius-xl);
+  background: var(--ec-color-surface);
+}
+
+/* On plum, the most popular plan gets a light ring */
+.cardHighlight {
+  border-color: var(--ec-ink-0);
+  box-shadow: 0 0 0 3px var(--ec-plum-300), var(--ec-shadow-xl);
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ec-space-2);
+}
+
+.tier {
+  font-size: var(--ec-fs-lg);
+  line-height: var(--ec-lh-lg);
+  font-weight: var(--ec-fw-semibold);
+}
+
+.popular {
+  padding: 2px var(--ec-space-2);
+  border-radius: var(--ec-radius-full);
+  background: var(--ec-color-action-subtle);
+  color: var(--ec-color-action-text);
+  font-size: var(--ec-fs-xs);
+  line-height: var(--ec-lh-xs);
+  font-weight: var(--ec-fw-semibold);
+}
+
+.price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ec-space-2);
+}
+
+.amount {
+  font-size: var(--ec-fs-4xl);
+  line-height: var(--ec-lh-4xl);
+  font-weight: var(--ec-fw-semibold);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--ec-tracking-tight);
+}
+
+.unit {
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  color: var(--ec-color-text-secondary);
+}
+
+.btnPrimary,
+.btnOutline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--ec-control-md);
+  padding-inline: var(--ec-space-6);
+  border: 1px solid transparent;
+  border-radius: var(--ec-radius-control);
+  font-size: var(--ec-fs-sm);
+  font-weight: var(--ec-fw-semibold);
+  text-decoration: none;
+  transition:
+    background-color var(--ec-duration-fast) var(--ec-ease-standard),
+    border-color var(--ec-duration-fast) var(--ec-ease-standard);
+}
+
+.btnPrimary {
+  background: var(--ec-color-action);
+  color: var(--ec-color-on-action);
+}
+
+.btnPrimary:hover {
+  background: var(--ec-color-action-hover);
+}
+
+.btnOutline {
+  border-color: var(--ec-color-border-warm-strong);
+  background: var(--ec-color-surface);
+  color: var(--ec-color-text);
+}
+
+.btnOutline:hover {
+  background: var(--ec-color-bg-subtle);
+}
+
+.btnPrimary:focus-visible,
+.btnOutline:focus-visible {
+  outline: none;
+  box-shadow: var(--ec-focus-ring);
+}
+
+.points {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ec-space-3);
+  padding: var(--ec-space-5) 0 0;
+  border-top: 1px solid var(--ec-color-border-warm);
+  list-style: none;
+}
+
+.point {
+  display: flex;
+  gap: var(--ec-space-2);
+  font-size: var(--ec-fs-md);
+  line-height: var(--ec-lh-md);
+  color: var(--ec-color-text-secondary);
+}
+
+.check {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--ec-color-action-text);
+}
+
+@media (max-width: 1023px) {
+  .grid {
+    grid-template-columns: 1fr;
+    max-width: 480px;
+    margin-inline: auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .title {
+    font-size: var(--ec-fs-3xl);
+    line-height: var(--ec-lh-3xl);
+  }
+
+  .lead {
+    font-size: var(--ec-fs-md);
+    line-height: var(--ec-lh-md);
+  }
+}

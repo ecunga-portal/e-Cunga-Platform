@@ -1,42 +1,47 @@
 /*
  * Supplier workspace design system.
- * Base size is 15px and everything below is in `em`, so the whole workspace scales from one place.
- * Colours come from theme.css tokens (light + dark); tone colours are local and re-tuned for dark mode.
+ * Sizes use the landing type scale (--ec-fs-* / --ec-lh-*); spacing is in `em`.
+ * Colours map the shared theme.css names onto the landing role tokens (styles/tokens.css),
+ * which switch for dark mode on their own. Only this workspace is retinted.
  */
 
 .page,
 .modal,
 .popover {
-  --sp-info: #1d4ed8;
-  --sp-ok: #15803d;
-  --sp-warn: #b45309;
-  --sp-bad: #b91c1c;
-  --sp-brand: var(--ec-primary);
-  --sp-neutral: #475569;
+  --sp-info: var(--ec-color-info);
+  --sp-ok: var(--ec-color-success);
+  --sp-warn: var(--ec-color-warning);
+  --sp-bad: var(--ec-color-danger);
+  --sp-brand: var(--ec-color-action);
+  --sp-neutral: var(--ec-color-text-secondary);
   --sp-radius: 14px;
   --sp-radius-sm: 10px;
   --sp-shadow: none;
-  --sp-line: rgb(31 27 22 / 0.1);
-  --sp-soft: #efe9df;
-  --sp-ink: #22141d;
+  --sp-line: var(--ec-color-border-warm);
+  --sp-soft: var(--ec-color-surface-warm);
+  /* The dark cards (selected tab, filled quick action, highlighted figure) are plum, like the landing cards. */
+  --sp-ink: var(--ec-plum);
   --sp-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --sp-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --sp-mono: var(--ec-font-mono);
 
-  font-family: var(--ec-font-sans);
+  font-family: var(--ec-font-brand);
 
-  /* Warm paper palette (also reaches portaled modals and dropdowns). */
-  --ec-bg-soft: #f3efe8;
-  --ec-surface: #fcfaf6;
-  --ec-white: #fcfaf6;
-  --ec-border: #e3dccf;
-  --ec-text: #1f1b16;
-  --ec-muted: #786f63;
-  --ec-primary-dark: #1f1b16;
+  /* Landing palette (also reaches portaled modals and dropdowns). */
+  --ec-primary: var(--ec-color-action);
+  --ec-primary-hover: var(--ec-color-action-hover);
+  --ec-on-primary: var(--ec-color-on-action);
+  --ec-bg-soft: var(--ec-color-bg-warm);
+  --ec-surface: var(--ec-color-surface);
+  --ec-white: var(--ec-color-surface);
+  --ec-border: var(--ec-color-border-warm);
+  --ec-text: var(--ec-color-text);
+  --ec-muted: var(--ec-color-text-secondary);
+  --ec-primary-dark: var(--ec-color-text);
 }
 
 .page {
-  font-size: 16px;
-  line-height: 1.55;
+  font-size: var(--ec-fs-md);
+  line-height: var(--ec-lh-md);
   color: var(--ec-text);
   max-width: 1480px;
   margin: 0 auto;
@@ -50,22 +55,7 @@
 :global(:root[data-ec-theme='dark']) .page,
 :global(:root[data-ec-theme='dark']) .modal,
 :global(:root[data-ec-theme='dark']) .popover {
-  --sp-info: #93b4ff;
-  --sp-ok: #6ee7a0;
-  --sp-warn: #fbbf62;
-  --sp-bad: #fca5a5;
-  --sp-neutral: #cbd5e1;
-  --sp-shadow: none;
-  --sp-line: rgb(239 233 222 / 0.09);
-  --sp-soft: #262421;
-  --sp-ink: #2a2622;
-  --ec-bg-soft: #161513;
-  --ec-surface: #1c1a18;
-  --ec-white: #1c1a18;
-  --ec-border: #34302b;
-  --ec-text: #efe9de;
-  --ec-muted: #9d958a;
-  --ec-primary-dark: #efe9de;
+  --sp-ink: var(--ec-plum-900);
 }
 
 .page :where(h1, h2, h3, h4, p) {
@@ -94,15 +84,16 @@
 }
 
 .eyebrow {
-  font-size: 0.9em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   font-weight: 500;
   color: var(--ec-muted);
 }
 
 .title {
-  font-size: 2em;
+  font-size: var(--ec-fs-3xl);
   font-weight: 600;
-  line-height: 1.12;
+  line-height: var(--ec-lh-3xl);
   letter-spacing: -0.01em;
   color: var(--ec-primary-dark);
 }
@@ -112,8 +103,8 @@
 }
 
 .subtitle {
-  font-size: 1.0625em;
-  line-height: 1.55;
+  font-size: var(--ec-fs-lg);
+  line-height: var(--ec-lh-lg);
   color: var(--ec-muted);
   max-width: 62ch;
 }
@@ -139,7 +130,8 @@
   padding: 0 1em;
   border-radius: var(--sp-radius-sm);
   font-weight: 600;
-  font-size: 0.95em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   white-space: nowrap;
   cursor: pointer;
   text-decoration: none;
@@ -195,7 +187,8 @@
 .btnSm {
   min-height: 2.25em;
   padding: 0 0.75em;
-  font-size: 0.87em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
 }
 
 .btn:disabled,
@@ -262,13 +255,15 @@
 }
 
 .cardTitle {
-  font-size: 1.07em;
+  font-size: var(--ec-fs-lg);
+  line-height: var(--ec-lh-lg);
   font-weight: 600;
   color: var(--ec-text);
 }
 
 .cardSub {
-  font-size: 0.9em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   color: var(--ec-muted);
   margin-top: 0.125em;
 }
@@ -300,7 +295,8 @@
 }
 
 .statLabel {
-  font-size: 0.92em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   font-weight: 500;
   color: var(--ec-muted);
 }
@@ -317,9 +313,9 @@
 }
 
 .statValue {
-  font-size: 1.85em;
+  font-size: var(--ec-fs-3xl);
   font-weight: 600;
-  line-height: 1.15;
+  line-height: var(--ec-lh-3xl);
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
   color: var(--ec-primary-dark);
@@ -339,7 +335,8 @@
 }
 
 .statHint {
-  font-size: 0.87em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   color: var(--ec-muted);
 }
 
@@ -362,9 +359,9 @@
   gap: 0.5em;
   padding: 0.125em 0.75em;
   border-radius: 999px;
-  font-size: 0.83em;
+  font-size: var(--ec-fs-sm);
   font-weight: 600;
-  line-height: 1.5;
+  line-height: var(--ec-lh-sm);
   white-space: nowrap;
   color: var(--tone);
   background: color-mix(in srgb, var(--tone) 11%, transparent);
@@ -408,7 +405,8 @@
   margin-bottom: -1px;
   background: transparent;
   font-weight: 600;
-  font-size: 0.95em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   color: var(--ec-muted);
   cursor: pointer;
   white-space: nowrap;
@@ -431,7 +429,7 @@
 .tabActive,
 .tabActive:hover {
   background: var(--sp-ink);
-  color: #f7f1ee;
+  color: var(--ec-ink-0);
   border-bottom-color: var(--sp-ink);
 }
 
@@ -439,16 +437,16 @@
   min-width: 1.6em;
   padding: 0 0.5em;
   border-radius: 999px;
-  font-size: 0.82em;
-  line-height: 1.6;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   text-align: center;
   background: var(--sp-soft);
   color: var(--ec-muted);
 }
 
 .tabActive .tabCount {
-  background: rgb(255 255 255 / 0.12);
-  color: #f7f1ee;
+  background: rgb(255 255 255 / 0.14);
+  color: var(--ec-ink-0);
 }
 
 .segmented {
@@ -467,7 +465,8 @@
   border-radius: 9px;
   background: transparent;
   font-weight: 600;
-  font-size: 0.92em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   color: var(--ec-muted);
   cursor: pointer;
   white-space: nowrap;
@@ -480,7 +479,7 @@
 .segBtnActive {
   background: var(--ec-surface);
   color: var(--ec-text);
-  box-shadow: 0 1px 2px rgb(16 24 40 / 0.08);
+  box-shadow: var(--ec-shadow-xs);
 }
 
 /* ── Toolbar & inputs ───────────────────────────────────────────────────── */
@@ -522,7 +521,8 @@
   border-radius: var(--sp-radius-sm);
   border: 1px solid var(--sp-line);
   background: var(--ec-surface);
-  font-size: 0.97em;
+  font-size: var(--ec-fs-md);
+  line-height: var(--ec-lh-md);
   transition: border-color 0.15s var(--sp-ease), box-shadow 0.15s var(--sp-ease);
 }
 
@@ -558,7 +558,8 @@
 }
 
 .fieldLabel {
-  font-size: 0.9em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   font-weight: 600;
   color: var(--ec-text);
 }
@@ -569,7 +570,8 @@
 }
 
 .fieldHint {
-  font-size: 0.85em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   color: var(--ec-muted);
 }
 
@@ -596,7 +598,8 @@
   right: 0.85em;
   top: 50%;
   transform: translateY(-50%);
-  font-size: 0.87em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   font-weight: 600;
   color: var(--ec-muted);
   pointer-events: none;
@@ -636,7 +639,8 @@
 }
 
 .small {
-  font-size: 0.87em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
 }
 
 .strong {
@@ -677,10 +681,10 @@
 }
 
 .heroTitle {
-  font-size: 1.7em;
+  font-size: var(--ec-fs-3xl);
   font-weight: 600;
   letter-spacing: 0;
-  line-height: 1.2;
+  line-height: var(--ec-lh-3xl);
   color: var(--ec-primary-dark);
 }
 
@@ -727,7 +731,7 @@
 }
 
 .attentionCount {
-  font-size: 1.6em;
+  font-size: var(--ec-fs-2xl);
   font-weight: 600;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -740,7 +744,8 @@
 
 .attentionLabel {
   font-weight: 600;
-  font-size: 0.95em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   color: var(--ec-text);
   margin-top: 0.25em;
 }
@@ -820,7 +825,8 @@
 }
 
 .orderMeta {
-  font-size: 0.88em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   color: var(--ec-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -838,7 +844,8 @@
 }
 
 .orderItems {
-  font-size: 0.92em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   color: var(--ec-text);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -846,7 +853,8 @@
 }
 
 .orderWhen {
-  font-size: 0.88em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   color: var(--ec-muted);
   text-align: right;
   white-space: nowrap;
@@ -861,12 +869,14 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.95em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
 }
 
 .table th {
   text-align: left;
-  font-size: 0.87em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   font-weight: 600;
   color: var(--ec-muted);
   padding: 0.75em 1.5em;
@@ -899,7 +909,8 @@
 }
 
 .cellSub {
-  font-size: 0.86em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   color: var(--ec-muted);
   margin-top: 0.125em;
 }
@@ -927,7 +938,8 @@
 
 .emptyTitle {
   font-weight: 600;
-  font-size: 1.05em;
+  font-size: var(--ec-fs-md);
+  line-height: var(--ec-lh-md);
   color: var(--ec-text);
 }
 
@@ -942,7 +954,7 @@
   position: fixed;
   inset: 0;
   z-index: 1200;
-  background: rgb(15 23 42 / 0.45);
+  background: var(--ec-color-overlay);
   animation: spFade 0.18s var(--sp-ease);
 }
 
@@ -978,10 +990,10 @@
   grid-template-rows: auto 1fr auto;
   background: var(--ec-surface);
   border-radius: 18px;
-  box-shadow: 0 24px 64px rgb(15 23 42 / 0.25);
+  box-shadow: var(--ec-shadow-xl);
   animation: spPop 0.18s var(--sp-ease);
-  font-size: 16px;
-  line-height: 1.55;
+  font-size: var(--ec-fs-md);
+  line-height: var(--ec-lh-md);
   color: var(--ec-text);
 }
 
@@ -999,6 +1011,12 @@
 
 .modal :where(h2, h3, p) {
   margin: 0;
+}
+
+.modalTitle {
+  font-size: var(--ec-fs-xl);
+  line-height: var(--ec-lh-xl);
+  font-weight: 600;
 }
 
 :where(.modal) :where(button, input, select, textarea) {
@@ -1036,7 +1054,8 @@
   justify-items: center;
   gap: 0.5em;
   text-align: center;
-  font-size: 0.85em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   font-weight: 600;
   color: var(--ec-muted);
 }
@@ -1066,7 +1085,8 @@
   border: 2px solid var(--sp-line);
   background: var(--ec-surface);
   color: var(--ec-muted);
-  font-size: 1.05em;
+  font-size: var(--ec-fs-md);
+  line-height: var(--ec-lh-md);
 }
 
 .stepDone {
@@ -1076,7 +1096,7 @@
 .stepDone .stepDot {
   border-color: var(--sp-ok);
   background: var(--sp-ok);
-  color: #fff;
+  color: var(--ec-ink-0);
 }
 
 .stepDone::before,
@@ -1097,7 +1117,7 @@
 .stepCancelled .stepDot {
   border-color: var(--sp-bad);
   background: var(--sp-bad);
-  color: #fff;
+  color: var(--ec-ink-0);
 }
 
 /* ── Callouts & key/value ───────────────────────────────────────────────── */
@@ -1124,7 +1144,8 @@
 }
 
 .calloutText {
-  font-size: 0.93em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   color: var(--ec-muted);
   margin-top: 0.125em;
 }
@@ -1136,7 +1157,8 @@
 }
 
 .kvLabel {
-  font-size: 0.85em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   color: var(--ec-muted);
 }
 
@@ -1243,7 +1265,8 @@
 .totalGrand {
   padding-top: 0.5em;
   border-top: 1px solid var(--sp-line);
-  font-size: 1.12em;
+  font-size: var(--ec-fs-lg);
+  line-height: var(--ec-lh-lg);
   font-weight: 600;
   color: var(--ec-text);
 }
@@ -1259,7 +1282,8 @@
   padding: 0;
   background: none;
   cursor: pointer;
-  font-size: 0.9em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   font-weight: 600;
 }
 
@@ -1281,8 +1305,8 @@
   width: 1.09em;
   height: 1.09em;
   border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+  background: var(--ec-ink-0);
+  box-shadow: var(--ec-shadow-xs);
   transition: transform 0.15s var(--sp-ease);
 }
 
@@ -1370,7 +1394,8 @@
 }
 
 .barLabel {
-  font-size: 0.78em;
+  font-size: var(--ec-fs-xs);
+  line-height: var(--ec-lh-xs);
   color: var(--ec-muted);
   text-align: center;
   white-space: nowrap;
@@ -1391,7 +1416,8 @@
 }
 
 .pipeLabel {
-  font-size: 0.93em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   font-weight: 500;
 }
 
@@ -1465,7 +1491,8 @@
   width: 4.5em;
   height: 4.5em;
   border-radius: 18px;
-  font-size: 1.1em;
+  font-size: var(--ec-fs-lg);
+  line-height: var(--ec-lh-lg);
 }
 
 /* Legacy shared cards (password / notification prefs) adopt the page font size. */
@@ -1504,12 +1531,14 @@
 
 @media (max-width: 640px) {
   .page {
-    font-size: 14.5px;
+    font-size: var(--ec-fs-md);
+  line-height: var(--ec-lh-md);
     gap: 1.25em;
   }
 
   .title {
-    font-size: 1.55em;
+    font-size: var(--ec-fs-2xl);
+  line-height: var(--ec-lh-2xl);
   }
 
   .formGrid,
@@ -1550,7 +1579,8 @@
 
 .ref {
   font-family: var(--sp-mono);
-  font-size: 0.86em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   letter-spacing: 0;
   color: var(--ec-muted);
 }
@@ -1582,7 +1612,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5em;
-  font-size: 0.875em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   font-weight: 600;
   color: var(--ec-muted);
 }
@@ -1601,7 +1632,7 @@
 }
 
 .ovGreeting {
-  font-size: 2.375em;
+  font-size: var(--ec-fs-4xl);
   font-weight: 600;
   line-height: 1.08;
   letter-spacing: -0.02em;
@@ -1658,9 +1689,9 @@ button.fig:focus-visible,
 }
 
 .figLabel {
-  font-size: 0.875em;
+  font-size: var(--ec-fs-sm);
   font-weight: 500;
-  line-height: 1.35;
+  line-height: var(--ec-lh-sm);
   color: var(--ec-muted);
 }
 
@@ -1678,9 +1709,9 @@ button.fig:focus-visible,
 
 .figValue {
   margin-top: 0.125em;
-  font-size: 1.75em;
+  font-size: var(--ec-fs-3xl);
   font-weight: 600;
-  line-height: 1.15;
+  line-height: var(--ec-lh-3xl);
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -1689,7 +1720,8 @@ button.fig:focus-visible,
 }
 
 .figSub {
-  font-size: 0.8125em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   font-weight: 500;
   color: var(--ec-muted);
 }
@@ -1697,22 +1729,22 @@ button.fig:focus-visible,
 .figDark {
   background: var(--sp-ink);
   border-color: var(--sp-ink);
-  color: #f7f1ee;
+  color: var(--ec-ink-0);
 }
 
 .figDark .figLabel,
 .figDark .figSub {
-  color: rgb(247 241 238 / 0.7);
+  color: var(--ec-plum-100);
 }
 
 .figDark .figIcon {
-  color: #e6b3d2;
-  background: rgb(255 255 255 / 0.07);
-  border-color: rgb(255 255 255 / 0.06);
+  color: var(--ec-plum-300);
+  background: rgb(255 255 255 / 0.14);
+  border-color: rgb(255 255 255 / 0.18);
 }
 
 button.figDark:hover {
-  border-color: color-mix(in srgb, var(--sp-ink) 80%, #fff);
+  border-color: color-mix(in srgb, var(--sp-ink) 80%, var(--ec-ink-0));
 }
 
 .figAlert .figValue {
@@ -1738,29 +1770,31 @@ button.figDark:hover {
 }
 
 .panelTitle {
-  font-size: 1.125em;
+  font-size: var(--ec-fs-lg);
   font-weight: 600;
-  line-height: 1.3;
+  line-height: var(--ec-lh-lg);
   letter-spacing: 0;
   color: var(--ec-text);
 }
 
 .panelSub {
   color: var(--ec-muted);
-  font-size: 0.9375em;
-  line-height: 1.5;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   margin-top: 0.125em;
 }
 
 .ovPanelMeta {
-  font-size: 0.875em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   font-weight: 600;
   color: var(--ec-muted);
   font-variant-numeric: tabular-nums;
 }
 
 .ovCountBadge {
-  font-size: 0.875em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--ec-muted);
@@ -1779,7 +1813,8 @@ button.figDark:hover {
   padding: 0;
   border: 0;
   background: none;
-  font-size: 0.9375em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   font-weight: 600;
   color: var(--ec-primary);
   cursor: pointer;
@@ -1823,7 +1858,8 @@ button.figDark:hover {
 .waitAvatar {
   width: 2.6em;
   height: 2.6em;
-  font-size: 0.9375em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   font-weight: 600;
 }
 
@@ -1855,7 +1891,8 @@ button.figDark:hover {
 
 .waitItems {
   color: var(--ec-muted);
-  font-size: 0.875em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1873,7 +1910,8 @@ button.figDark:hover {
   align-items: center;
   padding: 0.25em 0.75em;
   border-radius: 8px;
-  font-size: 0.8125em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   font-weight: 600;
   white-space: nowrap;
   color: var(--tone, var(--sp-neutral));
@@ -1882,7 +1920,8 @@ button.figDark:hover {
 
 .waitWhen {
   color: var(--ec-muted);
-  font-size: 0.875em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   white-space: nowrap;
   min-width: 5.5em;
   text-align: right;
@@ -1948,12 +1987,14 @@ button.figDark:hover {
   align-items: center;
   gap: 0.5em;
   color: var(--ec-muted);
-  font-size: 0.875em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   font-weight: 600;
 }
 
 .payLegendValue {
-  font-size: 1.375em;
+  font-size: var(--ec-fs-xl);
+  line-height: var(--ec-lh-xl);
   font-weight: 600;
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
@@ -2031,19 +2072,21 @@ button.figDark:hover {
 }
 
 .payRingPct {
-  font-size: 1.75em;
+  font-size: var(--ec-fs-3xl);
   font-weight: 600;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 
 .payRingCaption {
-  font-size: 0.8125em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   color: var(--ec-muted);
 }
 
 .payLegendSub {
-  font-size: 0.8125em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   color: var(--ec-muted);
 }
 
@@ -2054,7 +2097,8 @@ button.figDark:hover {
 }
 
 .payDueTitle {
-  font-size: 0.8125em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   font-weight: 600;
   color: var(--ec-muted);
   padding-bottom: 0.25em;
@@ -2125,16 +2169,16 @@ button.figDark:hover {
 }
 
 .attnTitle {
-  font-size: 0.9375em;
+  font-size: var(--ec-fs-sm);
   font-weight: 600;
-  line-height: 1.4;
+  line-height: var(--ec-lh-sm);
   color: var(--ec-text);
 }
 
 .attnText {
   color: var(--ec-muted);
-  font-size: 0.875em;
-  line-height: 1.5;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
 }
 
 .attnOk {
@@ -2153,17 +2197,18 @@ button.figDark:hover {
   justify-self: start;
   margin-top: 0.5em;
   min-height: 2.4em;
-  font-size: 0.875em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
 }
 
 .btnInk {
   background: var(--sp-ink);
   border-color: var(--sp-ink);
-  color: #fcfaf6;
+  color: var(--ec-ink-0);
 }
 
 .btnInk:hover {
-  background: color-mix(in srgb, var(--sp-ink) 85%, #fff);
+  background: color-mix(in srgb, var(--sp-ink) 85%, var(--ec-ink-0));
 }
 
 /* Quick actions: a 2×2 grid of buttons, the first one filled */
@@ -2184,7 +2229,8 @@ button.figDark:hover {
   border-radius: 10px;
   background: var(--ec-surface);
   color: var(--ec-text);
-  font-size: 0.9375em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   font-weight: 600;
   text-align: left;
   cursor: pointer;
@@ -2215,22 +2261,22 @@ button.figDark:hover {
 .quickPrimary:hover {
   background: var(--sp-ink);
   border-color: var(--sp-ink);
-  color: #fff;
+  color: var(--ec-ink-0);
 }
 
 .quickPrimary svg {
-  color: #e6b3d2;
+  color: var(--ec-plum-300);
 }
 
 .quickPrimary:hover {
-  background: color-mix(in srgb, var(--sp-ink) 88%, #fff);
+  background: color-mix(in srgb, var(--sp-ink) 88%, var(--ec-ink-0));
 }
 
 :global(:root[data-ec-theme='dark']) .quickPrimary,
 :global(:root[data-ec-theme='dark']) .quickPrimary:hover {
-  background: #efe9de;
-  border-color: #efe9de;
-  color: #1f1b16;
+  background: var(--ec-ink-0);
+  border-color: var(--ec-ink-0);
+  color: var(--ec-plum);
 }
 
 :global(:root[data-ec-theme='dark']) .quickPrimary svg {
@@ -2250,7 +2296,8 @@ button.figDark:hover {
 
 @media (max-width: 560px) {
   .ovGreeting {
-    font-size: 1.875em;
+    font-size: var(--ec-fs-3xl);
+  line-height: var(--ec-lh-3xl);
   }
 
   .figRow {
@@ -2267,7 +2314,8 @@ button.figDark:hover {
   }
 
   .figValue {
-    font-size: 1.5em;
+    font-size: var(--ec-fs-2xl);
+  line-height: var(--ec-lh-2xl);
   }
 
   .panel {
@@ -2304,19 +2352,19 @@ button.figDark:hover {
 }
 
 :global(:root[data-ec-theme='dark']) .btnInk {
-  background: #efe9de;
-  border-color: #efe9de;
-  color: #161513;
+  background: var(--ec-ink-0);
+  border-color: var(--ec-ink-0);
+  color: var(--ec-plum);
 }
 
 :global(:root[data-ec-theme='dark']) .figDark {
-  background: #2a1a24;
-  border-color: #3a2632;
-  color: #f7f1ee;
+  background: var(--sp-ink);
+  border-color: var(--ec-plum-800);
+  color: var(--ec-ink-0);
 }
 
 :global(:root[data-ec-theme='dark']) .btnInk:hover {
-  background: #fff;
+  background: var(--ec-plum-50);
 }
 
 :global(:root[data-ec-theme='dark']) .ovGreeting {
@@ -2334,8 +2382,8 @@ button.figActive:hover {
 
 .figDark.figActive,
 button.figDark.figActive:hover {
-  border-color: #e6b3d2;
-  box-shadow: 0 0 0 1px #e6b3d2;
+  border-color: var(--ec-plum-300);
+  box-shadow: 0 0 0 1px var(--ec-plum-300);
 }
 
 .ordPanel {
@@ -2347,7 +2395,8 @@ button.figDark.figActive:hover {
 }
 
 .ordPanelMeta {
-  font-size: 0.875em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   font-weight: 600;
   color: var(--ec-muted);
 }
@@ -2389,7 +2438,8 @@ button.figDark.figActive:hover {
   border: 0;
   outline: 0;
   background: transparent;
-  font-size: 0.9375em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   color: var(--ec-text);
 }
 
@@ -2412,7 +2462,8 @@ button.figDark.figActive:hover {
 
 .fSelectLabel {
   padding-left: 0.75em;
-  font-size: 0.875em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   font-weight: 500;
   color: var(--ec-muted);
   pointer-events: none;
@@ -2432,7 +2483,8 @@ button.figDark.figActive:hover {
 
 .fSelectValue {
   padding-left: 0.5em;
-  font-size: 0.9375em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -2451,7 +2503,8 @@ button.figDark.figActive:hover {
   align-items: center;
   gap: 0.75em;
   margin-left: auto;
-  font-size: 0.875em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   font-weight: 600;
   color: var(--ec-muted);
   white-space: nowrap;
@@ -2514,7 +2567,8 @@ button.figDark.figActive:hover {
   width: 2.5em;
   height: 2.5em;
   border-radius: 9px;
-  font-size: 0.9375em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   font-weight: 600;
 }
 
@@ -2544,7 +2598,8 @@ button.figDark.figActive:hover {
 
 .ordMeta,
 .ordItems {
-  font-size: 0.875em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   color: var(--ec-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2558,7 +2613,8 @@ button.figDark.figActive:hover {
 }
 
 .ordWhen {
-  font-size: 0.875em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   color: var(--ec-muted);
   text-align: right;
   white-space: nowrap;
@@ -2601,7 +2657,8 @@ button.figDark.figActive:hover {
   display: flex;
   align-items: center;
   gap: 0.5em;
-  font-size: 0.875em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   font-weight: 600;
   color: var(--sp-warn);
 }
@@ -2620,7 +2677,8 @@ button.figDark.figActive:hover {
 
 .quoteSummary .totals > :first-child {
   margin-bottom: 0.25em;
-  font-size: 0.9375em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   font-weight: 600;
 }
 
@@ -2717,7 +2775,8 @@ button.figDark.figActive:hover {
 }
 
 .prdHead > * {
-  font-size: 0.8125em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
 }
 
 .prdHead > :nth-child(1) { grid-area: thumb; }
@@ -2775,7 +2834,8 @@ button.prdMain:focus-visible {
 }
 
 .prdMeta {
-  font-size: 0.875em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   color: var(--ec-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2812,7 +2872,8 @@ button.prdMain:focus-visible {
 .prdExpiry {
   display: grid;
   gap: 0.125em;
-  font-size: 0.875em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
 }
 
 .prdDim {
@@ -2831,7 +2892,8 @@ button.prdMain:focus-visible {
 
 .prdVis {
   grid-area: vis;
-  font-size: 0.9375em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
 }
 
 .prdMenu {
@@ -2912,7 +2974,8 @@ button.prdMain:focus-visible {
   align-items: center;
   gap: 0.5em;
   font-weight: 600;
-  font-size: 0.9375em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
 }
 
 .prdToggleText svg {
@@ -2928,7 +2991,8 @@ button.prdMain:focus-visible {
   border: 0;
   background: none;
   font: inherit;
-  font-size: 0.9375em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   font-weight: 600;
   color: var(--ec-primary);
   cursor: pointer;
@@ -2977,7 +3041,8 @@ button.prdMain:focus-visible {
 
   .prdPrice {
     text-align: left;
-    font-size: 0.9375em;
+    font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   }
 
   .mvRow {
@@ -3040,7 +3105,8 @@ button.prdMain:focus-visible {
   width: auto;
   min-height: 2.6em;
   padding-block: 0.25em;
-  font-size: 0.9em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
 }
 
 .rptChart {
@@ -3053,7 +3119,8 @@ button.prdMain:focus-visible {
 }
 
 .rptPanel .table th {
-  font-size: 0.8125em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   padding-inline: calc(1.25em / 0.8125);
 }
 
@@ -3069,7 +3136,8 @@ button.prdMain:focus-visible {
 .barValue {
   display: block;
   margin-bottom: 0.25em;
-  font-size: 0.75em;
+  font-size: var(--ec-fs-xs);
+  line-height: var(--ec-lh-xs);
   font-weight: 600;
   color: var(--ec-muted);
   text-align: center;
@@ -3146,7 +3214,8 @@ button.prdMain:focus-visible {
 .settingsNavItem {
   padding: 0.75em 0.75em;
   border-radius: 8px;
-  font-size: 0.9375em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -3203,7 +3272,8 @@ button.prdMain:focus-visible {
 }
 
 .setCompany {
-  font-size: 1.125em;
+  font-size: var(--ec-fs-lg);
+  line-height: var(--ec-lh-lg);
   font-weight: 600;
   letter-spacing: 0;
   overflow: hidden;
@@ -3269,7 +3339,8 @@ button.prdMain:focus-visible {
 
 .setCode {
   max-width: 12em;
-  font-size: 1.5em;
+  font-size: var(--ec-fs-2xl);
+  line-height: var(--ec-lh-2xl);
   font-weight: 600;
   letter-spacing: 0.4em;
   text-align: center;
@@ -3277,7 +3348,8 @@ button.prdMain:focus-visible {
 }
 
 .setLink {
-  font-size: 0.9375em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   font-weight: 600;
   color: var(--ec-primary);
   text-decoration: none;
@@ -3344,7 +3416,8 @@ button.prdMain:focus-visible {
 
 .cellTitle.ref {
   color: var(--ec-text);
-  font-size: 0.9375em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
 }
 
 /* ── Dropdowns (Select, FilterSelect, Combobox) ─────────────────────────── */
@@ -3360,7 +3433,8 @@ button.prdMain:focus-visible {
   border: 1px solid var(--sp-line);
   background: var(--ec-surface);
   font: inherit;
-  font-size: 0.97em;
+  font-size: var(--ec-fs-md);
+  line-height: var(--ec-lh-md);
   color: var(--ec-text);
   text-align: left;
   cursor: pointer;
@@ -3428,16 +3502,16 @@ button.prdMain:focus-visible {
   border-radius: 10px;
   border: 1px solid var(--sp-line);
   background: var(--ec-surface);
-  box-shadow: 0 8px 24px rgb(31 27 22 / 0.08), 0 1px 2px rgb(31 27 22 / 0.05);
+  box-shadow: var(--ec-shadow-lg);
   font-family: var(--ec-font-sans);
-  font-size: 15px;
-  line-height: 1.4;
+  font-size: var(--ec-fs-md);
+  line-height: var(--ec-lh-md);
   color: var(--ec-text);
   animation: spPopIn 0.16s var(--sp-ease);
 }
 
 :global(:root[data-ec-theme='dark']) .popover {
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+  box-shadow: var(--ec-shadow-lg);
 }
 
 @keyframes spPopIn {
@@ -3477,7 +3551,8 @@ button.prdMain:focus-visible {
 }
 
 .optionHint {
-  font-size: 0.8667em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   color: var(--ec-muted);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -3508,7 +3583,8 @@ button.prdMain:focus-visible {
   border-radius: 6px;
   background: none;
   font: inherit;
-  font-size: 0.9375em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   font-weight: 500;
   color: var(--ec-muted);
   cursor: pointer;
@@ -3562,7 +3638,8 @@ button.prdMain:focus-visible {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5em;
-  font-size: 0.9375em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   color: var(--ec-muted);
 }
 
@@ -3657,14 +3734,15 @@ button.prdMain:focus-visible {
 }
 
 .gaugeQty {
-  font-size: 2em;
+  font-size: var(--ec-fs-3xl);
   font-weight: 600;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 
 .gaugeCap {
-  font-size: 0.8125em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   color: var(--ec-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -3678,7 +3756,8 @@ button.prdMain:focus-visible {
 }
 
 .pdGaugeStats dt {
-  font-size: 0.875em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   color: var(--ec-muted);
 }
 
@@ -3689,13 +3768,15 @@ button.prdMain:focus-visible {
 }
 
 .pdFigDate {
-  font-size: 1.5em;
+  font-size: var(--ec-fs-2xl);
+  line-height: var(--ec-lh-2xl);
   white-space: nowrap;
 }
 
 @media (max-width: 560px) {
   .pdFigDate {
-    font-size: 1.125em;
+    font-size: var(--ec-fs-lg);
+  line-height: var(--ec-lh-lg);
   }
 }
 
@@ -3738,7 +3819,8 @@ button.prdMain:focus-visible {
 }
 
 .pdListRow dt {
-  font-size: 0.9375em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   color: var(--ec-muted);
 }
 
@@ -3750,7 +3832,8 @@ button.prdMain:focus-visible {
 }
 
 .pdRef {
-  font-size: 0.9375em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   color: var(--ec-text);
 }
 
@@ -3762,7 +3845,8 @@ button.prdMain:focus-visible {
 }
 
 .pdDescLabel {
-  font-size: 0.9375em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   color: var(--ec-muted);
 }
 
@@ -3781,7 +3865,8 @@ button.prdMain:focus-visible {
   border-radius: 8px;
   background: none;
   font: inherit;
-  font-size: 0.9375em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   font-weight: 500;
   color: var(--sp-bad);
   cursor: pointer;
@@ -3840,7 +3925,8 @@ button.prdMain:focus-visible {
   border-radius: 8px;
   background: var(--ec-surface);
   font: inherit;
-  font-size: 0.875em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   font-weight: 500;
   color: var(--ec-text);
   cursor: pointer;
@@ -3921,7 +4007,8 @@ button.prdMain:focus-visible {
 }
 
 .ordHead > * {
-  font-size: 0.8125em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
 }
 
 .ordHeadRight {
@@ -3963,7 +4050,8 @@ button.ordMain:focus-visible {
   height: 3.5em;
   flex: 0 0 auto;
   border-radius: 12px;
-  font-size: 1.125em;
+  font-size: var(--ec-fs-lg);
+  line-height: var(--ec-lh-lg);
   font-weight: 600;
 }
 
@@ -4004,12 +4092,14 @@ button.ordMain:focus-visible {
 }
 
 .mvFlowLabel {
-  font-size: 0.875em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   color: var(--ec-muted);
 }
 
 .mvFlowValue {
-  font-size: 1.5em;
+  font-size: var(--ec-fs-2xl);
+  line-height: var(--ec-lh-2xl);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -4109,8 +4199,8 @@ button.ordMain:focus-visible {
 }
 
 .odPage .cardTitle {
-  font-size: 1.125em;
-  line-height: 1.3;
+  font-size: var(--ec-fs-lg);
+  line-height: var(--ec-lh-lg);
 }
 
 .odPage .cardBody {
@@ -4153,7 +4243,8 @@ button.ordMain:focus-visible {
   padding: 0 0.875em;
   border: 1px dashed var(--sp-line);
   border-radius: var(--sp-radius-sm);
-  font-size: 0.9375em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   color: var(--ec-muted);
 }
 
@@ -4229,7 +4320,8 @@ button.ordMain:focus-visible {
 }
 
 .pagerInfo {
-  font-size: 0.875em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   color: var(--ec-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -4250,7 +4342,8 @@ button.ordMain:focus-visible {
   border-radius: 8px;
   background: transparent;
   font: inherit;
-  font-size: 0.875em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--ec-text);
@@ -4287,7 +4380,8 @@ button.ordMain:focus-visible {
 .pagerGap {
   min-width: 1.5em;
   text-align: center;
-  font-size: 0.875em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
   color: var(--ec-muted);
 }
 
@@ -4304,8 +4398,8 @@ button.ordMain:focus-visible {
 /* Dark theme: selected tab matches the dark cards there */
 :global(:root[data-ec-theme='dark']) .tabActive,
 :global(:root[data-ec-theme='dark']) .tabActive:hover {
-  background: #2a1a24;
-  border-bottom-color: #2a1a24;
+  background: var(--sp-ink);
+  border-bottom-color: var(--sp-ink);
 }
 
 @media (max-width: 560px) {

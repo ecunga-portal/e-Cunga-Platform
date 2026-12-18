@@ -1,0 +1,163 @@
+/* Legal pages (LegalNoticePage): privacy, terms, cookies, security. Old theme variables, kept as they were. */
+.page {
+  width: 100%;
+  background: var(--ec-white);
+}
+
+.contain {
+  width: calc(100% - 6rem);
+  margin: 0 auto;
+  padding: 0;
+}
+
+.containNarrow {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 1.35rem;
+}
+
+.heroBand {
+  padding: 3rem 0 2rem;
+  text-align: center;
+  background: var(--ec-bg-soft);
+  border-bottom: 1px solid var(--ec-border);
+}
+
+.heroSub {
+  margin: 0 auto;
+  max-width: 36rem;
+  color: var(--ec-muted);
+  font-size: 1.05rem;
+  line-height: 1.55;
+}
+
+.backHomeRow {
+  display: flex;
+  justify-content: center;
+  margin-top: 2rem;
+}
+
+.backHomeBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 200px;
+  padding: 0.85rem 1.2rem;
+  border-radius: var(--ec-radius);
+  border: 1px solid var(--ec-border);
+  background: var(--ec-white);
+  color: var(--ec-primary);
+  text-decoration: none;
+  font-weight: 700;
+  box-shadow: 0 10px 22px rgb(18 28 42 / 0.05);
+  transition:
+    transform 240ms ease,
+    border-color 240ms ease,
+    box-shadow 240ms ease,
+    background-color 240ms ease;
+}
+
+.backHomeBtn:hover {
+  transform: translateY(-2px);
+  border-color: var(--ec-primary);
+  background: rgb(120 11 35 / 0.06);
+  box-shadow: 0 14px 28px rgb(18 28 42 / 0.08);
+}
+
+/* Page heading */
+.contactEyebrow {
+  margin: 0 0 0.75rem;
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: var(--ec-primary);
+}
+
+.contactTitle {
+  margin: 0 0 0.75rem;
+  font-size: clamp(1.85rem, 3vw, 2.5rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  color: var(--ec-text);
+  text-align: center;
+}
+
+.formLead {
+  margin: 0.65rem 0 0;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--ec-muted);
+}
+
+.legalContent {
+  color: var(--ec-text);
+  font-size: 1rem;
+  line-height: 1.7;
+}
+
+.legalContent h2 {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--ec-primary-dark);
+  margin: 2rem 0 1rem;
+  letter-spacing: -0.02em;
+}
+
+.legalContent h2:first-child {
+  margin-top: 0;
+}
+
+.legalContent p {
+  margin-bottom: 1.2rem;
+  color: var(--ec-muted);
+}
+
+.legalContent ul {
+  margin-bottom: 1.5rem;
+  padding-left: 1.5rem;
+  color: var(--ec-muted);
+}
+
+.legalContent li {
+  margin-bottom: 0.5rem;
+}
+
+.legalContent strong {
+  color: var(--ec-text);
+  font-weight: 600;
+}
+
+.downloadBox {
+  margin-top: 3rem;
+  padding: 1.5rem;
+  background-color: var(--ec-bg-soft);
+  border-radius: var(--ec-radius-card);
+  border: 1px solid var(--ec-border);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.downloadBox p {
+  margin: 0;
+  color: var(--ec-text);
+  font-weight: 600;
+}
+
+.downloadLink {
+  color: var(--ec-primary);
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.downloadLink:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+  .contain {
+    width: calc(100% - 1.25rem);
+  }
+}

@@ -1,0 +1,44 @@
+/* Activate account specifics. Shared field, button and heading styles live in components/auth/AuthForm.module.css. */
+
+/* 6-digit code: monospace and spaced out, so it's easy to compare with the email */
+.code {
+  font-family: var(--ec-font-mono);
+  letter-spacing: 0.3em;
+}
+
+/* The email being activated, in the password step's text */
+.email {
+  font-weight: var(--ec-fw-medium);
+  color: var(--ec-color-text);
+  overflow-wrap: anywhere;
+}
+
+/* "← Back" is a button styled like the back link */
+.backButton {
+  padding: 0;
+  font-family: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+/* "Resend code" is a button that looks like the text links */
+.linkLike {
+  padding: 0;
+  font: inherit;
+  font-weight: var(--ec-fw-semibold);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.linkLike:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+/* "Resend in 42s" */
+.wait {
+  color: var(--ec-color-text-tertiary);
+  font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,44 @@
+.lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ec-space-2);
+}
+
+.mark {
+  display: block;
+  width: 28px;
+  height: 28px;
+}
+
+.name {
+  font-family: var(--ec-font-brand);
+  font-size: var(--ec-fs-lg);
+  line-height: var(--ec-lh-lg);
+  font-weight: var(--ec-fw-extrabold);
+  letter-spacing: var(--ec-tracking-tight);
+  color: var(--ec-color-text);
+}
+
+.lg {
+  gap: 10px;
+}
+
+.lg .mark {
+  width: 34px;
+  height: 34px;
+}
+
+.lg .name {
+  font-size: var(--ec-fs-xl);
+  line-height: var(--ec-lh-xl);
+}
+
+.inverse .name {
+  color: var(--ec-ink-0);
+}
+
+/* A thin light ring keeps the plum mark visible on plum and navy */
+.inverse .mark {
+  border-radius: 22%;
+  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.5);
+}

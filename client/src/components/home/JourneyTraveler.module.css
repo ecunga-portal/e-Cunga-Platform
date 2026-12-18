@@ -1,0 +1,40 @@
+/* The travelling requisition card (moved by usePageJourney) */
+
+.traveler {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  width: 400px;
+  transform-origin: 0 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* Deeper shadow mid-flight, as if lifted off the page */
+.traveler::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--ec-radius-xl);
+  box-shadow: var(--ec-shadow-xl);
+  opacity: var(--lift, 0);
+}
+
+/* Appears once the page has loaded (on an inner layer, so it never fights the scroll-driven opacity) */
+.inner {
+  animation: appear var(--ec-duration-slow) var(--ec-ease-out) 700ms both;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inner {
+    animation: none;
+  }
+}
