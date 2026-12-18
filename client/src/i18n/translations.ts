@@ -551,6 +551,8 @@ const eng = {
       "title": "One requisition, from request to closed.",
       "lead": "Every role sees its own step, and nothing gets lost between people.",
       "stepLabel": "Step {n}",
+      "next": "Next: {step}",
+      "allDone": "All five steps done",
       "steps": {
         "request": "Request",
         "approve": "Approve",

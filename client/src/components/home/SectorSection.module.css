@@ -1,7 +1,8 @@
-/* Sectors: four linked cards */
+/* Sectors: four linked cards, on a warm band */
 
 .section {
   padding: var(--ec-section-y) 0;
+  background: var(--ec-color-bg-band);
   font-family: var(--ec-font-brand);
   color: var(--ec-color-text);
 }

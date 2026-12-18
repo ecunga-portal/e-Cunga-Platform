@@ -2,7 +2,6 @@
 
 .section {
   padding: var(--ec-section-y) 0;
-  background: var(--ec-color-bg-warm);
   font-family: var(--ec-font-brand);
   color: var(--ec-color-text);
 }

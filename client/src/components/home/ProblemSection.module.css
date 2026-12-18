@@ -1,7 +1,7 @@
 /* "The problem", between the hero and How it works */
 
 .section {
-  padding: var(--ec-section-y) 0 0;
+  padding: var(--ec-section-y) 0;
 }
 
 .section :where(h2, h3, p) {
@@ -68,6 +68,17 @@
 
 .section[data-lane='false'] .list {
   margin-top: 0;
+}
+
+/* Beside the card's lane there's only one column, so the four problems sit in a 2 × 2 grid */
+.section[data-lane='true'] .list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: var(--ec-space-8);
+}
+
+.section[data-lane='true'] .item:last-child {
+  border-bottom: 0;
 }
 
 .item {
@@ -137,6 +148,7 @@
   }
 
   .section[data-lane] .list {
+    display: block;
     margin-top: var(--ec-space-8);
   }
 }

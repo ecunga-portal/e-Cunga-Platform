@@ -83,6 +83,7 @@
   /* Warm — the public site's soft, plum-tinted look (design C) */
   --ec-color-bg-warm: #fbf7f9; /* public page background */
   --ec-color-surface-warm: #f6eef3; /* tinted panels and tiles */
+  --ec-color-bg-band: var(--ec-color-surface-warm); /* landing sections that alternate with white */
   --ec-color-border-warm: #eee4ea; /* card edges on warm pages */
   --ec-color-border-warm-strong: #ddd2d8; /* inputs and outline buttons */
 
@@ -171,7 +172,7 @@
   --ec-container: 1200px; /* page content width */
   --ec-container-narrow: 720px; /* articles, legal, forms */
   --ec-gutter: clamp(20px, 4vw, 32px); /* page side padding */
-  --ec-section-y: clamp(64px, 9vw, 112px); /* vertical space between sections */
+  --ec-section-y: clamp(56px, 6vw, 80px); /* vertical space between sections */
   --ec-header-height: 64px;
 
   /* ---------- Shape ---------- */

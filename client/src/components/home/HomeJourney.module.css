@@ -31,26 +31,32 @@
   color: var(--ec-color-action-text);
 }
 
-/* ---------- Hero ---------- */
+/* ---------- Hero: a plum panel, like Contact ---------- */
 
 .hero {
   position: relative;
-  /* Run the hero's background up behind the transparent header */
-  margin-top: calc(-1 * var(--site-header-h, 0px));
-  padding: calc(var(--site-header-h, 0px) + var(--ec-space-16)) 0 var(--ec-space-12);
-  isolation: isolate;
-  background: linear-gradient(to bottom, var(--ec-color-bg-warm) 60%, transparent);
+  padding: var(--ec-space-2) var(--ec-space-3) 0;
 }
 
-/* Faint dot grid that fades out toward the bottom of the hero */
-.hero::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: radial-gradient(circle at 1px 1px, rgb(105 39 81 / 0.1) 1px, transparent 0) 0 0 / 22px 22px;
-  mask-image: linear-gradient(to bottom, #000 40%, transparent);
-  pointer-events: none;
+.heroCard {
+  /* Starts under the floating header (its dark links would vanish on plum) */
+  padding: var(--ec-space-16) 0;
+  border-radius: var(--ec-radius-2xl);
+  color: var(--ec-ink-0);
+  background:
+    radial-gradient(rgb(255 255 255 / 0.14) 1px, transparent 1.5px) 0 0 / 20px 20px,
+    radial-gradient(120% 80% at 50% 0%, var(--ec-plum-600) 0%, transparent 60%),
+    var(--ec-plum-700);
+  isolation: isolate;
+}
+
+.heroEyebrow {
+  font-size: var(--ec-fs-xs);
+  line-height: var(--ec-lh-xs);
+  font-weight: var(--ec-fw-semibold);
+  letter-spacing: var(--ec-tracking-wide);
+  text-transform: uppercase;
+  color: rgb(255 255 255 / 0.72);
 }
 
 .heroInner,
@@ -87,7 +93,7 @@
   max-width: 46ch;
   font-size: var(--ec-fs-lg);
   line-height: var(--ec-lh-lg);
-  color: var(--ec-color-text-secondary);
+  color: rgb(255 255 255 / 0.82);
 }
 
 .heroActions {
@@ -97,8 +103,8 @@
   margin-top: var(--ec-space-2);
 }
 
-.btnPrimary,
-.btnOutline {
+.btnLight,
+.btnGhost {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -114,30 +120,29 @@
     border-color var(--ec-duration-fast) var(--ec-ease-standard);
 }
 
-.btnPrimary {
-  background: var(--ec-color-action);
-  color: var(--ec-color-on-action);
-  box-shadow: var(--ec-shadow-sm);
+.btnLight {
+  background: var(--ec-ink-0);
+  color: var(--ec-plum-700);
 }
 
-.btnPrimary:hover {
-  background: var(--ec-color-action-hover);
+.btnLight:hover {
+  background: var(--ec-plum-50);
 }
 
-.btnOutline {
-  border-color: var(--ec-color-border-warm-strong);
-  background: var(--ec-color-surface);
-  color: var(--ec-color-text);
+.btnGhost {
+  border-color: rgb(255 255 255 / 0.4);
+  color: var(--ec-ink-0);
 }
 
-.btnOutline:hover {
-  border-color: var(--ec-color-action);
+.btnGhost:hover {
+  border-color: var(--ec-ink-0);
+  background: rgb(255 255 255 / 0.08);
 }
 
-.btnPrimary:focus-visible,
-.btnOutline:focus-visible {
+.btnLight:focus-visible,
+.btnGhost:focus-visible {
   outline: none;
-  box-shadow: var(--ec-focus-ring);
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 0.6);
 }
 
 .heroArt {
@@ -147,14 +152,18 @@
 
 .heroFooter {
   width: min(var(--ec-container), 100% - 2 * var(--ec-gutter));
-  margin: var(--ec-space-10) auto 0;
+  margin: var(--ec-space-6) auto 0;
 }
 
-/* ---------- How it works ---------- */
+/* ---------- How it works: step cards that stack as you scroll ---------- */
 
 .flow {
+  /* Where the first step card and the stage card stick; later cards sit a little lower */
+  --stack-top: calc(50vh - 150px);
+  --stack-step: 14px;
   padding: var(--ec-section-y) 0;
   scroll-margin-top: 80px;
+  background: var(--ec-color-bg-band);
 }
 
 .flowHead {
@@ -163,7 +172,7 @@
   align-items: center;
   gap: var(--ec-space-3);
   max-width: 640px;
-  margin: 0 auto var(--ec-space-12);
+  margin: 0 auto var(--ec-space-10);
   text-align: center;
 }
 
@@ -188,28 +197,54 @@
 }
 
 .steps {
+  display: flex;
+  flex-direction: column;
+  gap: 18vh;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .step {
+  position: sticky;
+  top: var(--stack-top);
   display: flex;
   flex-direction: column;
-  justify-content: center;
   gap: var(--ec-space-3);
-  min-height: 56vh;
-  padding-left: var(--ec-space-6);
-  border-left: 2px solid var(--ec-color-border-warm);
-  opacity: 0.4;
-  transition:
-    opacity var(--ec-duration-slow) var(--ec-ease-standard),
-    border-color var(--ec-duration-slow) var(--ec-ease-standard);
+  min-height: 272px;
+  box-sizing: border-box;
+  padding: var(--ec-space-8);
+  border-radius: var(--ec-radius-xl);
+  /* Each card a shade darker than the one under it, with a light top edge, so
+     the edges of the earlier cards show above the current one. */
+  background: var(--ec-ink-600);
+  color: var(--ec-ink-0);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    var(--ec-shadow-xl);
 }
 
-.stepActive {
-  border-left-color: var(--ec-color-action);
-  opacity: 1;
+.step:nth-child(2) {
+  top: calc(var(--stack-top) + var(--stack-step));
+  background: var(--ec-ink-700);
+}
+
+.step:nth-child(3) {
+  top: calc(var(--stack-top) + 2 * var(--stack-step));
+  background: var(--ec-ink-800);
+}
+
+.step:nth-child(4) {
+  top: calc(var(--stack-top) + 3 * var(--stack-step));
+  background: var(--ec-ink-900);
+}
+
+/* The last step is the finish line: plum */
+.step:nth-child(5) {
+  top: calc(var(--stack-top) + 4 * var(--stack-step));
+  background:
+    radial-gradient(120% 80% at 50% 0%, var(--ec-plum-600) 0%, transparent 60%),
+    var(--ec-plum-700);
 }
 
 .stepLabel {
@@ -219,32 +254,34 @@
   font-size: var(--ec-fs-sm);
   line-height: var(--ec-lh-sm);
   font-weight: var(--ec-fw-semibold);
-  color: var(--ec-color-action-text);
+  color: var(--ec-plum-200);
 }
 
 .stepNumber {
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: var(--ec-radius-full);
-  background: var(--ec-color-action-subtle);
+  width: 32px;
+  height: 32px;
+  border-radius: var(--ec-radius-md);
+  background: rgb(255 255 255 / 0.1);
+  color: var(--ec-ink-0);
   font-family: var(--ec-font-mono);
   font-size: var(--ec-fs-xs);
 }
 
 .stepRole {
-  margin-left: var(--ec-space-1);
+  margin-left: auto;
   padding: 2px var(--ec-space-2);
-  border: 1px solid var(--ec-color-border-warm);
+  border: 1px solid rgb(255 255 255 / 0.2);
   border-radius: var(--ec-radius-full);
   font-size: var(--ec-fs-xs);
   line-height: var(--ec-lh-xs);
   font-weight: var(--ec-fw-medium);
-  color: var(--ec-color-text-secondary);
+  color: var(--ec-ink-200);
 }
 
 .stepTitle {
+  margin-top: var(--ec-space-2);
   font-size: var(--ec-fs-2xl);
   line-height: var(--ec-lh-2xl);
   font-weight: var(--ec-fw-semibold);
@@ -255,7 +292,52 @@
   max-width: 44ch;
   font-size: var(--ec-fs-md);
   line-height: var(--ec-lh-md);
-  color: var(--ec-color-text-secondary);
+  color: var(--ec-ink-300);
+}
+
+.step:nth-child(5) .stepBody {
+  color: var(--ec-plum-100);
+}
+
+/* Progress bar + "Next: Approve" */
+.stepFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ec-space-4);
+  margin-top: auto;
+  padding-top: var(--ec-space-4);
+}
+
+.stepBar {
+  display: flex;
+  gap: var(--ec-space-1);
+}
+
+.stepBar span {
+  width: 20px;
+  height: 4px;
+  border-radius: var(--ec-radius-full);
+  background: rgb(255 255 255 / 0.18);
+}
+
+.stepBar span[data-filled='true'] {
+  background: var(--ec-plum-300);
+}
+
+.step:nth-child(5) .stepBar span[data-filled='true'] {
+  background: var(--ec-ink-0);
+}
+
+.stepNext {
+  font-size: var(--ec-fs-xs);
+  line-height: var(--ec-lh-xs);
+  font-weight: var(--ec-fw-medium);
+  color: var(--ec-ink-300);
+}
+
+.step:nth-child(5) .stepNext {
+  color: var(--ec-plum-100);
 }
 
 /* Inline card per step: small screens only (the stage takes over on desktop) */
@@ -269,9 +351,25 @@
 
 .stage {
   position: sticky;
-  top: calc(50vh - 150px);
+  top: var(--stack-top);
   width: 400px;
   margin-inline: auto;
+}
+
+/* "02 / 05", just above the stage card */
+.stageCount {
+  position: absolute;
+  bottom: calc(100% + var(--ec-space-3));
+  left: 0;
+  font-family: var(--ec-font-mono);
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  color: var(--ec-color-text-tertiary);
+}
+
+.stageCount strong {
+  font-size: var(--ec-fs-xl);
+  color: var(--ec-color-text);
 }
 
 /* While the page journey runs, the stage card shows only while the travelling card is hidden in it */
@@ -279,8 +377,6 @@
 :global([data-journey-phase='fly']) .stage {
   visibility: hidden;
 }
-
-/* Deeper shadow mid-flight, as if lifted off the page */
 
 .hiddenCard {
   visibility: hidden;
@@ -303,8 +399,8 @@
 }
 
 @media (max-width: 1023px) {
-  .hero {
-    padding-top: calc(var(--site-header-h, 0px) + var(--ec-space-10));
+  .heroCard {
+    padding-block: var(--ec-space-10);
   }
 
   .heroInner {
@@ -329,10 +425,15 @@
     display: none;
   }
 
-  .step {
+  /* No stacking here: each card holds its own requisition, too tall to stick */
+  .steps {
+    gap: var(--ec-space-4);
+  }
+
+  .step,
+  .step:nth-child(n) {
+    position: static;
     min-height: 0;
-    padding-block: var(--ec-space-6);
-    opacity: 1;
   }
 
   .stepCard {
@@ -364,7 +465,7 @@
   }
 
   .step {
-    padding-left: var(--ec-space-4);
+    padding: var(--ec-space-6) var(--ec-space-5);
   }
 }
 
