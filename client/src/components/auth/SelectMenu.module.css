@@ -18,7 +18,7 @@
   text-align: left;
   background: var(--ec-color-surface);
   border: 1px solid var(--ec-color-border-warm-strong);
-  border-radius: var(--ec-radius-full);
+  border-radius: var(--ec-radius-control);
   cursor: pointer;
   transition: border-color var(--ec-duration-fast) var(--ec-ease-standard),
     box-shadow var(--ec-duration-fast) var(--ec-ease-standard);

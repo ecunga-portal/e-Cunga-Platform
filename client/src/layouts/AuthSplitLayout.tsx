@@ -6,7 +6,7 @@ import styles from './AuthSplitLayout.module.css';
 
 interface AuthSplitLayoutProps {
   /** Plum panel on the right. Hidden below 1024px so the form comes first.
-   *  Omit it for a single centred column (sign-up onboarding). */
+   *  Omit it for a single centred column (password recovery, activation). */
   aside?: ReactNode;
   /** Optional link on the right of the header, e.g. a secondary way in. */
   headerAction?: ReactNode;

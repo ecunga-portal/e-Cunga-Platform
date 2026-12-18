@@ -28,7 +28,7 @@
   margin: 0;
   font-size: var(--ec-fs-2xl);
   line-height: var(--ec-lh-2xl);
-  font-weight: var(--ec-fw-extrabold);
+  font-weight: var(--ec-fw-bold);
   letter-spacing: var(--ec-tracking-tight);
 }
 
@@ -99,7 +99,7 @@
   color: var(--ec-color-text);
   background: var(--ec-color-surface);
   border: 1px solid var(--ec-color-border-warm-strong);
-  border-radius: var(--ec-radius-full); /* pill, like the buttons */
+  border-radius: var(--ec-radius-control);
   transition: border-color var(--ec-duration-fast) var(--ec-ease-standard),
     box-shadow var(--ec-duration-fast) var(--ec-ease-standard);
 }
@@ -213,7 +213,7 @@
   font-size: var(--ec-fs-sm);
   line-height: var(--ec-lh-sm);
   font-weight: var(--ec-fw-semibold);
-  border-radius: var(--ec-radius-full);
+  border-radius: var(--ec-radius-control);
   cursor: pointer;
   transition: background-color var(--ec-duration-fast) var(--ec-ease-standard),
     border-color var(--ec-duration-fast) var(--ec-ease-standard);

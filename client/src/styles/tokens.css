@@ -143,7 +143,7 @@
   --ec-fw-medium: 500;
   --ec-fw-semibold: 600;
   --ec-fw-bold: 700;
-  --ec-fw-extrabold: 800; /* display headings on the public site */
+  --ec-fw-extrabold: 800; /* hero titles and the wordmark only */
 
   --ec-tracking-tighter: -0.03em; /* display */
   --ec-tracking-tight: -0.02em; /* headings 24px+ */
@@ -181,6 +181,7 @@
   --ec-radius-lg: 12px; /* cards */
   --ec-radius-xl: 16px; /* panels, modals */
   --ec-radius-2xl: 24px; /* hero media, big bands */
+  --ec-radius-control: 10px; /* public-site buttons and inputs */
   --ec-radius-full: 9999px; /* pills, avatars, dots */
 
   --ec-border-width: 1px;

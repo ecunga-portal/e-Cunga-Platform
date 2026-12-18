@@ -11,7 +11,9 @@ import GoogleIcon from '../../components/auth/GoogleIcon.tsx';
 import PasswordMatch from '../../components/auth/PasswordMatch.tsx';
 import PasswordStrength, { passwordMeetsRules } from '../../components/auth/PasswordStrength.tsx';
 import SelectMenu from '../../components/auth/SelectMenu.tsx';
-import SignUpStepper, { SIGN_UP_STEPS } from '../../components/auth/SignUpStepper.tsx';
+import { SIGN_UP_STEPS } from '../../components/auth/SignUpStepper.tsx';
+import SignUpPanel from '../../components/auth/SignUpPanel.tsx';
+import SignUpProgress from '../../components/auth/SignUpProgress.tsx';
 import PasswordInput from '../../components/auth/PasswordInput.tsx';
 import styles from '../../components/auth/AuthForm.module.css';
 import rp from './RegisterPage.module.css';
@@ -270,6 +272,7 @@ export default function RegisterPage() {
     </div>
   ) : (
     <div className={styles.page}>
+      <SignUpProgress current={step} total={SIGN_UP_STEPS.length} />
       <div className={styles.intro}>
         <h1 ref={titleRef} tabIndex={-1} className={styles.title}>
           {t(`auth.signUpStep_${stepId}_heading`)}
@@ -355,7 +358,7 @@ export default function RegisterPage() {
                 placeholder={t('auth.phRepeat')}
               />
               {/* Status from the first character: neutral "don't match" (like an unticked
-                  checklist item) until it turns green. Red only after Get started. */}
+                  checklist item) until it turns green. Red only after Create account. */}
               {fieldError('confirmPassword') ??
                 (form.confirmPassword ? (
                   <PasswordMatch id="signup-confirm-match" matches={passwordsMatch} />
@@ -548,8 +551,8 @@ export default function RegisterPage() {
     </div>
   );
 
-  // Account screen: form + plum panel, like sign in. Onboarding: one centred
-  // column with the steps in the header ("Account" already done).
+  // Account screen: form + the sign-in showcase panel. Onboarding: form + a
+  // panel listing the steps ("Account" already done) and what happens next.
   if (step === 0 && !pendingNotice) {
     return (
       <AuthSplitLayout aside={<AuthShowcase />}>
@@ -561,9 +564,7 @@ export default function RegisterPage() {
   const shownStep = pendingNotice ? SIGN_UP_STEPS.length : step;
 
   return (
-    <AuthSplitLayout
-      headerAction={<SignUpStepper current={shownStep} onSelect={pendingNotice || loading ? undefined : goTo} />}
-    >
+    <AuthSplitLayout aside={<SignUpPanel current={shownStep} onSelect={pendingNotice || loading ? undefined : goTo} />}>
       {/* Keyed by step so each screen plays the entrance animation. */}
       <Fragment key={pendingNotice ? 'done' : step}>{content}</Fragment>
     </AuthSplitLayout>

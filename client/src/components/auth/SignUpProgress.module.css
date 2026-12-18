@@ -1,0 +1,32 @@
+/* "Step 2 of 3" + segmented bar above the sign-up title. */
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ec-space-2);
+}
+
+.label {
+  margin: 0;
+  font-size: var(--ec-fs-xs);
+  line-height: var(--ec-lh-xs);
+  font-weight: var(--ec-fw-semibold);
+  color: var(--ec-color-action-text);
+}
+
+.bar {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: var(--ec-space-1);
+}
+
+.segment {
+  height: 4px;
+  border-radius: var(--ec-radius-full);
+  background: var(--ec-color-surface-warm);
+  transition: background-color var(--ec-duration-base) var(--ec-ease-standard);
+}
+
+.segment[data-filled='true'] {
+  background: var(--ec-color-action);
+}

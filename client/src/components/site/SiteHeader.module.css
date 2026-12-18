@@ -20,7 +20,7 @@
   margin-inline: auto;
   padding: 0 var(--ec-space-2) 0 var(--ec-space-5);
   border: 1px solid transparent;
-  border-radius: var(--ec-radius-full);
+  border-radius: var(--ec-radius-xl);
   background: transparent;
   pointer-events: auto;
   transition:
@@ -77,7 +77,7 @@
   left: 0;
   height: 36px;
   margin-top: -18px;
-  border-radius: var(--ec-radius-full);
+  border-radius: var(--ec-radius-md);
   background: var(--ec-color-action-subtle);
   opacity: 0;
   pointer-events: none;
@@ -98,7 +98,7 @@
   align-items: center;
   height: 36px;
   padding-inline: var(--ec-space-4);
-  border-radius: var(--ec-radius-full);
+  border-radius: var(--ec-radius-md);
   color: var(--ec-color-text-secondary);
   font-size: var(--ec-fs-sm);
   line-height: var(--ec-lh-sm);
@@ -152,7 +152,7 @@ button.link {
   height: 40px;
   padding-inline: var(--ec-space-4);
   border: 1px solid transparent;
-  border-radius: var(--ec-radius-full);
+  border-radius: var(--ec-radius-control);
   font-size: var(--ec-fs-sm);
   font-weight: var(--ec-fw-semibold);
   text-decoration: none;

@@ -47,7 +47,7 @@
 .title {
   font-size: var(--ec-fs-4xl);
   line-height: var(--ec-lh-4xl);
-  font-weight: var(--ec-fw-extrabold);
+  font-weight: var(--ec-fw-bold);
   letter-spacing: var(--ec-tracking-tight);
   text-wrap: balance;
 }

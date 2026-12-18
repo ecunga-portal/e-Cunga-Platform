@@ -162,7 +162,7 @@
   height: 40px;
   padding-inline: var(--ec-space-4);
   border: 1px solid var(--ec-color-border-warm-strong);
-  border-radius: var(--ec-radius-full);
+  border-radius: var(--ec-radius-control);
   color: var(--ec-color-text-tertiary);
 }
 

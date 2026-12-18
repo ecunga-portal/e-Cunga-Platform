@@ -18,7 +18,7 @@ function Check() {
   );
 }
 
-/** Compact step indicator for the sign-up header. Finished steps can be clicked to go back. */
+/** Vertical checklist of the sign-up steps, on the plum panel. Finished steps can be clicked to go back. */
 export default function SignUpStepper({ current, onSelect }: SignUpStepperProps) {
   const { t } = useI18n();
 
@@ -26,11 +26,13 @@ export default function SignUpStepper({ current, onSelect }: SignUpStepperProps)
     <ol className={styles.steps} aria-label={t('auth.signUpStepsLabel')}>
       {SIGN_UP_STEPS.map((id, i) => {
         const state = i < current ? 'done' : i === current ? 'current' : 'next';
-        const label = t(`auth.signUpStep_${id}`);
         const inner = (
           <>
             <span className={styles.marker}>{state === 'done' ? <Check /> : i + 1}</span>
-            <span className={styles.label}>{label}</span>
+            <span className={styles.text}>
+              <span className={styles.label}>{t(`auth.signUpStep_${id}`)}</span>
+              <span className={styles.hint}>{t(`auth.signUpStep_${id}_lead`)}</span>
+            </span>
           </>
         );
         return (

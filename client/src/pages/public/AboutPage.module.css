@@ -28,7 +28,7 @@
 .h2 {
   font-size: var(--ec-fs-4xl);
   line-height: var(--ec-lh-4xl);
-  font-weight: var(--ec-fw-extrabold);
+  font-weight: var(--ec-fw-bold);
   letter-spacing: var(--ec-tracking-tight);
   text-wrap: balance;
 }
@@ -36,7 +36,7 @@
 .h3 {
   font-size: var(--ec-fs-xl);
   line-height: var(--ec-lh-xl);
-  font-weight: var(--ec-fw-bold);
+  font-weight: var(--ec-fw-semibold);
 }
 
 .muted {
@@ -259,7 +259,7 @@
 .ctaTitle {
   font-size: var(--ec-fs-4xl);
   line-height: var(--ec-lh-4xl);
-  font-weight: var(--ec-fw-extrabold);
+  font-weight: var(--ec-fw-bold);
   letter-spacing: var(--ec-tracking-tight);
 }
 
@@ -286,7 +286,7 @@
   height: var(--ec-control-md);
   padding-inline: var(--ec-space-6);
   border: 1px solid transparent;
-  border-radius: var(--ec-radius-full);
+  border-radius: var(--ec-radius-control);
   font-size: var(--ec-fs-sm);
   font-weight: var(--ec-fw-semibold);
   text-decoration: none;

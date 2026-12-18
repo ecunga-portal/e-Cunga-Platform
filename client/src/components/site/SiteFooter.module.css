@@ -58,7 +58,7 @@
   height: 40px;
   padding-inline: var(--ec-space-4);
   border: 1px solid rgb(255 255 255 / 0.18);
-  border-radius: var(--ec-radius-full);
+  border-radius: var(--ec-radius-control);
   background: rgb(255 255 255 / 0.06);
   font: inherit;
   font-size: var(--ec-fs-md);
@@ -85,7 +85,7 @@
   height: 40px;
   padding-inline: var(--ec-space-5);
   border: 0;
-  border-radius: var(--ec-radius-full);
+  border-radius: var(--ec-radius-control);
   background: var(--ec-ink-0);
   font: inherit;
   font-size: var(--ec-fs-sm);
