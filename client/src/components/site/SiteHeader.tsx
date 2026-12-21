@@ -4,17 +4,16 @@ import { useI18n } from '../../i18n/I18nContext.tsx';
 import BrandLockup from './BrandLockup.tsx';
 import HomeTopLink from './HomeTopLink.tsx';
 import NavItemLink from './NavItemLink.tsx';
-import { HEADER_LINKS, sectionId } from './siteNav.ts';
+import { activeHeaderLink, HEADER_LINKS } from './siteNav.ts';
 import styles from './SiteHeader.module.css';
 
 /*
  * Public-site header: a full-width plum bar (the landing hero's plum) with
- * bold white links How it works · Features · Pricing · FAQ · Contact,
- * "Sign in" and one white "Get started". (The EN/RW
- * toggle comes back once Kinyarwanda is translated.)
- * Every link scrolls to a section of the landing page (from another page it
- * goes there first). No dropdowns.
- * - The link for the section in view is highlighted; a light pill slides to it,
+ * bold white links Facilities · Suppliers · Pricing · About us · Contact,
+ * "Sign in" and one white "Get started". The logo goes home (the product
+ * overview), so home has no link of its own. (The EN/RW toggle comes back
+ * once Kinyarwanda is translated.) Every link opens its own page; no dropdowns.
+ * - The link for the current page is highlighted; a light pill slides to it,
  *   or to the hovered link.
  * - The bar gains a shadow once the page scrolls.
  * - Below 1024px the links move into a drop-down sheet.
@@ -29,42 +28,23 @@ export default function SiteHeader() {
   const pillRef = useRef<HTMLSpanElement>(null);
   const sheetBtnRef = useRef<HTMLButtonElement>(null);
 
-  const [section, setSection] = useState<string | null>(null);
-  const activeKey =
-    pathname === '/'
-      ? (HEADER_LINKS.find((link) => sectionId(link) === section)?.key ?? null)
-      : pathname.startsWith('/contact')
-        ? 'contact'
-        : null;
+  const activeKey = activeHeaderLink(pathname)?.key ?? null;
 
-  // Scroll state: tighten the bar, and on the landing page track which linked section is in view.
+  // The bar gains a shadow once the page scrolls.
   useEffect(() => {
     let frame = 0;
     const update = () => {
       frame = 0;
       setScrolled(window.scrollY > 8);
-      if (pathname !== '/') {
-        setSection(null);
-        return;
-      }
-      const line = window.innerHeight * 0.35;
-      let current: string | null = null;
-      for (const link of HEADER_LINKS) {
-        const rect = document.getElementById(sectionId(link))?.getBoundingClientRect();
-        if (rect && rect.top <= line && rect.bottom > line) current = sectionId(link);
-      }
-      setSection(current);
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
     };
     update();
     window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
     };
   }, [pathname]);
 
@@ -165,6 +145,7 @@ export default function SiteHeader() {
           onClick={() => setSheetOpen((v) => !v)}
         >
           <span className={styles.burger} aria-hidden>
+            <i />
             <i />
             <i />
           </span>

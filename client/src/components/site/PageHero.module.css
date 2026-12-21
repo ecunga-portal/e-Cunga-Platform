@@ -1,0 +1,324 @@
+/* A page's opening band. plum (default): the header's plum, dot grid and low glow, like the home hero. bento and split: see the end. */
+
+.hero {
+  padding: var(--ec-space-16) 0;
+  font-family: var(--ec-font-brand);
+  color: var(--ec-ink-0);
+  background:
+    radial-gradient(rgb(255 255 255 / 0.14) 1px, transparent 1.5px) 0 0 / 20px 20px,
+    radial-gradient(70% 70% at 70% 60%, var(--ec-plum-600) 0%, transparent 70%),
+    var(--ec-plum-700);
+  isolation: isolate;
+}
+
+.hero :where(h1, p) {
+  margin: 0;
+}
+
+.inner {
+  width: min(var(--ec-container), 100% - 2 * var(--ec-gutter));
+  margin-inline: auto;
+}
+
+.withArt {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
+  align-items: center;
+  gap: var(--ec-space-12);
+}
+
+.body {
+  display: contents;
+}
+
+.copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ec-space-4);
+}
+
+.title {
+  max-width: 18ch;
+  font-size: var(--ec-fs-5xl);
+  line-height: var(--ec-lh-5xl);
+  font-weight: var(--ec-fw-extrabold);
+  letter-spacing: var(--ec-tracking-tighter);
+  text-wrap: balance;
+}
+
+.lead {
+  max-width: 48ch;
+  font-size: var(--ec-fs-lg);
+  line-height: var(--ec-lh-lg);
+  color: var(--ec-plum-100);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ec-space-3);
+  margin-top: var(--ec-space-2);
+}
+
+.btnLight,
+.btnGhost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--ec-control-md);
+  padding-inline: var(--ec-space-6);
+  border: 1px solid transparent;
+  border-radius: var(--ec-radius-control);
+  font-size: var(--ec-fs-sm);
+  font-weight: var(--ec-fw-semibold);
+  text-decoration: none;
+  transition:
+    background-color var(--ec-duration-fast) var(--ec-ease-standard),
+    border-color var(--ec-duration-fast) var(--ec-ease-standard);
+}
+
+.btnLight {
+  background: var(--ec-ink-0);
+  color: var(--ec-plum-700);
+}
+
+.btnLight:hover {
+  background: var(--ec-plum-50);
+}
+
+.btnGhost {
+  border-color: rgb(255 255 255 / 0.4);
+  color: var(--ec-ink-0);
+}
+
+.btnGhost:hover {
+  border-color: var(--ec-ink-0);
+  background: rgb(255 255 255 / 0.08);
+}
+
+.btnLight:focus-visible,
+.btnGhost:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 0.6);
+}
+
+.art {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  color: var(--ec-color-text);
+}
+
+/* ---------- bento and split share a light page: ink title, plum accent ---------- */
+
+.hero[data-tone='bento'],
+.hero[data-tone='split'] {
+  color: var(--ec-color-text);
+  background: var(--ec-color-bg);
+}
+
+.hero[data-tone='bento'] .accent,
+.hero[data-tone='split'] .accent {
+  color: var(--ec-color-action-text);
+}
+
+/* split sits on white-ish band with plum + outline buttons */
+.hero[data-tone='split'] .lead {
+  color: var(--ec-color-text-secondary);
+}
+
+.hero[data-tone='split'] .btnLight {
+  background: var(--ec-color-action);
+  color: var(--ec-color-on-action);
+}
+
+.hero[data-tone='split'] .btnLight:hover {
+  background: var(--ec-color-action-hover);
+}
+
+.hero[data-tone='split'] .btnGhost {
+  border-color: var(--ec-color-border-warm-strong);
+  background: var(--ec-color-surface);
+  color: var(--ec-color-text);
+}
+
+.hero[data-tone='split'] .btnGhost:hover {
+  border-color: var(--ec-color-border-strong);
+  background: var(--ec-color-bg-subtle);
+}
+
+.hero[data-tone='split'] .btnLight:focus-visible,
+.hero[data-tone='split'] .btnGhost:focus-visible {
+  box-shadow: var(--ec-focus-ring);
+}
+
+/* ---------- bento: the title across the top, then a plum tile (lead, buttons) beside a warm tile (illustration) ---------- */
+
+.hero[data-tone='bento'] {
+  padding: var(--ec-space-12) 0 var(--ec-space-16);
+}
+
+.hero[data-tone='bento'] .withArt {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: stretch;
+  gap: var(--ec-space-5);
+}
+
+.hero[data-tone='bento'] .copy {
+  display: contents;
+}
+
+.hero[data-tone='bento'] .title {
+  grid-column: 1 / -1;
+  max-width: 20ch;
+  margin-bottom: var(--ec-space-5);
+}
+
+/* The plum tile keeps the plum hero's colours: plum-100 lead, white + ghost buttons */
+.hero[data-tone='bento'] .body {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--ec-space-8);
+  padding: var(--ec-space-10);
+  border-radius: var(--ec-radius-2xl);
+  color: var(--ec-ink-0);
+  background:
+    radial-gradient(rgb(255 255 255 / 0.14) 1px, transparent 1.5px) 0 0 / 20px 20px,
+    radial-gradient(90% 70% at 20% 100%, var(--ec-plum-600) 0%, transparent 70%),
+    var(--ec-plum-700);
+}
+
+.hero[data-tone='bento'] .lead {
+  font-size: var(--ec-fs-lg);
+  line-height: var(--ec-lh-lg);
+}
+
+.hero[data-tone='bento'] .actions {
+  margin-top: 0;
+}
+
+.hero[data-tone='bento'] .art {
+  align-items: center;
+  padding: var(--ec-space-10);
+  border: 1px solid var(--ec-color-border-warm);
+  border-radius: var(--ec-radius-2xl);
+  background:
+    radial-gradient(color-mix(in srgb, var(--ec-plum-700) 14%, transparent) 1px, transparent 1.5px) 0 0 / 20px 20px,
+    var(--ec-color-surface-warm);
+}
+
+/* ---------- split: warm band, no illustration; the title on the left, the lead and buttons on the right, extra content (children) in a row below ---------- */
+
+.hero[data-tone='split'] {
+  background: var(--ec-color-bg-band);
+}
+
+.hero[data-tone='split'] .copy {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  align-items: end;
+  column-gap: var(--ec-space-16);
+  row-gap: var(--ec-space-6);
+}
+
+.hero[data-tone='split'] .title {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  align-self: end;
+  max-width: 16ch;
+}
+
+.hero[data-tone='split'] .lead {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.hero[data-tone='split'] .actions {
+  grid-column: 2;
+  grid-row: 2;
+  margin-top: 0;
+}
+
+.hero[data-tone='split'] .body > :not(.lead, .actions) {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  margin-top: var(--ec-space-6);
+}
+
+@media (max-width: 1023px) {
+  .hero {
+    padding: var(--ec-space-12) 0;
+  }
+
+  .hero[data-tone='bento'] .withArt {
+    grid-template-columns: 1fr;
+  }
+
+  .hero[data-tone='bento'] .title {
+    margin-bottom: 0;
+  }
+
+  .hero[data-tone='split'] .copy {
+    display: flex;
+    align-items: flex-start;
+  }
+
+  .hero[data-tone='split'] .title {
+    align-self: auto;
+  }
+
+  .hero[data-tone='split'] .actions {
+    margin-top: var(--ec-space-2);
+  }
+
+  /* Buttons first, then the row underneath */
+  .hero[data-tone='split'] .body > :not(.lead, .actions) {
+    order: 1;
+    align-self: stretch;
+    margin-top: var(--ec-space-4);
+  }
+
+  .hero[data-tone='bento'] .art {
+    justify-content: center;
+    padding: var(--ec-space-10) var(--ec-space-6);
+  }
+
+  .withArt {
+    grid-template-columns: 1fr;
+    gap: var(--ec-space-8);
+  }
+
+  .art {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 767px) {
+  .art {
+    display: none;
+  }
+
+}
+
+@media (max-width: 640px) {
+  .hero[data-tone='bento'] .body {
+    padding: var(--ec-space-6);
+  }
+
+  .title {
+    font-size: var(--ec-fs-4xl);
+    line-height: var(--ec-lh-4xl);
+  }
+
+  .lead {
+    font-size: var(--ec-fs-md);
+    line-height: var(--ec-lh-md);
+  }
+
+  .actions {
+    flex-direction: column;
+    align-self: stretch;
+  }
+}

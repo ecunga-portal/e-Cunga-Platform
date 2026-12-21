@@ -18,26 +18,23 @@ import PasswordInput from '../../components/auth/PasswordInput.tsx';
 import styles from '../../components/auth/AuthForm.module.css';
 import rp from './RegisterPage.module.css';
 
+/**
+ * The four industries an organization can register under. The values are the
+ * server's existing labels (server/src/utils/industry.ts), so the API and the
+ * dashboards keep working; "Government / NGO" is shown as "Institutions".
+ */
 const INDUSTRY_VALUES = [
   'Healthcare',
-  'Laboratory',
   'Hotel / hospitality',
   'Retail & wholesale',
-  'Industry / manufacturing',
-  'Agribusiness',
   'Government / NGO',
-  'Other',
 ] as const;
 
 const INDUSTRY_LABEL_KEY: Record<(typeof INDUSTRY_VALUES)[number], string> = {
   Healthcare: 'healthcare',
-  Laboratory: 'lab',
   'Hotel / hospitality': 'hotel',
   'Retail & wholesale': 'retail',
-  'Industry / manufacturing': 'industry',
-  Agribusiness: 'agri',
   'Government / NGO': 'gov',
-  Other: 'other',
 };
 
 /** `supervisor` is the organization account; its value is what the API expects. */
@@ -97,6 +94,8 @@ function loadDraft(): RegisterForm {
     for (const key of DRAFT_FIELDS) {
       if (typeof saved[key] === 'string') draft[key] = saved[key];
     }
+    // A draft from before the list changed may hold an industry we no longer offer.
+    if (!(INDUSTRY_VALUES as readonly string[]).includes(draft.industry)) draft.industry = INDUSTRY_VALUES[0];
     return draft;
   } catch {
     return { ...EMPTY_FORM };

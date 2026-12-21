@@ -1,13 +1,21 @@
-/* Pricing: three white plan cards on a full-width plum band (like the hero), with a monthly / annual switch */
+/* Pricing: a short plum band (title, monthly / annual switch) continuing the header; three white plan cards rise out of it onto white */
 
 .section {
-  padding: var(--ec-section-y) 0;
-  background: var(--ec-plum-700);
   font-family: var(--ec-font-brand);
-  color: var(--ec-ink-0);
+  color: var(--ec-color-text);
 }
 
-.section :where(h2, h3, p, ul) {
+/* The bottom padding leaves room for the cards, which reach 96px up into the band */
+.band {
+  padding: var(--ec-space-16) 0 calc(var(--ec-space-24) + var(--ec-space-12));
+  color: var(--ec-ink-0);
+  background:
+    radial-gradient(rgb(255 255 255 / 0.14) 1px, transparent 1.5px) 0 0 / 20px 20px,
+    radial-gradient(60% 80% at 50% 0%, var(--ec-plum-600) 0%, transparent 70%),
+    var(--ec-plum-700);
+}
+
+.section :where(h1, h2, h3, p, ul) {
   margin: 0;
 }
 
@@ -21,8 +29,6 @@
   flex-direction: column;
   align-items: center;
   gap: var(--ec-space-3);
-  max-width: 640px;
-  margin: 0 auto var(--ec-space-10);
   text-align: center;
 }
 
@@ -108,6 +114,8 @@
   gap: var(--ec-space-4);
   /* Cards in a row share the tallest card's height */
   align-items: stretch;
+  position: relative;
+  margin-top: calc(-1 * var(--ec-space-24));
   padding: 0;
   list-style: none;
 }
@@ -121,12 +129,13 @@
   border: 1px solid var(--ec-color-border-warm);
   border-radius: var(--ec-radius-xl);
   background: var(--ec-color-surface);
+  box-shadow: var(--ec-shadow-lg);
 }
 
-/* On plum, the most popular plan gets a light ring */
+/* The most popular plan: a plum edge with a soft plum ring */
 .cardHighlight {
-  border-color: var(--ec-ink-0);
-  box-shadow: 0 0 0 3px var(--ec-plum-300), var(--ec-shadow-xl);
+  border-color: var(--ec-color-action);
+  box-shadow: 0 0 0 3px var(--ec-color-action-subtle), var(--ec-shadow-xl);
 }
 
 .cardHead {
@@ -215,12 +224,27 @@
   box-shadow: var(--ec-focus-ring);
 }
 
+.features {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ec-space-3);
+  padding-top: var(--ec-space-5);
+  border-top: 1px solid var(--ec-color-border-warm);
+}
+
+/* "Everything in Essential, plus:" above a higher plan's additions */
+.includesFrom {
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  font-weight: var(--ec-fw-semibold);
+  color: var(--ec-color-text);
+}
+
 .points {
   display: flex;
   flex-direction: column;
   gap: var(--ec-space-3);
-  padding: var(--ec-space-5) 0 0;
-  border-top: 1px solid var(--ec-color-border-warm);
+  padding: 0;
   list-style: none;
 }
 
@@ -239,6 +263,10 @@
 }
 
 @media (max-width: 1023px) {
+  .band {
+    padding-top: var(--ec-space-12);
+  }
+
   .grid {
     grid-template-columns: 1fr;
     max-width: 480px;

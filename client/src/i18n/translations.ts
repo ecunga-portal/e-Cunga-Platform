@@ -302,7 +302,8 @@ const eng = {
       "company": "Company",
       "about": "About us",
       "faq": "FAQ",
-      "suppliers": "For suppliers",
+      "suppliers": "Suppliers",
+      "facilities": "Facilities",
       "primaryAria": "Main",
       "homeAria": "e-Cunga Portal home",
       "openMenu": "Open menu",
@@ -360,15 +361,76 @@ const eng = {
     "cachedHint": "Updated within the last few minutes.",
     "metricsSource": "Live database snapshot at {time}: {sku} stock lines · {low}% at or below minimum · {reqTotal} requisitions ({reqInternal}% awaiting internal review, {reqSupplier}% with supplier) · activity vs prior week {act}%."
   },
+  "suppliersPage": {
+    "title": "Get requests from organizations",
+    "titleAccent": "ready to buy",
+    "lead": "Register as a supplier to market your products to health facilities. We connect you with the buyers who need them.",
+    "primary": "Register as a supplier",
+    "secondary": "Talk to our team",
+    "reasonsTitle": "Why list your products on e-Cunga",
+    "reasonsLead": "Facilities source from the products suppliers list, so what you add is what they find.",
+    "stepsTitle": "How it works for suppliers",
+    "stepsLead": "Three steps from registering to getting paid.",
+    "steps": {
+      "registerTitle": "Register and get approved",
+      "registerBody": "Create a supplier account. Our team reviews every registration before it goes live.",
+      "listTitle": "List your products and prices",
+      "listBody": "Add what you sell, so facilities find it when they source what they need.",
+      "answerTitle": "Answer requests and get paid",
+      "answerBody": "Send proformas for the requests you receive, share invoices and follow each order to payment."
+    },
+    "ctaTitle": "Start getting requests from facilities",
+    "ctaRegisterBody": "Create your supplier account. Our team approves it, then you can list your products.",
+    "ctaTalkBody": "Questions about listing your products? We'll walk you through it.",
+    "sellTo": "Sell to",
+    "buyers": {
+      "health": "Health facilities",
+      "hotel": "Hotels",
+      "retail": "Shops and wholesalers",
+      "gov": "Public institutions and NGOs"
+    }
+  },
+  "pricingPage": {
+    "helpTitle": "Not sure which plan fits?",
+    "helpBody": "Tell us about your organization and we'll help you choose.",
+    "helpTalk": "Talk to our team",
+    "helpDemo": "Book a demo"
+  },
+  "facilitiesPage": {
+    "title": "Stock and buying for your facility,",
+    "titleAccent": "in one place",
+    "lead": "Keep stock current, approve requests and pay verified suppliers, with every step on record.",
+    "primary": "Register your facility",
+    "secondary": "Book a demo",
+    "fixesTitle": "What changes with e-Cunga",
+    "fixesLead": "Four things that slip when buying runs on paper, and how e-Cunga handles each.",
+    "before": "Today",
+    "after": "With e-Cunga",
+    "fix": {
+      "lostTitle": "Every request in one list",
+      "lostBody": "Each requisition shows its status, from request to closed.",
+      "stockTitle": "Alerts before you run out",
+      "stockBody": "Low-stock and expiry alerts flag items before they're gone.",
+      "priceTitle": "Proformas side by side",
+      "priceBody": "Verified suppliers send quotes, and you compare prices before choosing.",
+      "trailTitle": "A clear payment trail",
+      "trailBody": "Each payment is recorded against its proforma, with the full history in one place."
+    },
+    "art": {
+      "title": "Stock overview",
+      "alerts": "2 alerts",
+      "restock": "Restock requested"
+    },
+    "walkthrough": "See the full walkthrough",
+    "ctaTitle": "Bring your facility's buying into one place",
+    "ctaLead": "Register your facility, or book a demo and we'll walk you through the portal."
+  },
   "aboutPage": {
-    "eyebrow": "About us",
     "title": "Making essential supplies easier to buy.",
     "lead": "e-Cunga is a registered company in Rwanda. We connect organizations with trusted suppliers in one place, so finding, comparing and buying what they need is simpler and more transparent.",
-    "storyEyebrow": "Our story",
     "storyTitle": "Why we built e-Cunga",
     "storyP1": "e-Cunga is a digital platform for inventory and supply chain management. It connects healthcare facilities, private companies, government and non-government institutions with trusted suppliers.",
     "storyP2": "Teams explore available products, compare prices and make informed purchasing decisions, so essential medical supplies stay affordable and within reach.",
-    "goalsEyebrow": "What we work toward",
     "goalsTitle": "Three things we care about",
     "goalTransparencyTitle": "Transparency",
     "goalTransparencyBody": "Clear prices, approvals and records at every step of a purchase.",
@@ -376,14 +438,11 @@ const eng = {
     "goalSimpleBody": "Fewer hurdles between a request and a delivered order.",
     "goalReliableTitle": "Reliable supplies",
     "goalReliableBody": "Essential supplies that are accessible, affordable and there when they're needed.",
-    "whoEyebrow": "Who it's for",
-    "whoTitle": "Built for both sides of a purchase",
+    "whoTitle": "Who we serve",
     "whoOrgTitle": "Organizations",
     "whoOrgBody": "Healthcare facilities, private companies, government and non-government institutions that need to manage stock and buy from trusted suppliers.",
-    "whoOrgCta": "Register your organization",
     "whoSupplierTitle": "Suppliers",
     "whoSupplierBody": "Trusted suppliers who want to reach these organizations, send proformas and follow each order in one place.",
-    "whoSupplierCta": "Register as a supplier",
     "ctaTitle": "Want to see e-Cunga in action?",
     "ctaBody": "Tell us about your organization and we'll walk you through the portal.",
     "ctaPrimary": "Book a demo",
@@ -398,6 +457,18 @@ const eng = {
     "about": {
       "title": "About",
       "description": "Why we built e-Cunga: a clear, shared workspace for stock, requisitions and verified suppliers, starting with healthcare in Rwanda."
+    },
+    "facilities": {
+      "title": "For facilities",
+      "description": "How e-Cunga helps health facilities and other organizations keep stock, approve requests and buy from verified suppliers in Rwanda."
+    },
+    "suppliers": {
+      "title": "For suppliers",
+      "description": "Register as a supplier on e-Cunga: list your products, get seen by health facilities in Rwanda and answer their requests with proformas."
+    },
+    "pricing": {
+      "title": "Pricing",
+      "description": "e-Cunga plans and prices, billed monthly or annually. Pick a plan that fits your team and change it later."
     },
     "contact": {
       "title": "Contact and demo requests",
@@ -463,7 +534,7 @@ const eng = {
     "logIn": "Log in",
     "bookDemo": "Book Demo",
     "hero": {
-      "title": "From stock request to supplier payment",
+      "title": "From stock request to marketplace",
       "lead": "e-Cunga Portal brings stock, requisitions, approvals and verified suppliers into one clear workspace for your whole team.",
       "primary": "Get started",
       "secondary": "Book a demo",
@@ -493,8 +564,10 @@ const eng = {
       "a3": "A supervisor invites them. Each person gets an email with a code to activate their account and choose a password.",
       "q4": "We're a supplier. Can we use e-Cunga?",
       "a4": "Yes. Register as a supplier, list your products and prices, and answer requests from the organizations you connect with.",
+      "more4": "More for suppliers",
       "q5": "How much does it cost?",
-      "a5": "Plans are billed monthly or yearly in Rwandan francs (FRW). You can compare them in the Pricing section above.",
+      "a5": "Plans are billed monthly or yearly in Rwandan francs (FRW), and every plan starts with a one-month free trial.",
+      "more5": "See plans and prices",
       "q6": "Is it available in Kinyarwanda?",
       "a6": "Not yet. We're translating e-Cunga Portal into Kinyarwanda; for now it's in English."
     },
@@ -507,9 +580,15 @@ const eng = {
       "draftStatus": "Draft",
       "draftItem": "Add the items your team needs"
     },
-    "contact": {
-      "detailsTitle": "Talk to our team",
-      "about": "About e-Cunga"
+    "audience": {
+      "title": "Built for both sides of a purchase",
+      "lead": "Facilities buy and suppliers sell, in the same workspace.",
+      "facilitiesTitle": "For facilities",
+      "facilitiesBody": "Keep stock current, approve requests and pay verified suppliers, with every step on record.",
+      "facilitiesLink": "See how it works for facilities",
+      "suppliersTitle": "For suppliers",
+      "suppliersBody": "Get your products seen by health facilities and answer their requests with proformas.",
+      "suppliersLink": "See how it works for suppliers"
     },
     "cta": {
       "title": "Bring every purchase into one place",
@@ -559,8 +638,6 @@ const eng = {
       "link": "See how e-Cunga fixes this"
     },
     "suppliers": {
-      "title": "Get requests from organizations ready to buy",
-      "lead": "Register as a supplier to market your products to health facilities. We connect you with the buyers who need them.",
       "seenTitle": "Get your products seen",
       "seenBody": "Health facilities source what they need from listed items, so every product you add is visible to them.",
       "connectTitle": "Get connected with buyers",
@@ -569,8 +646,6 @@ const eng = {
       "inboxBody": "Requests arrive ready for your proforma.",
       "payTitle": "Follow approval and payment",
       "payBody": "Share invoices and see what's approved and paid.",
-      "cta": "Get started",
-      "secondary": "Talk to our team",
       "artTitle": "Requests",
       "artSub": "From your connected organizations",
       "artOrgA": "Organization A",
@@ -956,11 +1031,11 @@ const eng = {
     "loginInviteSetup": "Use the code in your email. Open Activate account and enter the code.",
     "industryLabels": {
       "healthcare": "Healthcare",
-      "hotel": "Hotel / hospitality",
+      "hotel": "Hotel",
       "retail": "Retail & wholesale",
       "industry": "Industry / manufacturing",
       "agri": "Agribusiness",
-      "gov": "Government / NGO",
+      "gov": "Institutions",
       "lab": "Laboratory",
       "other": "Other"
     },
@@ -986,6 +1061,7 @@ const eng = {
     "priceProMo": "50,000",
     "priceEssYr": "240,000",
     "priceProYr": "480,000",
+    "everythingIn": "Everything in {plan}, plus:",
     "essentialPts": [
       "Up to 100 SKUs",
       "Access to marketplace",
@@ -998,23 +1074,11 @@ const eng = {
     ],
     "professionalPts": [
       "Unlimited SKUs",
-      "Access to marketplace",
-      "1 month free trial",
       "Up to 15 staff accounts",
-      "Automatic and manual requisitions",
-      "Weekly stock movement report",
-      "Email notifications",
       "Access to all suppliers"
     ],
     "customPts": [
-      "Unlimited SKUs",
-      "Access to marketplace",
-      "1 month free trial",
       "Staff accounts as agreed",
-      "Automatic and manual requisitions",
-      "Weekly stock movement report",
-      "Email notifications",
-      "Access to all suppliers",
       "Custom feature development",
       "Dedicated support manager"
     ],
@@ -1026,10 +1090,13 @@ const eng = {
     "backHome": "← Back to home"
   },
   "contact": {
-    "eyebrow": "Contact",
     "title": "Talk to us",
-    "lead": "Book a demo, ask a question or get help with your workspace. We work with health, hotels, shops, farms and public bodies.",
+    "lead": "Book a demo, ask a question or get help with your workspace. We work with health facilities, hotels, shops and public institutions.",
     "replyTime": "We reply within one business day.",
+    "cardsLabel": "Other ways to reach us",
+    "cardEmail": "Email us",
+    "cardCall": "Call or WhatsApp",
+    "cardVisit": "Where we are",
     "formTitle": "How can we help?",
     "formLead": "Tell us a little about your organization and we'll get back to you by email.",
     "topicLabel": "I'd like to",
@@ -2257,23 +2324,11 @@ const kiny = {
     ],
     "professionalPts": [
       "Ibicuruzwa bitagira umupaka",
-      "Gukoresha isoko",
-      "Kugerageza ukwezi 1 ku buntu",
       "Gutumira abakozi 15",
-      "Gusaba ibikoresho mu buryo bwikora n'intoki",
-      "Raporo y'icyumweru y'uko ibicuruzwa bigenda",
-      "Kumenyeshwa binyuze kuri email",
       "Kugera ku bagemura bose"
     ],
     "customPts": [
-      "Ibicuruzwa bitagira umupaka",
-      "Gukoresha isoko",
-      "Kugerageza ukwezi 1 ku buntu",
       "Gutumira abakozi bavumburanye",
-      "Gusaba ibikoresho mu buryo bwikora n'intoki",
-      "Raporo y'icyumweru y'uko ibicuruzwa bigenda",
-      "Kumenyeshwa binyuze kuri email",
-      "Kugera ku bagemura bose",
       "Gukorerwa porogaramu yihariye",
       "Umukozi ubafasha wihariye"
     ],

@@ -14,10 +14,13 @@ import { useI18n } from '../../i18n/I18nContext.tsx';
 
 const SITE_URL = 'https://ecunga.com';
 
-type PageKey = 'home' | 'about' | 'contact' | 'privacy' | 'terms' | 'cookies' | 'security' | 'login' | 'register';
+type PageKey = 'home' | 'facilities' | 'suppliers' | 'pricing' | 'about' | 'contact' | 'privacy' | 'terms' | 'cookies' | 'security' | 'login' | 'register';
 
 const PAGES: Record<string, PageKey> = {
   '/': 'home',
+  '/facilities': 'facilities',
+  '/suppliers': 'suppliers',
+  '/pricing': 'pricing',
   '/about': 'about',
   '/contact': 'contact',
   '/privacy': 'privacy',

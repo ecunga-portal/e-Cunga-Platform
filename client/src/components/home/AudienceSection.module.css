@@ -1,0 +1,156 @@
+/* Who it's for: two linked cards (facilities plum, suppliers white) on a warm band */
+
+.section {
+  padding: var(--ec-section-y) 0;
+  background: var(--ec-color-bg-band);
+  font-family: var(--ec-font-brand);
+  color: var(--ec-color-text);
+}
+
+.section :where(h2, h3, p) {
+  margin: 0;
+}
+
+.inner {
+  width: min(var(--ec-container), 100% - 2 * var(--ec-gutter));
+  margin-inline: auto;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ec-space-3);
+  max-width: 640px;
+  margin: 0 auto var(--ec-space-8);
+  text-align: center;
+}
+
+.title {
+  font-size: var(--ec-fs-4xl);
+  line-height: var(--ec-lh-4xl);
+  font-weight: var(--ec-fw-bold);
+  letter-spacing: var(--ec-tracking-tight);
+  text-wrap: balance;
+}
+
+.lead {
+  font-size: var(--ec-fs-lg);
+  line-height: var(--ec-lh-lg);
+  color: var(--ec-color-text-secondary);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ec-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: var(--ec-space-8);
+  border: 1px solid var(--ec-color-border-warm);
+  border-radius: var(--ec-radius-xl);
+  background: var(--ec-color-surface);
+  color: var(--ec-color-text);
+  text-decoration: none;
+  transition:
+    transform var(--ec-duration-base) var(--ec-ease-out),
+    box-shadow var(--ec-duration-base) var(--ec-ease-standard);
+}
+
+.card:hover {
+  transform: scale(1.03);
+  box-shadow: var(--ec-shadow-lg);
+}
+
+.card:focus-visible {
+  outline: none;
+  box-shadow: var(--ec-focus-ring);
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--ec-radius-lg);
+  background: var(--ec-color-action-subtle);
+  color: var(--ec-color-action-text);
+}
+
+.cardTitle {
+  margin-top: var(--ec-space-5);
+  font-size: var(--ec-fs-2xl);
+  line-height: var(--ec-lh-2xl);
+  font-weight: var(--ec-fw-bold);
+  letter-spacing: var(--ec-tracking-tight);
+}
+
+.cardBody {
+  margin-top: var(--ec-space-2);
+  max-width: 460px;
+  font-size: var(--ec-fs-md);
+  line-height: var(--ec-lh-md);
+  color: var(--ec-color-text-secondary);
+}
+
+.more {
+  margin-top: auto;
+  padding-top: var(--ec-space-6);
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  font-weight: var(--ec-fw-semibold);
+  color: var(--ec-color-action-text);
+}
+
+/* The first card is plum */
+li:first-child > .card {
+  border-color: transparent;
+  background: var(--ec-plum-700);
+  color: var(--ec-ink-0);
+}
+
+li:first-child > .card:focus-visible {
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 0.6), 0 0 0 6px var(--ec-plum-700);
+}
+
+li:first-child > .card .icon {
+  background: rgb(255 255 255 / 0.14);
+  color: var(--ec-ink-0);
+}
+
+li:first-child > .card .cardBody {
+  color: var(--ec-plum-100);
+}
+
+li:first-child > .card .more {
+  color: var(--ec-ink-0);
+}
+
+@media (max-width: 767px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .card {
+    padding: var(--ec-space-6);
+  }
+}
+
+@media (max-width: 640px) {
+  .title {
+    font-size: var(--ec-fs-3xl);
+    line-height: var(--ec-lh-3xl);
+  }
+
+  .lead {
+    font-size: var(--ec-fs-md);
+    line-height: var(--ec-lh-md);
+  }
+}

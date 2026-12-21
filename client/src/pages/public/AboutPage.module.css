@@ -16,15 +16,6 @@
   margin-inline: auto;
 }
 
-.eyebrow {
-  font-size: var(--ec-fs-xs);
-  line-height: var(--ec-lh-xs);
-  font-weight: var(--ec-fw-semibold);
-  letter-spacing: var(--ec-tracking-wide);
-  text-transform: uppercase;
-  color: var(--ec-color-action-text);
-}
-
 .h2 {
   font-size: var(--ec-fs-4xl);
   line-height: var(--ec-lh-4xl);
@@ -242,9 +233,8 @@
   box-shadow: var(--ec-focus-ring);
 }
 
-/* ---------- Closing band ---------- */
+/* ---------- Closing: quiet and centred on white, under a thin rule; no card ---------- */
 
-/* A plum card, not a full-width band, so it doesn't run into the navy footer */
 .ctaBand {
   padding: 0 0 var(--ec-section-y);
   text-align: center;
@@ -254,14 +244,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--ec-space-4);
-  padding: var(--ec-space-16) var(--ec-space-8);
-  border-radius: var(--ec-radius-xl);
-  background:
-    radial-gradient(rgb(255 255 255 / 0.14) 1px, transparent 1.5px) 0 0 / 20px 20px,
-    radial-gradient(120% 80% at 50% 0%, var(--ec-plum-600) 0%, transparent 60%),
-    var(--ec-plum-700);
-  color: var(--ec-ink-0);
+  gap: var(--ec-space-3);
+  padding-top: var(--ec-section-y);
+  border-top: 1px solid var(--ec-color-border-warm);
 }
 
 .ctaTitle {
@@ -269,62 +254,62 @@
   line-height: var(--ec-lh-4xl);
   font-weight: var(--ec-fw-bold);
   letter-spacing: var(--ec-tracking-tight);
+  text-wrap: balance;
 }
 
 .ctaBody {
   max-width: 48ch;
   font-size: var(--ec-fs-lg);
   line-height: var(--ec-lh-lg);
-  color: var(--ec-ink-300);
+  color: var(--ec-color-text-secondary);
+  text-wrap: balance;
 }
 
 .ctaActions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
-  gap: var(--ec-space-3);
-  margin-top: var(--ec-space-4);
+  gap: var(--ec-space-6);
+  margin-top: var(--ec-space-5);
 }
 
-.btnLight,
-.btnGhost {
+.btnPrimary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   height: var(--ec-control-md);
   padding-inline: var(--ec-space-6);
-  border: 1px solid transparent;
   border-radius: var(--ec-radius-control);
+  background: var(--ec-color-action);
+  color: var(--ec-color-on-action);
   font-size: var(--ec-fs-sm);
   font-weight: var(--ec-fw-semibold);
   text-decoration: none;
-  transition:
-    background-color var(--ec-duration-fast) var(--ec-ease-standard),
-    border-color var(--ec-duration-fast) var(--ec-ease-standard);
+  transition: background-color var(--ec-duration-fast) var(--ec-ease-standard);
 }
 
-.btnLight {
-  background: var(--ec-ink-0);
-  color: var(--ec-plum-700);
+.btnPrimary:hover {
+  background: var(--ec-color-action-hover);
 }
 
-.btnLight:hover {
-  background: var(--ec-plum-50);
+.ctaLink {
+  border-radius: var(--ec-radius-sm);
+  color: var(--ec-color-action-text);
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  font-weight: var(--ec-fw-semibold);
+  text-decoration: none;
 }
 
-.btnGhost {
-  border-color: rgb(255 255 255 / 0.4);
-  color: var(--ec-ink-0);
+.ctaLink:hover {
+  text-decoration: underline;
 }
 
-.btnGhost:hover {
-  border-color: var(--ec-ink-0);
-}
-
-.btnLight:focus-visible,
-.btnGhost:focus-visible {
+.btnPrimary:focus-visible,
+.ctaLink:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 4px rgb(255 255 255 / 0.3);
+  box-shadow: var(--ec-focus-ring);
 }
 
 /* ---------- Motion: fade up as each block scrolls into view (CSS only) ---------- */
@@ -405,13 +390,12 @@
     line-height: var(--ec-lh-3xl);
   }
 
+  /* Balanced wrapping split "e-Cunga" at its hyphen on phones */
+  .ctaTitle {
+    text-wrap: wrap;
+  }
+
   .whoCard {
     padding: var(--ec-space-6);
-  }
-}
-
-@media (max-width: 640px) {
-  .ctaInner {
-    padding: var(--ec-space-12) var(--ec-space-5);
   }
 }

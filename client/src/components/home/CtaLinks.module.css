@@ -1,0 +1,135 @@
+/* Closing call to action as link rows between thin rules, no card (suppliers) */
+
+.section {
+  padding: var(--ec-section-y) 0;
+  font-family: var(--ec-font-brand);
+  color: var(--ec-color-text);
+}
+
+.section :where(h2) {
+  margin: 0;
+}
+
+.inner {
+  width: min(var(--ec-container), 100% - 2 * var(--ec-gutter));
+  margin-inline: auto;
+}
+
+.title {
+  max-width: 20ch;
+  font-size: var(--ec-fs-4xl);
+  line-height: var(--ec-lh-4xl);
+  font-weight: var(--ec-fw-bold);
+  letter-spacing: var(--ec-tracking-tight);
+  text-wrap: balance;
+}
+
+.list {
+  margin: var(--ec-space-8) 0 0;
+  padding: 0;
+  border-top: 1px solid var(--ec-color-border-warm-strong);
+  list-style: none;
+}
+
+.list li {
+  border-bottom: 1px solid var(--ec-color-border-warm-strong);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) auto;
+  align-items: center;
+  gap: var(--ec-space-8);
+  padding: var(--ec-space-6) var(--ec-space-2);
+  border-radius: var(--ec-radius-sm);
+  color: inherit;
+  text-decoration: none;
+  transition: color var(--ec-duration-fast) var(--ec-ease-standard);
+}
+
+.rowTitle {
+  font-size: var(--ec-fs-2xl);
+  line-height: var(--ec-lh-2xl);
+  font-weight: var(--ec-fw-bold);
+  letter-spacing: var(--ec-tracking-tight);
+}
+
+.rowBody {
+  font-size: var(--ec-fs-md);
+  line-height: var(--ec-lh-md);
+  color: var(--ec-color-text-secondary);
+}
+
+.arrow {
+  display: grid;
+  place-items: center;
+  width: var(--ec-control-md);
+  height: var(--ec-control-md);
+  border: 1px solid var(--ec-color-border-warm-strong);
+  border-radius: var(--ec-radius-full);
+  font-size: var(--ec-fs-lg);
+  transition:
+    background-color var(--ec-duration-fast) var(--ec-ease-standard),
+    border-color var(--ec-duration-fast) var(--ec-ease-standard),
+    color var(--ec-duration-fast) var(--ec-ease-standard);
+}
+
+/* The main next step: plum title and a filled arrow */
+.main .rowTitle {
+  color: var(--ec-color-action-text);
+}
+
+.main .arrow {
+  border-color: var(--ec-color-action);
+  background: var(--ec-color-action);
+  color: var(--ec-color-on-action);
+}
+
+.row:hover .rowTitle {
+  color: var(--ec-color-action-text);
+}
+
+.row:hover .arrow {
+  border-color: var(--ec-color-action);
+  color: var(--ec-color-action-text);
+}
+
+.main:hover .arrow {
+  background: var(--ec-color-action-hover);
+  color: var(--ec-color-on-action);
+}
+
+.row:focus-visible {
+  outline: none;
+  box-shadow: var(--ec-focus-ring);
+}
+
+@media (max-width: 767px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--ec-space-4);
+    row-gap: var(--ec-space-1);
+    padding: var(--ec-space-5) 0;
+  }
+
+  .rowTitle {
+    font-size: var(--ec-fs-lg);
+    line-height: var(--ec-lh-lg);
+  }
+
+  .rowBody {
+    grid-row: 2;
+  }
+
+  .arrow {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}
+
+@media (max-width: 640px) {
+  .title {
+    font-size: var(--ec-fs-3xl);
+    line-height: var(--ec-lh-3xl);
+  }
+}

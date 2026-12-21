@@ -1,0 +1,185 @@
+/* A white stock panel on the plum hero, with a floating restock chip at its lower left */
+
+.art {
+  position: relative;
+  width: min(420px, 100%);
+  padding-bottom: var(--ec-space-8);
+  font-family: var(--ec-font-brand);
+  color: var(--ec-color-text);
+}
+
+.art :where(p, ul) {
+  margin: 0;
+}
+
+.panel {
+  padding: var(--ec-space-5);
+  border-radius: var(--ec-radius-xl);
+  background: var(--ec-color-surface);
+  box-shadow: 0 24px 48px rgb(18 4 13 / 0.35);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ec-space-3);
+  margin-bottom: var(--ec-space-4);
+}
+
+.title {
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  font-weight: var(--ec-fw-semibold);
+}
+
+.alerts {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ec-space-1);
+  padding: 2px var(--ec-space-2);
+  border-radius: var(--ec-radius-full);
+  background: var(--ec-color-warning-bg);
+  color: var(--ec-color-warning);
+  font-size: var(--ec-fs-xs);
+  line-height: var(--ec-lh-xs);
+  font-weight: var(--ec-fw-semibold);
+}
+
+.alertDot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--ec-radius-full);
+  background: var(--ec-color-warning-solid);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ec-space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px auto;
+  align-items: center;
+  gap: var(--ec-space-3);
+  padding: var(--ec-space-2) var(--ec-space-3);
+  border: 1px solid var(--ec-color-border-warm);
+  border-radius: var(--ec-radius-lg);
+}
+
+/* The rows that need attention stand out a little */
+.row[data-status='low'] {
+  border-color: var(--ec-color-warning-border);
+  background: var(--ec-color-warning-bg);
+}
+
+.row[data-status='expiry'] {
+  border-color: var(--ec-color-danger-border);
+}
+
+.name {
+  overflow: hidden;
+  font-size: var(--ec-fs-xs);
+  line-height: var(--ec-lh-xs);
+  font-weight: var(--ec-fw-medium);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.meter {
+  height: 6px;
+  border-radius: var(--ec-radius-full);
+  background: var(--ec-color-bg-muted);
+  overflow: hidden;
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ec-color-success-solid);
+}
+
+.fill[data-level='high'] {
+  width: 82%;
+}
+
+.fill[data-level='mid'] {
+  width: 56%;
+}
+
+.fill[data-level='low'] {
+  width: 18%;
+  background: var(--ec-color-warning-solid);
+}
+
+.row[data-status='expiry'] .fill {
+  background: var(--ec-color-danger-solid);
+}
+
+.pill {
+  padding: 2px var(--ec-space-2);
+  border-radius: var(--ec-radius-full);
+  font-size: var(--ec-fs-xs);
+  line-height: var(--ec-lh-xs);
+  font-weight: var(--ec-fw-semibold);
+  white-space: nowrap;
+}
+
+.success {
+  background: var(--ec-color-success-bg);
+  color: var(--ec-color-success);
+}
+
+.warning {
+  background: var(--ec-ink-0);
+  color: var(--ec-color-warning);
+}
+
+.danger {
+  background: var(--ec-color-danger-bg);
+  color: var(--ec-color-danger);
+}
+
+/* The restock request the low row raised */
+.chip {
+  position: absolute;
+  bottom: 0;
+  left: calc(-1 * var(--ec-space-6));
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ec-space-2);
+  padding: var(--ec-space-2) var(--ec-space-3);
+  border-radius: var(--ec-radius-lg);
+  background: var(--ec-color-surface);
+  box-shadow: var(--ec-shadow-xl);
+  font-size: var(--ec-fs-xs);
+  line-height: var(--ec-lh-xs);
+  font-weight: var(--ec-fw-semibold);
+  white-space: nowrap;
+}
+
+.chipIcon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--ec-radius-full);
+  background: var(--ec-color-action);
+  color: var(--ec-color-on-action);
+}
+
+.chipCode {
+  font-family: var(--ec-font-mono);
+  color: var(--ec-color-text-secondary);
+}
+
+@media (max-width: 1023px) {
+  .chip {
+    left: var(--ec-space-4);
+  }
+}

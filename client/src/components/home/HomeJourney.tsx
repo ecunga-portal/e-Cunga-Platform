@@ -3,13 +3,12 @@ import { Link } from 'react-router-dom';
 import { useI18n } from '../../i18n/I18nContext.tsx';
 import HeroPartners from './HeroPartners.tsx';
 import HeroScene from './HeroScene.tsx';
-import ProblemSection from './ProblemSection.tsx';
 import RequisitionCard, { FLOW_STEPS, type FlowStep } from './RequisitionCard.tsx';
 import styles from './HomeJourney.module.css';
 
 /*
- * The top of the home page: the hero (with its exploded workspace), the
- * problem, and the How it works walkthrough, whose sticky stage card moves
+ * The top of the home page: the hero (with its exploded workspace) and the
+ * How it works walkthrough, whose sticky stage card moves
  * through the workflow as the steps scroll past. Each step names the role that
  * does it, so this section also covers "who does what". The card that flies
  * between sections lives in the page (usePageJourney); the `data-journey`
@@ -17,7 +16,7 @@ import styles from './HomeJourney.module.css';
  */
 
 /** Who does each step (labels are roles.<key>). */
-const STEP_ROLE: Record<FlowStep, 'clerk' | 'supervisor' | 'supplier' | 'accountant'> = {
+export const STEP_ROLE: Record<FlowStep, 'clerk' | 'supervisor' | 'supplier' | 'accountant'> = {
   request: 'clerk',
   approve: 'supervisor',
   compare: 'supplier',
@@ -92,8 +91,6 @@ export default function HomeJourney({ journey }: HomeJourneyProps) {
         </div>
         <HeroPartners />
       </section>
-
-      <ProblemSection lane={journey} />
 
       <section id="how-it-works" className={styles.flow} aria-labelledby="how-it-works-title">
         <div className={styles.flowInner}>

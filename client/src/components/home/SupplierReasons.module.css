@@ -1,0 +1,105 @@
+/* /suppliers: why list your products, four cards on white */
+
+.section {
+  padding: var(--ec-section-y) 0;
+  font-family: var(--ec-font-brand);
+  color: var(--ec-color-text);
+}
+
+.section :where(h2, h3, p) {
+  margin: 0;
+}
+
+.inner {
+  width: min(var(--ec-container), 100% - 2 * var(--ec-gutter));
+  margin-inline: auto;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ec-space-3);
+  text-align: center;
+}
+
+.title {
+  font-size: var(--ec-fs-4xl);
+  line-height: var(--ec-lh-4xl);
+  font-weight: var(--ec-fw-bold);
+  letter-spacing: var(--ec-tracking-tight);
+  text-wrap: balance;
+}
+
+.lead {
+  max-width: 56ch;
+  font-size: var(--ec-fs-lg);
+  line-height: var(--ec-lh-lg);
+  color: var(--ec-color-text-secondary);
+  text-wrap: balance;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--ec-space-5);
+  margin: var(--ec-space-12) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ec-space-2);
+  padding: var(--ec-space-6);
+  border: 1px solid var(--ec-color-border-warm);
+  border-radius: var(--ec-radius-xl);
+  background: var(--ec-color-surface);
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: var(--ec-space-3);
+  border-radius: var(--ec-radius-lg);
+  background: var(--ec-color-action-subtle);
+  color: var(--ec-color-action-text);
+}
+
+.cardTitle {
+  font-size: var(--ec-fs-lg);
+  line-height: var(--ec-lh-lg);
+  font-weight: var(--ec-fw-semibold);
+}
+
+.cardBody {
+  font-size: var(--ec-fs-md);
+  line-height: var(--ec-lh-md);
+  color: var(--ec-color-text-secondary);
+}
+
+@media (max-width: 1023px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .title {
+    font-size: var(--ec-fs-3xl);
+    line-height: var(--ec-lh-3xl);
+  }
+
+  .lead {
+    font-size: var(--ec-fs-md);
+    line-height: var(--ec-lh-md);
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+    margin-top: var(--ec-space-8);
+  }
+}

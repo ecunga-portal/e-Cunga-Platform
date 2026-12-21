@@ -1,0 +1,51 @@
+/* Root of the Facilities, Suppliers and Pricing pages: the sections bring their own bands */
+
+.page {
+  font-family: var(--ec-font-brand);
+  color: var(--ec-color-text);
+  background: var(--ec-color-bg);
+}
+
+/* /suppliers hero: who suppliers sell to, a row under a thin rule */
+.sellTo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ec-space-2) var(--ec-space-6);
+  margin: 0;
+  padding-top: var(--ec-space-6);
+  border-top: 1px solid var(--ec-color-border-warm-strong);
+}
+
+.sellToLabel {
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  font-weight: var(--ec-fw-semibold);
+  color: var(--ec-color-text-tertiary);
+}
+
+.buyers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ec-space-2) var(--ec-space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.buyers li {
+  display: flex;
+  align-items: center;
+  gap: var(--ec-space-2);
+  font-size: var(--ec-fs-md);
+  line-height: var(--ec-lh-md);
+  font-weight: var(--ec-fw-medium);
+}
+
+.buyers li::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: var(--ec-radius-full);
+  background: var(--ec-color-action);
+}

@@ -1,0 +1,181 @@
+/* Five steps on one rail: a numbered dot, the step, its title and who does it; on white */
+
+.section {
+  padding: var(--ec-section-y) 0;
+  background: var(--ec-color-bg);
+  font-family: var(--ec-font-brand);
+  color: var(--ec-color-text);
+}
+
+.section :where(h2, h3, p, ol) {
+  margin: 0;
+}
+
+.inner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: min(var(--ec-container), 100% - 2 * var(--ec-gutter));
+  margin-inline: auto;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ec-space-3);
+  max-width: 640px;
+  margin-bottom: var(--ec-space-10);
+}
+
+.title {
+  font-size: var(--ec-fs-4xl);
+  line-height: var(--ec-lh-4xl);
+  font-weight: var(--ec-fw-bold);
+  letter-spacing: var(--ec-tracking-tight);
+  text-wrap: balance;
+}
+
+.lead {
+  font-size: var(--ec-fs-lg);
+  line-height: var(--ec-lh-lg);
+  color: var(--ec-color-text-secondary);
+}
+
+.steps {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--ec-space-6);
+  width: 100%;
+  padding: 0;
+  list-style: none;
+}
+
+/* The rail joining the numbered dots */
+.steps::before {
+  content: '';
+  position: absolute;
+  top: 18px;
+  right: 10%;
+  left: 18px;
+  border-top: 2px solid var(--ec-color-border-warm);
+}
+
+.step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ec-space-2);
+}
+
+.number {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: var(--ec-space-2);
+  border-radius: var(--ec-radius-full);
+  background: var(--ec-color-action);
+  color: var(--ec-color-on-action);
+  font-family: var(--ec-font-mono);
+  font-size: var(--ec-fs-xs);
+  line-height: var(--ec-lh-xs);
+  font-weight: var(--ec-fw-semibold);
+  box-shadow: 0 0 0 6px var(--ec-color-bg);
+}
+
+/* The last step closes the order: navy, like the last How it works card */
+.step:last-child .number {
+  background: var(--ec-navy);
+}
+
+.label {
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  font-weight: var(--ec-fw-semibold);
+  color: var(--ec-color-action-text);
+}
+
+.stepTitle {
+  font-size: var(--ec-fs-lg);
+  line-height: var(--ec-lh-lg);
+  font-weight: var(--ec-fw-semibold);
+  text-wrap: balance;
+}
+
+.role {
+  padding: 2px var(--ec-space-2);
+  border: 1px solid var(--ec-color-border-warm-strong);
+  border-radius: var(--ec-radius-full);
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  font-weight: var(--ec-fw-medium);
+  color: var(--ec-color-text-secondary);
+}
+
+.link {
+  margin-top: var(--ec-space-10);
+  border-radius: var(--ec-radius-sm);
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  font-weight: var(--ec-fw-semibold);
+  color: var(--ec-color-action-text);
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.link:focus-visible {
+  outline: none;
+  box-shadow: var(--ec-focus-ring);
+}
+
+/* Below 1024px the rail turns vertical: dots on the left, text beside them */
+@media (max-width: 1023px) {
+  .steps {
+    grid-template-columns: 1fr;
+    gap: var(--ec-space-6);
+  }
+
+  .steps::before {
+    top: 18px;
+    bottom: 18px;
+    left: 17px;
+    right: auto;
+    border-top: 0;
+    border-left: 2px solid var(--ec-color-border-warm);
+  }
+
+  .step {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    column-gap: var(--ec-space-4);
+    row-gap: var(--ec-space-1);
+    align-items: start;
+  }
+
+  .number {
+    grid-row: span 3;
+    margin-bottom: 0;
+  }
+
+  .role {
+    justify-self: start;
+  }
+}
+
+@media (max-width: 640px) {
+  .title {
+    font-size: var(--ec-fs-3xl);
+    line-height: var(--ec-lh-3xl);
+  }
+
+  .lead {
+    font-size: var(--ec-fs-md);
+    line-height: var(--ec-lh-md);
+  }
+}

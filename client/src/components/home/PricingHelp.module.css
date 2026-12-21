@@ -1,0 +1,126 @@
+/* A slim help bar under the plans: icon tile, one question, an outline button and a text link */
+
+.section {
+  padding: var(--ec-space-10) 0 var(--ec-section-y);
+  font-family: var(--ec-font-brand);
+  color: var(--ec-color-text);
+}
+
+.section :where(h2, p) {
+  margin: 0;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--ec-space-5);
+  width: min(var(--ec-container), 100% - 2 * var(--ec-gutter));
+  margin-inline: auto;
+  padding: var(--ec-space-5) var(--ec-space-6);
+  border: 1px solid var(--ec-color-border-warm);
+  border-radius: var(--ec-radius-xl);
+}
+
+.icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--ec-radius-lg);
+  background: var(--ec-color-action-subtle);
+  color: var(--ec-color-action-text);
+}
+
+.copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  font-size: var(--ec-fs-lg);
+  line-height: var(--ec-lh-lg);
+  font-weight: var(--ec-fw-semibold);
+}
+
+.body {
+  font-size: var(--ec-fs-md);
+  line-height: var(--ec-lh-md);
+  color: var(--ec-color-text-secondary);
+}
+
+.actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--ec-space-5);
+}
+
+.outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--ec-control-md);
+  padding-inline: var(--ec-space-5);
+  border: 1px solid var(--ec-color-border-warm-strong);
+  border-radius: var(--ec-radius-control);
+  background: var(--ec-color-surface);
+  color: var(--ec-color-text);
+  font-size: var(--ec-fs-sm);
+  font-weight: var(--ec-fw-semibold);
+  text-decoration: none;
+  transition: background-color var(--ec-duration-fast) var(--ec-ease-standard);
+}
+
+.outline:hover {
+  background: var(--ec-color-bg-subtle);
+}
+
+.link {
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  font-weight: var(--ec-fw-semibold);
+  color: var(--ec-color-action-text);
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.outline:focus-visible,
+.link:focus-visible {
+  outline: none;
+  border-radius: var(--ec-radius-control);
+  box-shadow: var(--ec-focus-ring);
+}
+
+/* Below 1024px the plans become one 480px column; the bar matches it and stacks */
+@media (max-width: 1023px) {
+  .bar {
+    width: min(480px, 100% - 2 * var(--ec-gutter));
+    flex-wrap: wrap;
+    align-items: flex-start;
+    padding: var(--ec-space-5);
+  }
+
+  .copy {
+    flex-basis: calc(100% - 44px - var(--ec-space-5));
+  }
+
+  .actions {
+    flex-wrap: wrap;
+    width: 100%;
+    padding-left: calc(44px + var(--ec-space-5));
+  }
+}
+
+@media (max-width: 640px) {
+  .actions {
+    padding-left: 0;
+  }
+
+  .outline {
+    flex: 1 0 100%;
+  }
+}
