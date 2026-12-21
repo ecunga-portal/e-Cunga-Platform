@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Avatar, Icon, Pill, cx, toneClass, styles as s, type IconName } from './ui.tsx';
+import { Avatar, Icon, Pill, cx, toneClass, styles as s, type IconName } from '../workspace/ui.tsx';
 import {
   EXPIRY_WARNING_DAYS,
   compactMoney,
@@ -103,9 +103,6 @@ export default function SupplierOverview() {
         <button type="button" className={cx(s.fig, s.figDark)} onClick={() => navigate(`${BASE}/orders`)}>
           <span className={s.figTop}>
             <span className={s.figLabel}>Orders waiting for you</span>
-            <span className={s.figIcon}>
-              <Icon name="inbox" size={18} />
-            </span>
           </span>
           <span className={s.figValue}>{waitingCount}</span>
           <span className={s.figSub}>
@@ -115,19 +112,13 @@ export default function SupplierOverview() {
         <button type="button" className={s.fig} onClick={() => navigate(`${BASE}/orders?stage=quoted`)}>
           <span className={s.figTop}>
             <span className={s.figLabel}>Quotations under review</span>
-            <span className={s.figIcon}>
-              <Icon name="clock" size={18} />
-            </span>
           </span>
           <span className={s.figValue}>{d.underReview.length}</span>
           <span className={s.figSub}>With health facilities</span>
         </button>
-        <button type="button" className={cx(s.fig, s.figDark)} onClick={() => navigate(`${BASE}/reports?tab=payments`)}>
+        <button type="button" className={s.fig} onClick={() => navigate(`${BASE}/reports?tab=payments`)}>
           <span className={s.figTop}>
             <span className={s.figLabel}>Outstanding balance</span>
-            <span className={s.figIcon}>
-              <Icon name="wallet" size={18} />
-            </span>
           </span>
           <span className={s.figValue}>{compactMoney(d.outstanding, currency)}</span>
           <span className={s.figSub}>{plural(d.unpaidCount, 'quotation')} not fully paid</span>
@@ -135,9 +126,6 @@ export default function SupplierOverview() {
         <button type="button" className={s.fig} onClick={() => navigate(`${BASE}/reports?tab=payments`)}>
           <span className={s.figTop}>
             <span className={s.figLabel}>Payments received</span>
-            <span className={s.figIcon}>
-              <Icon name="checkCircle" size={18} />
-            </span>
           </span>
           <span className={s.figValue}>{compactMoney(d.received, currency)}</span>
           <span className={s.figSub}>{plural(d.paidCount, 'quotation')} paid in full</span>

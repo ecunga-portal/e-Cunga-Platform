@@ -25,7 +25,7 @@ import {
   styles as s,
   usePaged,
   type IconName,
-} from './ui.tsx';
+} from '../workspace/ui.tsx';
 import {
   EXPIRY_WARNING_DAYS,
   MOVEMENT_META,
@@ -250,11 +250,11 @@ export default function SupplierInventory() {
     }
   }
 
-  const cards: { key: Filter; label: string; value: number; hint: string; icon: IconName; dark?: boolean }[] = [
-    { key: 'all', label: 'Products', value: counts.all, hint: `${usedCategories} ${usedCategories === 1 ? 'category' : 'categories'}`, icon: 'box', dark: true },
-    { key: 'visible', label: 'Visible to facilities', value: counts.visible, hint: `${counts.private} private`, icon: 'eye' },
-    { key: 'low', label: 'Low stock', value: counts.low, hint: 'At or below reorder level', icon: 'alert', dark: true },
-    { key: 'expiring', label: 'Expiring soon', value: counts.expiring, hint: `Within ${EXPIRY_WARNING_DAYS} days`, icon: 'clock' },
+  const cards: { key: Filter; label: string; value: number; hint: string; dark?: boolean }[] = [
+    { key: 'all', label: 'Products', value: counts.all, hint: `${usedCategories} ${usedCategories === 1 ? 'category' : 'categories'}` },
+    { key: 'visible', label: 'Visible to facilities', value: counts.visible, hint: `${counts.private} private` },
+    { key: 'low', label: 'Low stock', value: counts.low, hint: 'At or below reorder level', dark: true },
+    { key: 'expiring', label: 'Expiring soon', value: counts.expiring, hint: `Within ${EXPIRY_WARNING_DAYS} days` },
   ];
 
 
@@ -356,9 +356,6 @@ export default function SupplierInventory() {
             >
               <span className={s.figTop}>
                 <span className={s.figLabel}>{c.label}</span>
-                <span className={s.figIcon}>
-                  <Icon name={c.icon} size={18} />
-                </span>
               </span>
               <span className={s.figValue}>{c.value}</span>
               <span className={s.figSub}>{c.hint}</span>
@@ -681,9 +678,6 @@ function ProductDetail({
         <div className={cx(s.fig, s.figDark)}>
           <span className={s.figTop}>
             <span className={s.figLabel}>In stock</span>
-            <span className={s.figIcon}>
-              <Icon name="layers" size={18} />
-            </span>
           </span>
           <span className={s.figValue}>{qty.toLocaleString()}</span>
           <span className={s.figSub}>{level === 'ok' ? unit : `${unit} · ${levelMeta.label}`}</span>
@@ -691,19 +685,13 @@ function ProductDetail({
         <div className={s.fig}>
           <span className={s.figTop}>
             <span className={s.figLabel}>Stock value</span>
-            <span className={s.figIcon}>
-              <Icon name="wallet" size={18} />
-            </span>
           </span>
           <span className={s.figValue}>{price > 0 ? compactMoney(qty * price, currency) : '—'}</span>
           <span className={s.figSub}>{price > 0 ? `${money(price, currency)} per unit` : 'Price on request'}</span>
         </div>
-        <div className={cx(s.fig, s.figDark)}>
+        <div className={s.fig}>
           <span className={s.figTop}>
             <span className={s.figLabel}>Reorder at</span>
-            <span className={s.figIcon}>
-              <Icon name="alert" size={18} />
-            </span>
           </span>
           <span className={s.figValue}>{min.toLocaleString()}</span>
           <span className={s.figSub}>{min > 0 ? `Alert at or below ${quantityLabel(min, unit)}` : 'No reorder level set'}</span>
@@ -711,9 +699,6 @@ function ProductDetail({
         <div className={s.fig}>
           <span className={s.figTop}>
             <span className={s.figLabel}>Expiry</span>
-            <span className={s.figIcon}>
-              <Icon name="clock" size={18} />
-            </span>
           </span>
           <span className={cx(s.figValue, s.pdFigDate, expiryDays != null && expiryDays < 0 && s.pdBad, expiryDays != null && expiryDays >= 0 && expiryDays <= EXPIRY_WARNING_DAYS && s.pdWarn)}>
             {expiryValue}
@@ -997,9 +982,6 @@ function MovementDetail({
         <div className={cx(s.fig, s.figDark)}>
           <span className={s.figTop}>
             <span className={s.figLabel}>Quantity</span>
-            <span className={s.figIcon}>
-              <Icon name={MOVEMENT_ICON[m.kind]} size={18} />
-            </span>
           </span>
           <span className={s.figValue}>{signedQty(m.delta)}</span>
           <span className={s.figSub}>{unit}</span>
@@ -1007,19 +989,13 @@ function MovementDetail({
         <div className={s.fig}>
           <span className={s.figTop}>
             <span className={s.figLabel}>Before</span>
-            <span className={s.figIcon}>
-              <Icon name="layers" size={18} />
-            </span>
           </span>
           <span className={s.figValue}>{before != null ? before.toLocaleString() : '—'}</span>
           <span className={s.figSub}>{unit} on hand</span>
         </div>
-        <div className={cx(s.fig, s.figDark)}>
+        <div className={s.fig}>
           <span className={s.figTop}>
             <span className={s.figLabel}>After</span>
-            <span className={s.figIcon}>
-              <Icon name="layers" size={18} />
-            </span>
           </span>
           <span className={s.figValue}>{after != null ? after.toLocaleString() : '—'}</span>
           <span className={s.figSub}>{unit} on hand</span>
@@ -1027,9 +1003,6 @@ function MovementDetail({
         <div className={s.fig}>
           <span className={s.figTop}>
             <span className={s.figLabel}>In stock now</span>
-            <span className={s.figIcon}>
-              <Icon name="box" size={18} />
-            </span>
           </span>
           <span className={s.figValue}>{now != null ? now.toLocaleString() : '—'}</span>
           <span className={s.figSub}>{product ? unit : 'Product removed'}</span>

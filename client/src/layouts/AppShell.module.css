@@ -2402,12 +2402,12 @@
 
 
 /* ═══════════════════════════════════════════════════════════════════════════
- * Supplier workspace skin — scoped to [data-workspace='supplier'] so the other
+ * Focused workspace skin (supplier, supervisor) — scoped to [data-workspace] so the other
  * roles keep their current shell. Landing palette and type scale (styles/tokens.css):
  * warm canvas, plum sidebar like the landing header.
  * ═══════════════════════════════════════════════════════════════════════════ */
 
-.app[data-workspace='supplier'] {
+.app[data-workspace] {
   --sw-paper: var(--ec-color-bg-warm);
   --sw-card: var(--ec-color-surface);
   --sw-raised: var(--ec-color-surface-warm);
@@ -2436,17 +2436,17 @@
   font-family: var(--ec-font-brand);
 }
 
-.app[data-workspace='supplier'] :where(button, input, select, textarea) {
+.app[data-workspace] :where(button, input, select, textarea) {
   font-family: inherit;
 }
 
-:root[data-ec-theme='dark'] .app[data-workspace='supplier'] {
+:root[data-ec-theme='dark'] .app[data-workspace] {
   --sw-side: var(--ec-plum-900);
 }
 
 /* Sidebar */
-.app[data-workspace='supplier'] .sidebar,
-:root[data-ec-theme='light'] .app[data-workspace='supplier'] .sidebar {
+.app[data-workspace] .sidebar,
+:root[data-ec-theme='light'] .app[data-workspace] .sidebar {
   width: 264px;
   background: var(--sw-side);
   color: var(--sw-side-text);
@@ -2498,16 +2498,16 @@
   color: var(--sw-side-text);
 }
 
-.app[data-workspace='supplier'] .sideHead {
+.app[data-workspace] .sideHead {
   align-items: stretch;
 }
 
-.app[data-workspace='supplier'] .nav {
+.app[data-workspace] .nav {
   gap: 4px;
 }
 
-.app[data-workspace='supplier'] .navItem,
-.app[data-workspace='supplier'] .navItemActive {
+.app[data-workspace] .navItem,
+.app[data-workspace] .navItemActive {
   min-height: 44px;
   padding: 0 14px;
   gap: 12px;
@@ -2520,24 +2520,24 @@
   transition: background-color 0.15s cubic-bezier(0.22, 1, 0.36, 1), color 0.15s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.app[data-workspace='supplier'] .navItem:hover {
+.app[data-workspace] .navItem:hover {
   background: rgb(255 255 255 / 0.14);
   color: var(--ec-ink-0);
 }
 
-.app[data-workspace='supplier'] .navItemActive,
-:root[data-ec-theme='dark'] .app[data-workspace='supplier'] .navItemActive {
+.app[data-workspace] .navItemActive,
+:root[data-ec-theme='dark'] .app[data-workspace] .navItemActive {
   background: var(--ec-ink-0);
   color: var(--ec-plum);
   box-shadow: var(--ec-shadow-xs);
 }
 
-.app[data-workspace='supplier'] .navIcon {
+.app[data-workspace] .navIcon {
   opacity: 1;
   color: inherit;
 }
 
-.app[data-workspace='supplier'] .navIcon svg {
+.app[data-workspace] .navIcon svg {
   width: 19px;
   height: 19px;
 }
@@ -2595,16 +2595,16 @@
 }
 
 /* Top bar sits on the paper, no white band */
-.app[data-workspace='supplier'] .topbar {
+.app[data-workspace] .topbar {
   background: var(--sw-paper);
 }
 
-.app[data-workspace='supplier'] .topbarInner {
+.app[data-workspace] .topbarInner {
   padding: 16px clamp(16px, 2.4vw, 36px) 4px;
   max-width: none;
 }
 
-.app[data-workspace='supplier'] .search {
+.app[data-workspace] .search {
   max-width: 420px;
   min-height: 44px;
   border-radius: 12px;
@@ -2613,17 +2613,17 @@
   box-shadow: none;
 }
 
-.app[data-workspace='supplier'] .searchInput {
+.app[data-workspace] .searchInput {
   font-size: var(--ec-fs-sm);
   color: var(--sw-ink);
 }
 
-.app[data-workspace='supplier'] .searchInput::placeholder {
+.app[data-workspace] .searchInput::placeholder {
   color: var(--sw-ink-3);
 }
 
-.app[data-workspace='supplier'] .iconBtn,
-.app[data-workspace='supplier'] .themeToggle {
+.app[data-workspace] .iconBtn,
+.app[data-workspace] .themeToggle {
   width: 40px;
   height: 40px;
   border-radius: 10px;
@@ -2632,72 +2632,89 @@
   color: var(--sw-ink-2);
 }
 
-.app[data-workspace='supplier'] .iconBtn:hover,
-.app[data-workspace='supplier'] .themeToggle:hover {
+.app[data-workspace] .iconBtn:hover,
+.app[data-workspace] .themeToggle:hover {
   background: var(--sw-raised);
   color: var(--sw-ink);
 }
 
-.app[data-workspace='supplier'] .langSwitch {
+/* Cunga AI entry: a quiet text button like the other top-bar controls */
+.app[data-workspace] .insightBtn {
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--sw-ink-2);
+  font-size: var(--ec-fs-sm);
+  font-weight: 500;
+}
+
+.app[data-workspace] .insightBtn:hover,
+.app[data-workspace] .insightBtnActive {
+  background: var(--sw-raised);
+  color: var(--sw-ink);
+}
+
+.app[data-workspace] .langSwitch {
   background: transparent;
   border: 0;
   box-shadow: none;
 }
 
-.app[data-workspace='supplier'] .profileBtn {
+.app[data-workspace] .profileBtn {
   background: transparent;
   border: 0;
   box-shadow: none;
 }
 
-.app[data-workspace='supplier'] .profileName {
+.app[data-workspace] .profileName {
   font-size: var(--ec-fs-sm);
   line-height: var(--ec-lh-sm);
   color: var(--sw-ink);
 }
 
-.app[data-workspace='supplier'] .profileRole {
+.app[data-workspace] .profileRole {
   font-size: var(--ec-fs-sm);
   line-height: var(--ec-lh-sm);
   color: var(--sw-ink-3);
 }
 
-.app[data-workspace='supplier'] .contentGrid.contentGridSingle {
+.app[data-workspace] .contentGrid.contentGridSingle {
   padding: 16px clamp(16px, 2.4vw, 36px) 32px;
 }
 
-.app[data-workspace='supplier'] .profileCompanyBadge {
+.app[data-workspace] .profileCompanyBadge {
   display: none;
 }
 
-.app[data-workspace='supplier'] .langBtn {
+.app[data-workspace] .langBtn {
   font-size: var(--ec-fs-sm);
   letter-spacing: 0;
 }
 
-.app[data-workspace='supplier'] .avatar {
+.app[data-workspace] .avatar {
   background: var(--sw-raised);
   color: var(--sw-ink-2);
 }
 
 /* Supplier account menu — same panel, row and type rules as the supplier pages. */
-.app[data-workspace='supplier'] .profileBtn {
+.app[data-workspace] .profileBtn {
   padding: 4px 8px 4px 4px;
   border-radius: 10px;
   transition: background-color 0.15s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.app[data-workspace='supplier'] .profileBtn:hover,
-.app[data-workspace='supplier'] .profileBtn[aria-expanded='true'] {
+.app[data-workspace] .profileBtn:hover,
+.app[data-workspace] .profileBtn[aria-expanded='true'] {
   background: var(--sw-raised);
 }
 
-.app[data-workspace='supplier'] .profileBtn:focus-visible {
+.app[data-workspace] .profileBtn:focus-visible {
   outline: 2px solid var(--ec-primary);
   outline-offset: 2px;
 }
 
-.app[data-workspace='supplier'] .accountMenu {
+.app[data-workspace] .accountMenu {
   top: calc(100% + 8px);
   min-width: 272px;
   padding: 6px;
@@ -2717,19 +2734,19 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .app[data-workspace='supplier'] .accountMenu {
+  .app[data-workspace] .accountMenu {
     animation: none;
   }
 }
 
-.app[data-workspace='supplier'] .accountMenuHeader {
+.app[data-workspace] .accountMenuHeader {
   align-items: center;
   gap: 12px;
   padding: 10px 10px 12px;
   border-bottom: 1px solid var(--sw-line);
 }
 
-.app[data-workspace='supplier'] .accountMenuAvatar {
+.app[data-workspace] .accountMenuAvatar {
   width: 36px;
   height: 36px;
   border-radius: 8px;
@@ -2739,11 +2756,11 @@
   font-weight: 600;
 }
 
-.app[data-workspace='supplier'] .accountMenuIdentity {
+.app[data-workspace] .accountMenuIdentity {
   gap: 2px;
 }
 
-.app[data-workspace='supplier'] .accountMenuIdentity strong {
+.app[data-workspace] .accountMenuIdentity strong {
   font-size: var(--ec-fs-sm);
   font-weight: 600;
   color: var(--sw-ink);
@@ -2752,7 +2769,7 @@
   text-overflow: ellipsis;
 }
 
-.app[data-workspace='supplier'] .accountMenuIdentity span {
+.app[data-workspace] .accountMenuIdentity span {
   font-size: var(--ec-fs-sm);
   color: var(--sw-ink-3);
   overflow-wrap: normal;
@@ -2761,17 +2778,17 @@
   text-overflow: ellipsis;
 }
 
-.app[data-workspace='supplier'] .accountMenuGroup {
+.app[data-workspace] .accountMenuGroup {
   gap: 2px;
   padding-top: 6px;
 }
 
-.app[data-workspace='supplier'] .accountMenuGroup + .accountMenuGroup {
+.app[data-workspace] .accountMenuGroup + .accountMenuGroup {
   margin-top: 6px;
   border-top: 1px solid var(--sw-line);
 }
 
-.app[data-workspace='supplier'] .accountMenuItem {
+.app[data-workspace] .accountMenuItem {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -2784,18 +2801,153 @@
   transition: background-color 0.12s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.app[data-workspace='supplier'] .accountMenuItem svg {
+.app[data-workspace] .accountMenuItem svg {
   color: var(--sw-ink-3);
   flex: 0 0 auto;
 }
 
-.app[data-workspace='supplier'] .accountMenuItem:hover,
-.app[data-workspace='supplier'] .accountMenuItem:focus-visible {
+.app[data-workspace] .accountMenuItem:hover,
+.app[data-workspace] .accountMenuItem:focus-visible {
   background: var(--sw-raised);
   color: var(--sw-ink);
   outline: none;
 }
 
-:root[data-ec-theme='dark'] .app[data-workspace='supplier'] .accountMenu {
+:root[data-ec-theme='dark'] .app[data-workspace] .accountMenu {
   box-shadow: var(--ec-shadow-lg);
+}
+
+/* Waiting count next to a nav label (supervisor approvals). */
+.navCount {
+  margin-left: auto;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: var(--ec-radius-full);
+  display: inline-grid;
+  place-items: center;
+  background: var(--ec-ink-0);
+  color: var(--ec-plum);
+  font-size: var(--ec-fs-xs);
+  line-height: var(--ec-lh-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.app[data-workspace] .navItemActive .navCount {
+  background: var(--ec-plum);
+  color: var(--ec-ink-0);
+}
+
+/* ── Sidebar groups (Team → Departments, Staff) ───────────────────────── */
+.navGroup {
+  display: grid;
+}
+
+.navGroupBtn {
+  width: 100%;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.navGroupChevron {
+  margin-left: auto;
+  flex-shrink: 0;
+  transition: transform var(--ec-duration-fast) var(--ec-ease-standard);
+}
+
+.navGroupChevronOpen {
+  transform: rotate(180deg);
+}
+
+/* Children hang from a vertical line under the group icon; each joins it with a rounded elbow. */
+.navSub {
+  display: grid;
+  gap: 2px;
+  margin: 2px 0 4px 23px;
+  padding-left: 0;
+  --nav-line: color-mix(in srgb, currentColor 65%, transparent);
+  border-left: 2px solid var(--nav-line);
+}
+
+.navSubItem {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  margin-left: 20px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: inherit;
+  opacity: 0.85;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.navSubItem::before {
+  content: '';
+  position: absolute;
+  left: -22px;
+  top: 0;
+  width: 16px;
+  height: 50%;
+  border-left: 2px solid transparent;
+  border-bottom: 2px solid var(--nav-line);
+  border-bottom-left-radius: 8px;
+}
+
+.navSubItem:hover {
+  opacity: 1;
+  background: rgb(120 11 35 / 0.05);
+}
+
+.navSubItemActive {
+  opacity: 1;
+  font-weight: 600;
+}
+
+.navSubItem:focus-visible,
+.navGroupBtn:focus-visible {
+  outline: 2px solid var(--ec-focus, var(--ec-primary));
+  outline-offset: 2px;
+}
+
+/* Workspace (plum) skin */
+.app[data-workspace] .navGroupBtn {
+  border: 0;
+}
+
+.app[data-workspace] .navGroupBtnActive {
+  color: var(--ec-ink-0);
+}
+
+/* Collapsed group holding the current page: show where you are */
+.app[data-workspace] .navGroupBtnCurrent {
+  background: rgb(255 255 255 / 0.14);
+}
+
+.app[data-workspace] .navSub {
+  color: var(--sw-side-text);
+  margin-left: 23px;
+}
+
+.app[data-workspace] .navSubItem {
+  color: var(--sw-side-text);
+  transition: background-color 0.15s cubic-bezier(0.22, 1, 0.36, 1), color 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.app[data-workspace] .navSubItem:hover {
+  background: rgb(255 255 255 / 0.14);
+  color: var(--ec-ink-0);
+}
+
+.app[data-workspace] .navSubItemActive,
+:root[data-ec-theme='dark'] .app[data-workspace] .navSubItemActive {
+  background: var(--ec-ink-0);
+  color: var(--ec-plum);
+  box-shadow: var(--ec-shadow-xs);
 }

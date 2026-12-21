@@ -3,7 +3,7 @@ import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useParams } 
 import { useAuth } from '../context/AuthContext.tsx';
 import { GlobalFlashBanner } from '../context/FlashContext.tsx';
 import { useI18n } from '../i18n/I18nContext.tsx';
-import { allowedSegmentForRole, isValidRole, legacySegmentRedirect, NAV_BY_ROLE, type NavItem } from '../constants/rbac.ts';
+import { allowedSegmentForRole, flattenNav, isValidRole, legacySegmentRedirect, NAV_BY_ROLE, type NavItem } from '../constants/rbac.ts';
 import { messagesForRole, notificationsForRole, usePortalData } from '../context/PortalStateContext.tsx';
 import '../theme.css';
 import styles from './AppShell.module.css';
@@ -295,6 +295,13 @@ function orderSidebarNavEmphasisLast(role: string, items: NavItem[]) {
   return [...normal, ...emphasized];
 }
 
+/** Focused workspaces reuse the sidebar icon set under clearer names. */
+const WORKSPACE_NAV_ICONS: Record<string, string> = {
+  orders: 'inbox',
+  purchases: 'invoices',
+  suppliers: 'delivery',
+};
+
 function AppIcon({ kind }: { kind: string }) {
   const common = { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': true };
   if (kind === 'dashboard') {
@@ -351,11 +358,18 @@ function AppIcon({ kind }: { kind: string }) {
       </svg>
     );
   }
-  if (kind === 'users' || kind === 'team' || kind === 'clerks' || kind === 'accountants' || kind === 'suppliers') {
+  if (kind === 'users' || kind === 'team' || kind === 'clerks' || kind === 'accountants' || kind === 'suppliers' || kind === 'staff') {
     return (
       <svg {...common}>
         <circle cx="9" cy="8" r="3" stroke="currentColor" strokeWidth="1.8" />
         <path d="M4.5 18a4.5 4.5 0 0 1 9 0M17 11a2.5 2.5 0 1 0 0-5M18.8 18a3.3 3.3 0 0 0-2.8-3.2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (kind === 'departments') {
+    return (
+      <svg {...common}>
+        <path d="M4 20V6l6-2v16M10 9h10v11M4 20h16M13.5 12.5h3M13.5 16h3M6.5 8.5h1M6.5 12h1M6.5 15.5h1" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     );
   }
@@ -517,8 +531,9 @@ function ChevronDownIcon() {
   );
 }
 
-/** Line icons for the supplier account menu (lucide paths, 16px, 1.75 stroke). */
+/** Line icons for the focused-workspace account menu (lucide paths, 16px, 1.75 stroke). */
 const MENU_GLYPHS = {
+  user: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
   building: 'M3 21h18M5 21V7l8-4v18M19 21V11l-6-4M9 9v.01M9 12v.01M9 15v.01M9 18v.01',
   shield: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',
   logout: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',
@@ -568,6 +583,62 @@ function CloseIcon() {
   );
 }
 
+
+/** A sidebar group (e.g. Team): a toggle row, then its pages joined by a thin tree line. */
+function NavGroup({
+  item,
+  role,
+  segment,
+  open,
+  onToggle,
+  icon,
+  label,
+}: {
+  item: NavItem;
+  role: string;
+  segment: string;
+  open: boolean;
+  onToggle: () => void;
+  icon: ReactNode;
+  label: (item: NavItem) => string;
+}) {
+  const children = item.children || [];
+  const active = children.some((c) => c.segment === segment);
+  const listId = `nav-group-${item.segment}`;
+  return (
+    <div className={styles.navGroup}>
+      <button
+        type="button"
+        className={`${styles.navItem} ${styles.navGroupBtn} ${active ? styles.navGroupBtnActive : ''} ${active && !open ? styles.navGroupBtnCurrent : ''}`}
+        aria-expanded={open}
+        aria-controls={listId}
+        onClick={onToggle}
+      >
+        <span className={styles.navIcon} aria-hidden>
+          {icon}
+        </span>
+        {label(item)}
+        <svg className={`${styles.navGroupChevron} ${open ? styles.navGroupChevronOpen : ''}`} viewBox="0 0 24 24" width="16" height="16" aria-hidden>
+          <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      {open ? (
+        <div id={listId} className={styles.navSub}>
+          {children.map((child) => (
+            <NavLink
+              key={child.segment}
+              to={`/app/${role}/${child.segment}`}
+              className={({ isActive }) => (isActive ? `${styles.navSubItem} ${styles.navSubItemActive}` : styles.navSubItem)}
+            >
+              {label(child)}
+            </NavLink>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export default function AppShell() {
   const { role = '', segment = '' } = useParams();
   const location = useLocation();
@@ -603,6 +674,9 @@ export default function AppShell() {
   const [searchInput, setSearchInput] = useState('');
   const [debouncedShellSearch, setDebouncedShellSearch] = useState('');
   const [railSlot, setRailSlot] = useState<ReactNode>(null);
+  /** Nav groups the user closed; a group is open unless closed here. */
+  // Sidebar groups (Team) start collapsed and open only when clicked.
+  const [openNavGroups, setOpenNavGroups] = useState<Record<string, boolean>>({});
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [clerkAddModalOpen, setClerkAddModalOpen] = useState(false);
   const [clerkAddModalItem, setClerkAddModalItem] = useState<StockItem | null>(null);
@@ -659,7 +733,8 @@ export default function AppShell() {
       if (idx >= 0) base.splice(idx, 0, row);
       else base.push(row);
     }
-    return orderSidebarNavEmphasisLast(role, base);
+    /* Focused workspaces keep their menu in journey order. */
+    return role === 'supplier' || role === 'supervisor' ? base : orderSidebarNavEmphasisLast(role, base);
   })();
 
   const notifications = notificationsForRole(portalState, role, user?.id).filter(n => !n.isRead);
@@ -701,13 +776,23 @@ export default function AppShell() {
         : role === 'supplier'
           ? t('shell.addNewProduct')
           : t('shell.addNewItem');
-  const profileTarget = role === 'supplier' ? 'settings' : 'profile';
-  /** Supplier workspace is intentionally focused: no messages, AI insights panel or right-hand quick rail. */
+  /** Supplier workspace is intentionally focused: no messages or AI insights panel. */
   const isSupplier = role === 'supplier';
-  /* The supplier workspace is English-only, so it has no language switch; keep it in English. */
+  /**
+   * Focused workspaces (supplier, supervisor) share one skin: plum sidebar, warm canvas, no quick rail,
+   * footer or help bubble. Their pages are English-only, so there is no language switch either.
+   */
+  const workspaceSkin = role === 'supplier' || role === 'supervisor' ? role : undefined;
+  const isFocused = Boolean(workspaceSkin);
+  const profileTarget = isFocused ? 'settings' : 'profile';
   useEffect(() => {
-    if (isSupplier && language !== 'eng') setLanguage('eng');
-  }, [isSupplier, language, setLanguage]);
+    if (isFocused && language !== 'eng') setLanguage('eng');
+  }, [isFocused, language, setLanguage]);
+  const pendingApprovals =
+    role === 'supervisor'
+      ? (portalState.requisitions || []).filter((r) => r.status === 'submitted').length +
+        (portalState.stockEditRequests || []).filter((r) => r.status === 'pending').length
+      : 0;
   const initials = (user?.fullName || user?.email || 'EC')
     .split(/\s+/)
     .slice(0, 2)
@@ -721,7 +806,7 @@ export default function AppShell() {
   }
 
   function labelForNavSegment(seg: string) {
-    const item = nav.find((n) => n.segment === seg);
+    const item = flattenNav(nav).find((n) => n.segment === seg);
     if (item) return translateNavItem(item);
     const key = `nav.${role}.${seg}`;
     const translated = t(key);
@@ -839,24 +924,24 @@ export default function AppShell() {
   const showSidebarWorkspaceRow = Boolean(user?.companyName || portalState?.company?.name);
 
   return (
-    <div className={styles.app} data-workspace={isSupplier ? 'supplier' : undefined}>
+    <div className={styles.app} data-workspace={workspaceSkin}>
       <GlobalFlashBanner />
       <aside className={styles.sidebar} aria-label={t('shell.applicationAria')}>
         <div className={styles.sideHead}>
-          {isSupplier ? (
+          {isFocused ? (
             <Link to={`/app/${role}/dashboard`} className={styles.supplierBrand}>
               <span className={styles.supplierBrandLockup}>
                 <span className={styles.supplierBrandTile} aria-hidden>E</span>
                 <span className={styles.supplierBrandName}>e-Cunga</span>
               </span>
-              <span className={styles.supplierBrandLabel}>Supplier workspace</span>
+              <span className={styles.supplierBrandLabel}>{isSupplier ? 'Supplier workspace' : 'Supervisor workspace'}</span>
             </Link>
           ) : (
             <Link to={`/app/${role}/dashboard`} style={{ textDecoration: 'none' }}>
               <EcungaWordmarkAdaptive size="lg" centered />
             </Link>
           )}
-          {showSidebarWorkspaceRow && !isSupplier && (
+          {showSidebarWorkspaceRow && !isFocused && (
             <div className={styles.companyRowSidebar}>
               <div className={styles.companyBadge}>
                 {avatar.hasImage ? (
@@ -880,8 +965,22 @@ export default function AppShell() {
         <div className={styles.sidebarNavScroll}>
           <nav className={styles.nav} aria-label={t('shell.workspaceNav')}>
             {nav.map((item) => {
+              if (item.children?.length) {
+                return (
+                  <NavGroup
+                    key={item.segment}
+                    item={item}
+                    role={role}
+                    segment={segment}
+                    open={Boolean(openNavGroups[item.segment])}
+                    onToggle={() => setOpenNavGroups((g) => ({ ...g, [item.segment]: !g[item.segment] }))}
+                    icon={<AppIcon kind={(isFocused && WORKSPACE_NAV_ICONS[item.segment]) || item.segment} />}
+                    label={translateNavItem}
+                  />
+                );
+              }
               const clerkRecordUsageModal = role === 'clerk' && item.segment === 'usage';
-              const approvalsNav = item.segment === 'approvals';
+              const approvalsNav = item.segment === 'approvals' && !isFocused;
               if (clerkRecordUsageModal) {
                 return (
                   <button
@@ -911,19 +1010,24 @@ export default function AppShell() {
                   }}
                 >
                   <span className={styles.navIcon} aria-hidden>
-                    <AppIcon kind={isSupplier && item.segment === 'orders' ? 'inbox' : item.segment} />
+                    <AppIcon kind={(isFocused && WORKSPACE_NAV_ICONS[item.segment]) || item.segment} />
                   </span>
                   {translateNavItem(item)}
+                  {item.segment === 'approvals' && pendingApprovals > 0 ? (
+                    <span className={styles.navCount} aria-label={`${pendingApprovals} waiting`}>
+                      {pendingApprovals}
+                    </span>
+                  ) : null}
                 </NavLink>
               );
             })}
           </nav>
         </div>
-        {isSupplier ? (
+        {isFocused ? (
           <div className={styles.supplierSideFoot}>
             <div className={styles.supplierIdentity}>
               <span className={styles.supplierIdentityName}>{user.fullName || user.email}</span>
-              <span className={styles.supplierIdentityCompany}>{user.companyName || portalState?.company?.name || 'Supplier'}</span>
+              <span className={styles.supplierIdentityCompany}>{portalState?.company?.name || user.companyName || t(`roles.${user.role}`)}</span>
             </div>
             <button type="button" className={styles.supplierSignOut} onClick={signOut}>
               Sign out
@@ -1020,14 +1124,16 @@ export default function AppShell() {
             )}
             {!isSupplier ? (
               <button type="button" className={`${styles.insightBtn} ${aiPanelOpen ? styles.insightBtnActive : ''}`} onClick={() => setAiPanelOpen((o) => !o)} aria-expanded={aiPanelOpen} aria-label="Open Cunga AI insights">
-                <span className={styles.insightSpark} aria-hidden>
-                  *
-                </span>
+                {!isFocused ? (
+                  <span className={styles.insightSpark} aria-hidden>
+                    *
+                  </span>
+                ) : null}
                 <span>{t('shell.aiInsights')}</span>
-                <span className={styles.insightCount}>{openWorkflowCount}</span>
+                {!isFocused || openWorkflowCount > 0 ? <span className={styles.insightCount}>{openWorkflowCount}</span> : null}
               </button>
             ) : null}
-            {!isSupplier ? (
+            {!isFocused ? (
               <div className={styles.langSwitch} role="group" aria-label={t('shell.langAria')}>
                 <button
                   type="button"
@@ -1082,7 +1188,7 @@ export default function AppShell() {
                 </span>
               </button>
 
-              {accountMenuOpen && isSupplier ? (
+              {accountMenuOpen && isFocused ? (
                 <div className={styles.accountMenu} role="menu" aria-label="Account">
                   <div className={styles.accountMenuHeader}>
                     {avatar.hasImage ? (
@@ -1100,8 +1206,8 @@ export default function AppShell() {
                     </div>
                   </div>
                   <div className={styles.accountMenuGroup}>
-                    <button type="button" className={styles.accountMenuItem} onClick={() => goTo('settings')} role="menuitem">
-                      <MenuGlyph name="building" /> Business profile
+                    <button type="button" className={styles.accountMenuItem} onClick={() => goTo(isSupplier ? 'settings' : 'settings?tab=account')} role="menuitem">
+                      <MenuGlyph name={isSupplier ? 'building' : 'user'} /> {isSupplier ? 'Business profile' : 'My profile'}
                     </button>
                     <button type="button" className={styles.accountMenuItem} onClick={() => goTo('settings?tab=security')} role="menuitem">
                       <MenuGlyph name="shield" /> Password
@@ -1114,7 +1220,7 @@ export default function AppShell() {
                   </div>
                 </div>
               ) : null}
-              {accountMenuOpen && !isSupplier ? (
+              {accountMenuOpen && !isFocused ? (
                 <div className={styles.accountMenu} role="menu" aria-label={t('shell.accountMenuAria')}>
                   <div className={styles.accountMenuHeader}>
                     {avatar.hasImage ? (
@@ -1220,7 +1326,7 @@ export default function AppShell() {
               </div>
               <div className={styles.mobileDrawerBody}>
                 <div className={styles.mobileDrawerNav}>
-                  {nav.map((item) => {
+                  {flattenNav(nav).map((item) => {
                     const clerkRecordUsageModal = role === 'clerk' && item.segment === 'usage';
                     if (clerkRecordUsageModal) {
                       return (
@@ -1246,7 +1352,7 @@ export default function AppShell() {
                         to={`/app/${role}/${item.segment}`}
                         onClick={() => setMobileMenuOpen(false)}
                         className={({ isActive }) =>
-                          item.segment === 'approvals'
+                          item.segment === 'approvals' && !isFocused
                             ? isActive
                               ? `${styles.drawerNavItemApprovals} ${styles.drawerNavItemApprovalsActive}`
                               : styles.drawerNavItemApprovals
@@ -1256,7 +1362,7 @@ export default function AppShell() {
                         }
                       >
                         <span className={styles.navIcon} aria-hidden>
-                          <AppIcon kind={item.segment} />
+                          <AppIcon kind={(isFocused && WORKSPACE_NAV_ICONS[item.segment]) || item.segment} />
                         </span>
                         {translateNavItem(item)}
                       </NavLink>
@@ -1264,9 +1370,11 @@ export default function AppShell() {
                   })}
                 </div>
                 <div className={styles.mobileDrawerFoot}>
-                  <button type="button" className={styles.sidePrimaryBtn} onClick={goToPrimaryAction}>
-                    {primaryActionLabel}
-                  </button>
+                  {isFocused ? null : (
+                    <button type="button" className={styles.sidePrimaryBtn} onClick={goToPrimaryAction}>
+                      {primaryActionLabel}
+                    </button>
+                  )}
                   <button type="button" className={styles.drawerLogout} onClick={signOut}>
                     {t('shell.logout')}
                   </button>
@@ -1282,7 +1390,7 @@ export default function AppShell() {
               key={item.segment}
               to={`/app/${role}/${item.segment}`}
               className={({ isActive }) =>
-                item.segment === 'approvals'
+                item.segment === 'approvals' && !isFocused
                   ? isActive
                     ? `${styles.bottomNavItemApprovals} ${styles.bottomNavItemApprovalsActive}`
                     : styles.bottomNavItemApprovals
@@ -1292,14 +1400,14 @@ export default function AppShell() {
               }
             >
               <span className={styles.bottomNavIcon}>
-                <AppIcon kind={item.segment} />
+                <AppIcon kind={(isFocused && WORKSPACE_NAV_ICONS[item.segment]) || item.segment} />
               </span>
               <span className={styles.bottomNavLabel}>{translateNavItem(item)}</span>
             </NavLink>
           ))}
         </nav>
 
-        <div className={isSupplier ? `${styles.contentGrid} ${styles.contentGridSingle}` : styles.contentGrid}>
+        <div className={isFocused ? `${styles.contentGrid} ${styles.contentGridSingle}` : styles.contentGrid}>
           <div ref={contentMainRef} className={styles.contentMain}>
             {(role === 'clerk' ||
               role === 'supervisor' ||
@@ -1326,7 +1434,7 @@ export default function AppShell() {
               <Outlet context={{ role, segment, user, setRailSlot }} />
             )}
           </div>
-          {!isSupplier ? (
+          {!isFocused ? (
           <aside ref={contentRailRef} className={styles.contentRail} aria-label="Page quick panel">
             <p className={styles.railEyebrow}>{railConfig.eyebrow}</p>
             <p className={styles.railTitle}>{railConfig.title}</p>
@@ -1413,7 +1521,7 @@ export default function AppShell() {
           </aside>
           ) : null}
         </div>
-        {!isSupplier ? (
+        {!isFocused ? (
         <footer className={styles.appFooter}>
           <span>
             <Link to="/terms" className={styles.footerLegalLink}>
@@ -1433,7 +1541,7 @@ export default function AppShell() {
         </footer>
         ) : null}
       </div>
-      {role !== 'admin' && !isSupplier ? <HelpWidget /> : null}
+      {role !== 'admin' && !isFocused ? <HelpWidget /> : null}
 
       {!isSupplier ? <CungaAiChat role={role} open={aiPanelOpen} onClose={() => setAiPanelOpen(false)} /> : null}
     </div>

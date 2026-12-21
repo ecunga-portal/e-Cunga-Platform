@@ -8,6 +8,13 @@ export type Role = (typeof ROLES)[number];
 export interface NavItem {
   segment: string;
   label: string;
+  /** A group: the item only opens and closes; its children are the pages. */
+  children?: NavItem[];
+}
+
+/** Every page in a nav list, with groups replaced by their children. */
+export function flattenNav(items: NavItem[]): NavItem[] {
+  return items.flatMap((item) => (item.children?.length ? item.children : [item]));
 }
 
 export const ROLE_LABELS: Record<Role, string> = {
@@ -32,16 +39,20 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
   ],
   supervisor: [
     { segment: 'dashboard', label: 'Dashboard' },
-    { segment: 'clerks', label: 'Clerks' },
-    { segment: 'accountants', label: 'Accountants' },
+    { segment: 'approvals', label: 'Approvals' },
+    { segment: 'purchases', label: 'Purchases' },
+    { segment: 'inventory', label: 'Inventory' },
     { segment: 'suppliers', label: 'Suppliers' },
-    { segment: 'supplier-directory', label: 'Marketplace' },
-    { segment: 'visibility', label: 'Inventory' },
-    { segment: 'approvals', label: 'Pending Approval' },
-    { segment: 'invoices', label: 'Monitoring' },
+    {
+      segment: 'team',
+      label: 'Team',
+      children: [
+        { segment: 'departments', label: 'Departments' },
+        { segment: 'staff', label: 'Staff' },
+      ],
+    },
     { segment: 'reports', label: 'Reports' },
-    { segment: 'team', label: 'Team' },
-    { segment: 'settings', label: 'Company settings' },
+    { segment: 'settings', label: 'Settings' },
   ],
   accountant: [
     { segment: 'dashboard', label: 'Dashboard' },
@@ -82,7 +93,8 @@ const EXTRA_SEGMENTS_BY_ROLE: Record<Role, string[]> = {
    * Not shown in the left nav (messages/notifications use the top bar); routes stay valid.
    */
   clerk: ['messages', 'profile', 'account-settings', 'notifications'],
-  supervisor: ['messages', 'profile', 'account-settings', 'notifications', 'preferences'],
+  /** Messages and notifications live in the top bar; profile and password are tabs of Settings. */
+  supervisor: ['messages', 'notifications'],
   accountant: ['messages', 'profile', 'account-settings', 'notifications'],
   admin: ['messages', 'profile', 'account-settings', 'notifications'],
   /** Top-bar bell only; everything else lives in the five main supplier pages. */
@@ -94,6 +106,19 @@ const EXTRA_SEGMENTS_BY_ROLE: Record<Role, string[]> = {
  * Checked before segment validation so old links never bounce to the dashboard.
  */
 const LEGACY_SEGMENT_REDIRECTS: Partial<Record<Role, Record<string, string>>> = {
+  supervisor: {
+    team: 'staff',
+    clerks: 'staff',
+    accountants: 'staff',
+    accountant: 'staff',
+    supplier: 'suppliers',
+    'supplier-directory': 'suppliers?tab=find',
+    visibility: 'inventory',
+    invoices: 'purchases',
+    preferences: 'settings?tab=account',
+    profile: 'settings?tab=account',
+    'account-settings': 'settings?tab=security',
+  },
   supplier: {
     inbox: 'orders',
     'approved-proforma': 'orders',
@@ -132,7 +157,7 @@ export function allowedSegmentForRole(
   const nav = isValidRole(role) ? NAV_BY_ROLE[role] : undefined;
   const extra = isValidRole(role) ? EXTRA_SEGMENTS_BY_ROLE[role] : [];
   if (!nav) return extra.includes(segment);
-  const inNav = nav.some((item) => item.segment === segment) || extra.includes(segment);
+  const inNav = flattenNav(nav).some((item) => item.segment === segment) || extra.includes(segment);
   if (!inNav) return false;
 
   // Clerks and accountants: nav routes are core job workflows — always reachable (API enforces writes).

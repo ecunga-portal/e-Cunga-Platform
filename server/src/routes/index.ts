@@ -31,6 +31,7 @@ const DATABASE_ROUTES: ReadonlyArray<readonly [path: string, load: () => Promise
   ['/api/catalog', () => import('./catalog.routes.js')],
   ['/api/supplier-directory', () => import('./supplierDirectory.routes.js')],
   ['/api/team', () => import('./team.routes.js')],
+  ['/api/departments', () => import('./department.routes.js')],
   ['/api/activity', () => import('./activity.routes.js')],
   ['/api/invoices', () => import('./invoices.routes.js')],
   ['/api/insights', () => import('./insights.routes.js')],

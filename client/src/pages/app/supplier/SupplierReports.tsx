@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useFlash } from '../../../context/FlashContext.tsx';
 import { createPdf } from '../../../utils/buildPdf.ts';
 import { buildExcelHeader, downloadAoAAsXlsx } from '../../../utils/downloadXlsx.ts';
-import { ActionButton, Delta, EmptyState, Pagination, RowActions, usePaged, FilterSelect, Icon, PageHeader, Pill, Tabs, cx, styles as s, type IconName } from './ui.tsx';
+import { ActionButton, Delta, EmptyState, Pagination, RowActions, usePaged, FilterSelect, Icon, PageHeader, Pill, Tabs, cx, styles as s } from '../workspace/ui.tsx';
 import {
   MOVEMENT_META,
   PAYMENT_META,
@@ -59,7 +59,6 @@ interface Kpi {
   value: string;
   sub?: ReactNode;
   subText?: string;
-  icon: IconName;
 }
 
 interface ExportTable {
@@ -140,11 +139,10 @@ export default function SupplierReports() {
             value: String(periodOrders.length),
             sub: <Delta current={periodOrders.length} previous={prevOrderCount} />,
             subText: `${prevOrderCount} in the previous period`,
-            icon: 'inbox',
           },
-          { label: 'Quotations sent', value: String(quoted.length), subText: `${periodOrders.length - quoted.length} still to quote`, icon: 'file' },
-          { label: 'Approved value', value: compactMoney(sum(approved, (o) => o.amount), currency), subText: `${approved.length} approved`, icon: 'checkCircle' },
-          { label: 'Completed', value: String(completed.length), subText: 'Delivered and closed', icon: 'box' },
+          { label: 'Quotations sent', value: String(quoted.length), subText: `${periodOrders.length - quoted.length} still to quote` },
+          { label: 'Approved value', value: compactMoney(sum(approved, (o) => o.amount), currency), subText: `${approved.length} approved` },
+          { label: 'Completed', value: String(completed.length), subText: 'Delivered and closed' },
         ],
         tables: [
           {
@@ -166,14 +164,13 @@ export default function SupplierReports() {
     if (tab === 'cancellations') {
       return {
         kpis: [
-          { label: 'Cancelled orders', value: String(cancelledOrders.length), subText: 'Withdrawn by facilities', icon: 'ban' },
-          { label: 'Declined quotations', value: String(declinedQuotes.length), subText: 'Not accepted', icon: 'file' },
-          { label: 'Value declined', value: compactMoney(sum(declinedQuotes, (o) => o.amount), currency), subText: 'Potential revenue lost', icon: 'wallet' },
+          { label: 'Cancelled orders', value: String(cancelledOrders.length), subText: 'Withdrawn by facilities' },
+          { label: 'Declined quotations', value: String(declinedQuotes.length), subText: 'Not accepted' },
+          { label: 'Value declined', value: compactMoney(sum(declinedQuotes, (o) => o.amount), currency), subText: 'Potential revenue lost' },
           {
             label: 'Cancellation rate',
             value: periodOrders.length ? `${Math.round((cancelled.length / periodOrders.length) * 100)}%` : '0%',
             subText: `${cancelled.length} of ${periodOrders.length} orders`,
-            icon: 'chart',
           },
         ],
         tables: [
@@ -198,10 +195,10 @@ export default function SupplierReports() {
       const created = periodMovements.filter((m) => m.kind === 'created');
       return {
         kpis: [
-          { label: 'Stock in', value: String(ins.length), subText: `${ins.reduce((a, m) => a + m.delta, 0).toLocaleString()} units received`, icon: 'arrowDown' },
-          { label: 'Stock out', value: String(outs.length), subText: `${Math.abs(outs.reduce((a, m) => a + m.delta, 0)).toLocaleString()} units issued`, icon: 'arrowUp' },
-          { label: 'New products', value: String(created.length), subText: 'Registered', icon: 'box' },
-          { label: 'All movements', value: String(periodMovements.length), subText: 'Incl. detail changes', icon: 'layers' },
+          { label: 'Stock in', value: String(ins.length), subText: `${ins.reduce((a, m) => a + m.delta, 0).toLocaleString()} units received` },
+          { label: 'Stock out', value: String(outs.length), subText: `${Math.abs(outs.reduce((a, m) => a + m.delta, 0)).toLocaleString()} units issued` },
+          { label: 'New products', value: String(created.length), subText: 'Registered' },
+          { label: 'All movements', value: String(periodMovements.length), subText: 'Incl. detail changes' },
         ],
         tables: [
           {
@@ -223,15 +220,14 @@ export default function SupplierReports() {
     }
     return {
       kpis: [
-        { label: 'Paid', value: compactMoney(sum(payGroups.paid, (o) => o.amount), currency), subText: `${payGroups.paid.length} fully paid`, icon: 'checkCircle' },
+        { label: 'Paid', value: compactMoney(sum(payGroups.paid, (o) => o.amount), currency), subText: `${payGroups.paid.length} fully paid` },
         {
           label: 'Partially paid',
           value: compactMoney(sum(payGroups.partial, (o) => o.amountPaid), currency),
           subText: `${payGroups.partial.length} · ${compactMoney(sum(payGroups.partial, (o) => o.balance), currency)} due`,
-          icon: 'clock',
         },
-        { label: 'Unpaid', value: compactMoney(sum(payGroups.unpaid, (o) => o.balance || o.amount), currency), subText: `${payGroups.unpaid.length} quotations`, icon: 'alert' },
-        { label: 'Outstanding', value: compactMoney(sum(payable, (o) => o.balance), currency), subText: 'Still to collect', icon: 'wallet' },
+        { label: 'Unpaid', value: compactMoney(sum(payGroups.unpaid, (o) => o.balance || o.amount), currency), subText: `${payGroups.unpaid.length} quotations` },
+        { label: 'Outstanding', value: compactMoney(sum(payable, (o) => o.balance), currency), subText: 'Still to collect' },
       ],
       tables: [
         {
@@ -284,10 +280,10 @@ export default function SupplierReports() {
   }
 
   const maxBucket = Math.max(1, ...buckets.map((b) => b.count));
-  /* The bar that matters gets the accent: the current bucket, or the latest one with orders. */
   const nowTs = Date.now();
   const currentIdx = buckets.findIndex((b) => nowTs >= b.start && nowTs <= b.end);
-  const focusIdx = currentIdx >= 0 ? currentIdx : buckets.map((b) => b.count > 0).lastIndexOf(true);
+  /* The accent goes on a bar with data: the current one if it has any, else the latest busy one. */
+  const focusIdx = currentIdx >= 0 && buckets[currentIdx].count > 0 ? currentIdx : buckets.map((b) => b.count > 0).lastIndexOf(true);
 
   return (
     <div className={s.page}>
@@ -322,12 +318,9 @@ export default function SupplierReports() {
 
       <section className={s.figRow} aria-label={`${tabTitle} summary`}>
         {report.kpis.map((k, i) => (
-          <div key={k.label} className={cx(s.fig, i % 2 === 0 && s.figDark)}>
+          <div key={k.label} className={cx(s.fig, i === 0 && s.figDark)}>
             <span className={s.figTop}>
               <span className={s.figLabel}>{k.label}</span>
-              <span className={s.figIcon}>
-                <Icon name={k.icon} size={18} />
-              </span>
             </span>
             <span className={s.figValue}>{k.value}</span>
             <span className={s.figSub}>{k.sub ?? k.subText}</span>

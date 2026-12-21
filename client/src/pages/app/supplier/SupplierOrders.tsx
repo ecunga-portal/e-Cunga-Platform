@@ -27,8 +27,7 @@ import {
   cx,
   usePaged,
   styles as s,
-  type IconName,
-} from './ui.tsx';
+} from '../workspace/ui.tsx';
 import {
   PAYMENT_META,
   PRIORITY_META,
@@ -94,11 +93,11 @@ const SORT_OPTIONS = [
 type SortKey = (typeof SORT_OPTIONS)[number]['key'];
 
 /** Status cards double as quick stage filters. Dark cards alternate like the overview. */
-const STAGE_CARDS: { key: OrderStage; label: string; hint: string; icon: IconName; dark?: boolean }[] = [
-  { key: 'new', label: 'To quote', hint: 'New purchase orders', icon: 'inbox', dark: true },
-  { key: 'quoted', label: 'Under review', hint: 'With health facilities', icon: 'clock' },
-  { key: 'approved', label: 'Invoice due', hint: 'Attach your tax invoice', icon: 'receipt', dark: true },
-  { key: 'completed', label: 'Completed', hint: 'Delivered and closed', icon: 'checkCircle' },
+const STAGE_CARDS: { key: OrderStage; label: string; hint: string; dark?: boolean }[] = [
+  { key: 'new', label: 'To quote', hint: 'New purchase orders', dark: true },
+  { key: 'quoted', label: 'Under review', hint: 'With health facilities' },
+  { key: 'approved', label: 'Invoice due', hint: 'Attach your tax invoice' },
+  { key: 'completed', label: 'Completed', hint: 'Delivered and closed' },
 ];
 
 /* ── Order row ───────────────────────────────────────────────────────────── */
@@ -270,9 +269,6 @@ export default function SupplierOrders() {
             >
               <span className={s.figTop}>
                 <span className={s.figLabel}>{c.label}</span>
-                <span className={s.figIcon}>
-                  <Icon name={c.icon} size={18} />
-                </span>
               </span>
               <span className={s.figValue}>{counts[c.key] ?? 0}</span>
               <span className={s.figSub}>{c.hint}</span>
@@ -440,9 +436,6 @@ function OrderDetail({ order, onBack }: { order: SupplierOrder; onBack: () => vo
         <div className={cx(s.fig, s.figDark)}>
           <span className={s.figTop}>
             <span className={s.figLabel}>Order value</span>
-            <span className={s.figIcon}>
-              <Icon name="receipt" size={18} />
-            </span>
           </span>
           <span className={s.figValue}>{inv ? compactMoney(order.amount, cur) : '—'}</span>
           <span className={s.figSub}>{inv ? money(order.amount, cur) : 'Not quoted yet'}</span>
@@ -450,19 +443,13 @@ function OrderDetail({ order, onBack }: { order: SupplierOrder; onBack: () => vo
         <div className={s.fig}>
           <span className={s.figTop}>
             <span className={s.figLabel}>Items</span>
-            <span className={s.figIcon}>
-              <Icon name="box" size={18} />
-            </span>
           </span>
           <span className={s.figValue}>{count}</span>
           <span className={s.figSub}>{count === 1 ? 'Requested line' : 'Requested lines'}</span>
         </div>
-        <div className={cx(s.fig, s.figDark)}>
+        <div className={s.fig}>
           <span className={s.figTop}>
             <span className={s.figLabel}>Paid</span>
-            <span className={s.figIcon}>
-              <Icon name="wallet" size={18} />
-            </span>
           </span>
           <span className={s.figValue}>{order.payment ? compactMoney(order.amountPaid, cur) : '—'}</span>
           <span className={s.figSub}>{order.payment ? `${money(order.balance, cur)} balance` : 'No invoice yet'}</span>
@@ -470,9 +457,6 @@ function OrderDetail({ order, onBack }: { order: SupplierOrder; onBack: () => vo
         <div className={s.fig}>
           <span className={s.figTop}>
             <span className={s.figLabel}>Received</span>
-            <span className={s.figIcon}>
-              <Icon name="calendar" size={18} />
-            </span>
           </span>
           <span className={cx(s.figValue, s.pdFigDate)}>{shortDate(order.receivedAt)}</span>
           <span className={s.figSub}>{relativeTime(order.receivedAt)}</span>
