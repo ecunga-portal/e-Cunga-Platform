@@ -19,6 +19,7 @@ import ResetPasswordPage from './pages/auth/ResetPasswordPage.tsx';
 import ActivateAccountPage from './pages/auth/ActivateAccountPage.tsx';
 import OAuthCallbackPage from './pages/auth/OAuthCallbackPage.tsx';
 import ThemeDocumentSync from './components/ThemeDocumentSync.tsx';
+import PageMeta from './components/site/PageMeta.tsx';
 import { useI18n } from './i18n/I18nContext.tsx';
 import loadingStyles from './components/ProtectedRoute.module.css';
 
@@ -55,6 +56,7 @@ export default function App() {
       <I18nProvider>
       <BrowserRouter>
         <ThemeDocumentSync />
+        <PageMeta />
         <Routes>
           <Route element={<MainLayout />}>
             <Route index element={<HomePage />} />

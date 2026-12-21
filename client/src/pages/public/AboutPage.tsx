@@ -44,10 +44,8 @@ export default function AboutPage() {
             </h2>
           </header>
           <div className={styles.storyBody}>
-            <p className={styles.reveal}>{t('home.aboutP1')}</p>
-            <p className={styles.reveal}>{t('home.aboutP2')}</p>
-            <p className={styles.reveal}>{t('home.aboutP3')}</p>
-            <p className={styles.reveal}>{t('home.aboutP4')}</p>
+            <p className={styles.reveal}>{t('aboutPage.storyP1')}</p>
+            <p className={styles.reveal}>{t('aboutPage.storyP2')}</p>
           </div>
         </div>
       </section>

@@ -166,13 +166,22 @@
 .goals {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: var(--ec-space-6);
+  gap: var(--ec-space-10);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.goal,
+/* The values are a plain list (no card frames), so the page's only cards are the two audiences */
+.goal {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ec-space-3);
+  padding-top: var(--ec-space-6);
+  border-top: 2px solid var(--ec-color-action);
+}
+
 .whoCard {
   display: flex;
   flex-direction: column;
@@ -187,7 +196,6 @@
     box-shadow var(--ec-duration-fast) var(--ec-ease-standard);
 }
 
-.goal:hover,
 .whoCard:hover {
   border-color: var(--ec-plum-200);
   box-shadow: var(--ec-shadow-lg);
@@ -358,6 +366,7 @@
 
   .goals {
     grid-template-columns: 1fr;
+    gap: var(--ec-space-8);
   }
 }
 
@@ -396,7 +405,6 @@
     line-height: var(--ec-lh-3xl);
   }
 
-  .goal,
   .whoCard {
     padding: var(--ec-space-6);
   }

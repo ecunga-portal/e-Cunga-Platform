@@ -73,6 +73,14 @@
   align-items: center;
 }
 
+/* The supplier tile closes the grid across all three columns */
+.tileFull {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+}
+
 .tileTitle {
   font-size: var(--ec-fs-lg);
   line-height: var(--ec-lh-lg);
@@ -275,6 +283,57 @@
   color: var(--ec-color-on-action);
 }
 
+/* Suppliers */
+.suppliers {
+  gap: var(--ec-space-3);
+  max-width: 400px;
+}
+
+.supplierRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ec-space-3);
+}
+
+.supplierRow + .supplierRow {
+  padding-top: var(--ec-space-3);
+  border-top: 1px solid var(--ec-color-border-warm);
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--ec-radius-full);
+  background: var(--ec-color-action-subtle);
+  color: var(--ec-color-action-text);
+  font-weight: var(--ec-fw-semibold);
+}
+
+.supplierMeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ec-space-2);
+  color: var(--ec-color-text-secondary);
+}
+
+.pillInfo {
+  border-color: var(--ec-color-info-border);
+  background: var(--ec-color-info-bg);
+  color: var(--ec-color-info);
+}
+
+.connect {
+  padding: var(--ec-space-1) var(--ec-space-3);
+  border-radius: var(--ec-radius-sm);
+  background: var(--ec-color-action);
+  color: var(--ec-color-on-action);
+  font-weight: var(--ec-fw-semibold);
+}
+
 /* ---------- Responsive ---------- */
 
 @media (max-width: 1023px) {
@@ -282,11 +341,12 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .tileWide {
+  .tileWide,
+  .tileFull {
     display: flex;
   }
 
-  /* Seven tiles: the last one fills the final row */
+  /* The last tile fills the final row */
   .tile:last-child {
     grid-column: span 2;
   }

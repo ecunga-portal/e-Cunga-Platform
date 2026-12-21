@@ -366,6 +366,8 @@ const eng = {
     "lead": "e-Cunga is a registered company in Rwanda. We connect organizations with trusted suppliers in one place, so finding, comparing and buying what they need is simpler and more transparent.",
     "storyEyebrow": "Our story",
     "storyTitle": "Why we built e-Cunga",
+    "storyP1": "e-Cunga is a digital platform for inventory and supply chain management. It connects healthcare facilities, private companies, government and non-government institutions with trusted suppliers.",
+    "storyP2": "Teams explore available products, compare prices and make informed purchasing decisions, so essential medical supplies stay affordable and within reach.",
     "goalsEyebrow": "What we work toward",
     "goalsTitle": "Three things we care about",
     "goalTransparencyTitle": "Transparency",
@@ -388,7 +390,51 @@ const eng = {
     "ctaSecondary": "Get started",
     "location": "Kigali, Rwanda"
   },
+  "seo": {
+    "home": {
+      "title": "e-Cunga - Rwanda healthcare procurement platform",
+      "description": "e-Cunga brings stock, requisitions, supervisor approvals, supplier proformas and payments into one workspace for healthcare facilities and organizations in Rwanda."
+    },
+    "about": {
+      "title": "About",
+      "description": "Why we built e-Cunga: a clear, shared workspace for stock, requisitions and verified suppliers, starting with healthcare in Rwanda."
+    },
+    "contact": {
+      "title": "Contact and demo requests",
+      "description": "Book a demo of e-Cunga, ask a question or get support. We reply within one business day."
+    },
+    "privacy": {
+      "title": "Privacy policy",
+      "description": "How e-Cunga collects, uses and protects your personal data."
+    },
+    "terms": {
+      "title": "Terms of service",
+      "description": "The terms for using the e-Cunga platform."
+    },
+    "cookies": {
+      "title": "Cookie policy",
+      "description": "Which cookies e-Cunga uses and how to manage them."
+    },
+    "security": {
+      "title": "Security",
+      "description": "How e-Cunga keeps your organization's stock, requisition and supplier data secure."
+    },
+    "login": {
+      "title": "Sign in",
+      "description": "Sign in to your e-Cunga workspace."
+    },
+    "register": {
+      "title": "Create an account",
+      "description": "Create an e-Cunga account for your organization or as a supplier."
+    }
+  },
   "home": {
+    "partners": {
+      "label": "Trusted by",
+      "visit": "Visit {name} (opens in a new tab)",
+      "pause": "Pause the partner logos",
+      "play": "Play the partner logos"
+    },
     "heroEyebrow": "Stock and supply chain management",
     "heroTitleLine1": "Buy smarter:",
     "heroTitleLine2": "Price from",
@@ -472,48 +518,57 @@ const eng = {
       "secondary": "Book a demo"
     },
     "bento": {
-      "title": "Everything a purchase needs, in one workspace",
-      "lead": "From the shelf to the final payment, each step has its own screen and leaves a record.",
+      "title": "Run your facility's stock and buying in one place",
+      "lead": "Clerks keep stock current and raise requests. Supervisors approve them and find suppliers, all in e-Cunga.",
       "stockTitle": "Know what's on the shelf",
-      "stockBody": "An inventory list with quantities and low-stock alerts, kept current by the people who use the stock.",
+      "stockBody": "Quantities and low-stock alerts, kept current by the clerks who use the stock.",
       "reportsTitle": "Reports",
       "reportsBody": "Follow stock movement, requests and spending over time.",
       "expiryTitle": "Expiry tracking",
       "expiryBody": "Items with expiry dates are flagged before they go out of date.",
       "messagesTitle": "Messages and alerts",
-      "messagesBody": "Talk with your team where the request lives, and get an alert when something needs you.",
+      "messagesBody": "Talk where the request lives, and get alerted when something needs you.",
       "artGloves": "Examination gloves",
       "artGauze": "Gauze rolls",
       "artInStock": "In stock",
       "artExpiryItem": "Rapid test kits",
       "artExpiresSoon": "Expires soon",
       "artMessageIn": "Can we get the gloves by Friday?",
-      "artMessageOut": "Yes, the proforma is attached."
+      "artMessageOut": "Yes, the proforma is attached.",
+      "suppliersTitle": "Find and connect suppliers",
+      "suppliersBody": "Browse verified suppliers, see what each sells, connect and ask for a proforma once a request is approved.",
+      "artSupplierA": "Supplier A",
+      "artSupplierACat": "Medical consumables",
+      "artSupplierB": "Supplier B",
+      "artSupplierBCat": "Laboratory reagents",
+      "artVerified": "Verified",
+      "artConnect": "Connect",
+      "artConnected": "Connected"
     },
     "problem": {
       "title": "Buying supplies still runs on paper and phone calls",
-      "lead": "One purchase can pass through notebooks, chat threads and signatures on paper. That's where things slip.",
+      "lead": "One purchase passes through notebooks, chats and paper signatures. That's where things slip.",
       "lostTitle": "Requests get lost",
-      "lostBody": "Paper forms and chat messages are hard to follow, so nobody can tell which request is waiting on whom.",
+      "lostBody": "Paper forms and chat threads hide which request is waiting on whom.",
       "stockTitle": "Stock runs out without warning",
-      "stockBody": "When stock lives in a notebook, you find out an item is gone on the day someone needs it.",
+      "stockBody": "With stock in a notebook, you learn an item is gone when someone needs it.",
       "priceTitle": "Prices are hard to compare",
-      "priceBody": "Collecting quotes one supplier at a time makes it hard to see who offers the best price.",
+      "priceBody": "Quotes arrive one supplier at a time, so the best price is hard to spot.",
       "trailTitle": "Payments leave no clear trail",
-      "trailBody": "Approvals, proformas and receipts end up in different places, so checking a purchase later is slow.",
+      "trailBody": "Approvals, proformas and receipts sit in different places, so checking a purchase later is slow.",
       "link": "See how e-Cunga fixes this"
     },
     "suppliers": {
       "title": "Get requests from organizations ready to buy",
-      "lead": "Suppliers on e-Cunga list their products, answer requests with a proforma and follow each order to payment, all in one workspace.",
-      "listTitle": "List your products and prices",
-      "listBody": "Organizations browse the marketplace and connect with you.",
+      "lead": "Register as a supplier to market your products to health facilities. We connect you with the buyers who need them.",
+      "seenTitle": "Get your products seen",
+      "seenBody": "Health facilities source what they need from listed items, so every product you add is visible to them.",
+      "connectTitle": "Get connected with buyers",
+      "connectBody": "We connect you with facilities looking for what you sell.",
       "inboxTitle": "Answer requests in one inbox",
-      "inboxBody": "Requests from the organizations you work with arrive ready for your proforma.",
-      "docsTitle": "Share proformas and invoices",
-      "docsBody": "Upload documents once. The buyer's team sees them at every step.",
+      "inboxBody": "Requests arrive ready for your proforma.",
       "payTitle": "Follow approval and payment",
-      "payBody": "See which proformas were approved and which orders are paid.",
+      "payBody": "Share invoices and see what's approved and paid.",
       "cta": "Get started",
       "secondary": "Talk to our team",
       "artTitle": "Requests",
@@ -544,20 +599,20 @@ const eng = {
         "close": "Close"
       },
       "requestTitle": "A clerk raises a requisition",
-      "requestBody": "Pick the items your team needs, add quantities, and send the request for approval.",
+      "requestBody": "Pick the items, add quantities and send the request for approval.",
       "approveTitle": "The supervisor approves it",
-      "approveBody": "Supervisors see each request with its details and approve or reject it, so nothing is bought without a yes.",
+      "approveBody": "The supervisor approves or rejects it, so nothing is bought without a yes.",
       "compareTitle": "Suppliers send proformas",
-      "compareBody": "Verified suppliers send their quotes, and you compare prices side by side before choosing.",
+      "compareBody": "Verified suppliers send quotes, and you compare prices side by side.",
       "payTitle": "The accountant pays",
-      "payBody": "Finance records the payment against the chosen proforma, so the money trail stays clear.",
+      "payBody": "Finance records the payment against the chosen proforma, keeping the money trail clear.",
       "closeTitle": "The order is closed",
-      "closeBody": "Once delivery is confirmed the order is closed, with its full history kept in one place.",
+      "closeBody": "Once delivery is confirmed, the order closes with its full history in one place.",
       "cardItem": "Examination gloves",
       "cardItemQty": "40 boxes",
       "cardItem2": "Syringes 5 ml",
       "cardItem2Qty": "600 pcs",
-      "cardRequestedBy": "Requested by the pharmacy",
+      "cardRequestedBy": "Requested by Facility A",
       "statusPending": "Awaiting approval",
       "statusApproved": "Approved",
       "statusQuotes": "Quotes in",
@@ -667,7 +722,7 @@ const eng = {
     "signInLead": "Sign in to your e-Cunga workspace.",
     "flowItem": "Examination gloves, 40 boxes",
     "flowStatus": "Approved",
-    "flowRequested": "Requested by the pharmacy",
+    "flowRequested": "Requested by Facility A",
     "flowApproved": "Approved by the supervisor",
     "flowProforma": "Supplier proforma received",
     "trustedBy": "Trusted by",

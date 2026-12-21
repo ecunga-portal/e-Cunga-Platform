@@ -5,11 +5,14 @@ import { resolveApiUrl } from '../api/client.ts';
 interface TrustedPartnerApi {
   name?: string;
   logoUrl?: string;
+  websiteUrl?: string;
 }
 
 export interface TrustedPartnerLogo {
   name: string;
   logo: string;
+  /** The partner's website, only when it is an http(s) link. */
+  href?: string;
 }
 
 /** Partner logos for social proof. Empty until loaded, and stays empty if the API fails. */
@@ -24,7 +27,14 @@ export function useTrustedPartners(): TrustedPartnerLogo[] {
         if (cancelled || !Array.isArray(data?.partners)) return;
         setPartners(
           data.partners
-            .map((p) => ({ name: p?.name || '', logo: p?.logoUrl || '' }))
+            .map((p) => {
+              const website = String(p?.websiteUrl || '').trim();
+              return {
+                name: p?.name || '',
+                logo: p?.logoUrl || '',
+                href: /^https?:\/\//i.test(website) ? website : undefined,
+              };
+            })
             .filter((p) => p.name && p.logo)
         );
       })

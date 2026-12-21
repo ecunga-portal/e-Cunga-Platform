@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useI18n } from '../../i18n/I18nContext.tsx';
+import HeroPartners from './HeroPartners.tsx';
 import HeroScene from './HeroScene.tsx';
 import ProblemSection from './ProblemSection.tsx';
 import RequisitionCard, { FLOW_STEPS, type FlowStep } from './RequisitionCard.tsx';
@@ -25,15 +26,13 @@ const STEP_ROLE: Record<FlowStep, 'clerk' | 'supervisor' | 'supplier' | 'account
 };
 
 interface HomeJourneyProps {
-  /** Rendered under the hero buttons (the trusted-partner strip). */
-  heroFooter?: ReactNode;
   /** The page-long card journey is running: the hero card and the stage card make way for it. */
   journey: boolean;
 }
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
-export default function HomeJourney({ heroFooter, journey }: HomeJourneyProps) {
+export default function HomeJourney({ journey }: HomeJourneyProps) {
   const { t } = useI18n();
   const stepRefs = useRef<(HTMLElement | null)[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -91,7 +90,7 @@ export default function HomeJourney({ heroFooter, journey }: HomeJourneyProps) {
             </div>
           </div>
         </div>
-        {heroFooter ? <div className={styles.heroFooter}>{heroFooter}</div> : null}
+        <HeroPartners />
       </section>
 
       <ProblemSection lane={journey} />

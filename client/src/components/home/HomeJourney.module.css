@@ -140,11 +140,6 @@
   justify-content: center;
 }
 
-.heroFooter {
-  width: min(var(--ec-container), 100% - 2 * var(--ec-gutter));
-  margin: var(--ec-space-6) auto 0;
-}
-
 /* ---------- How it works: step cards that stack as you scroll ---------- */
 
 .flow {

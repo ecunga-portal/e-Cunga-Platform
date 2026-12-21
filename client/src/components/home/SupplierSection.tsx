@@ -10,7 +10,7 @@ import styles from './SupplierSection.module.css';
  * (--arrive, set by usePageJourney).
  */
 
-const POINTS = ['list', 'inbox', 'docs', 'pay'] as const;
+const POINTS = ['seen', 'connect', 'inbox', 'pay'] as const;
 
 const REQUESTS = [
   { id: 'REQ-0142', org: 'A', item: 'artItemA', status: 'requested' },
