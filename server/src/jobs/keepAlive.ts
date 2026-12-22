@@ -1,6 +1,6 @@
 /**
  * Keep-alive self-ping (prevents Render free tier cold starts).
- * Pings API_URL + /api/ecunga/health every 13 minutes. Disabled when NODE_ENV=development
+ * Pings API_URL + /api/health every 13 minutes. Disabled when NODE_ENV=development
  * or API_URL is unset.
  */
 export function startKeepAlive() {
@@ -10,7 +10,7 @@ export function startKeepAlive() {
 
   const PING_INTERVAL_MS = 13 * 60 * 1000; // 13 min — under Render's 15-min idle timeout
   const pingHealth = () => {
-    const healthUrl = `${selfUrl}/api/ecunga/health`;
+    const healthUrl = `${selfUrl.replace(/\/$/, '')}/api/health`;
     fetch(healthUrl, { signal: AbortSignal.timeout(8000) })
       .then((r) => r.ok && console.log(`[keep-alive] ping ok — ${new Date().toISOString()}`))
       .catch((e) => console.warn('[keep-alive] ping failed:', e.message));
@@ -20,5 +20,5 @@ export function startKeepAlive() {
     pingHealth();
     setInterval(pingHealth, PING_INTERVAL_MS);
   }, 60 * 1000);
-  console.log(`[keep-alive] Self-ping active → ${selfUrl}/api/ecunga/health every 13 min`);
+  console.log(`[keep-alive] Self-ping active → ${selfUrl.replace(/\/$/, '')}/api/health every 13 min`);
 }
