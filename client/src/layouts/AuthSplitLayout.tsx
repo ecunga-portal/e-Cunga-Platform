@@ -22,7 +22,7 @@ export default function AuthSplitLayout({ aside, headerAction, children }: AuthS
 
       <div className={styles.formColumn}>
         <header className={styles.header}>
-          <Link to="/" className={styles.brand} aria-label="e-Cunga Portal home">
+          <Link to="/" className={styles.brand} aria-label="eCunga Portal home">
             <BrandLockup />
           </Link>
           {headerAction ? <div className={styles.headerAction}>{headerAction}</div> : null}

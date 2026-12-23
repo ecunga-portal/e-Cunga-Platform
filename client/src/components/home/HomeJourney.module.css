@@ -223,12 +223,12 @@
   background: var(--ec-plum-900);
 }
 
-/* The last step is the finish line: navy */
+/* The last step is the finish line: the order is closed, so it turns green */
 .step:nth-child(5) {
   top: calc(var(--stack-top) + 4 * var(--stack-step));
   background:
-    radial-gradient(120% 80% at 50% 0%, var(--ec-ink-700) 0%, transparent 60%),
-    var(--ec-ink-900);
+    radial-gradient(120% 80% at 50% 0%, var(--ec-green-700) 0%, transparent 60%),
+    var(--ec-green-800);
 }
 
 .stepLabel {
@@ -279,13 +279,11 @@
   color: var(--ec-plum-100);
 }
 
+.step:nth-child(5) .stepLabel,
 .step:nth-child(5) .stepBody,
-.step:nth-child(5) .stepNext {
-  color: var(--ec-ink-300);
-}
-
+.step:nth-child(5) .stepNext,
 .step:nth-child(5) .stepRole {
-  color: var(--ec-ink-200);
+  color: var(--ec-green-100);
 }
 
 /* Progress bar + "Next: Approve" */
@@ -315,7 +313,7 @@
 }
 
 .step:nth-child(5) .stepBar span[data-filled='true'] {
-  background: var(--ec-plum-300);
+  background: var(--ec-green-300);
 }
 
 .stepNext {

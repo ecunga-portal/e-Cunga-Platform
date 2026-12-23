@@ -6,7 +6,7 @@
   background: var(--ec-color-bg);
 }
 
-/* /suppliers hero: who suppliers sell to, a row under a thin rule */
+/* /suppliers hero (on plum): who suppliers sell to, a row under a thin white rule */
 .sellTo {
   display: flex;
   flex-wrap: wrap;
@@ -14,14 +14,14 @@
   gap: var(--ec-space-2) var(--ec-space-6);
   margin: 0;
   padding-top: var(--ec-space-6);
-  border-top: 1px solid var(--ec-color-border-warm-strong);
+  border-top: 1px solid rgb(255 255 255 / 0.24);
 }
 
 .sellToLabel {
   font-size: var(--ec-fs-sm);
   line-height: var(--ec-lh-sm);
   font-weight: var(--ec-fw-semibold);
-  color: var(--ec-color-text-tertiary);
+  color: var(--ec-plum-200);
 }
 
 .buyers {
@@ -47,5 +47,5 @@
   width: 6px;
   height: 6px;
   border-radius: var(--ec-radius-full);
-  background: var(--ec-color-action);
+  background: var(--ec-plum-300);
 }

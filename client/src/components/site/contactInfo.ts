@@ -1,4 +1,4 @@
-/** e-Cunga's public contact details, shared by the footer and the help widget. */
+/** eCunga's public contact details, shared by the footer and the help widget. */
 
 export const CONTACT = {
   email: 'hello.ecunga@gmail.com',

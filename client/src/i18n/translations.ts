@@ -305,14 +305,14 @@ const eng = {
       "suppliers": "Suppliers",
       "facilities": "Facilities",
       "primaryAria": "Main",
-      "homeAria": "e-Cunga Portal home",
+      "homeAria": "eCunga Portal home",
       "openMenu": "Open menu",
       "closeMenu": "Close menu",
       "language": "Language",
       "english": "English",
       "kinyarwanda": "Kinyarwanda"
     },
-    "footerBadge": "e-Cunga Portal",
+    "footerBadge": "eCunga Portal",
     "footerBlurb": "See your stock, approvals, and supplier steps in real time.",
     "footerPlatform": "Portal",
     "footerLanding": "Landing",
@@ -367,7 +367,7 @@ const eng = {
     "lead": "Register as a supplier to market your products to health facilities. We connect you with the buyers who need them.",
     "primary": "Register as a supplier",
     "secondary": "Talk to our team",
-    "reasonsTitle": "Why list your products on e-Cunga",
+    "reasonsTitle": "Why list your products on eCunga",
     "reasonsLead": "Facilities source from the products suppliers list, so what you add is what they find.",
     "stepsTitle": "How it works for suppliers",
     "stepsLead": "Three steps from registering to getting paid.",
@@ -402,10 +402,10 @@ const eng = {
     "lead": "Keep stock current, approve requests and pay verified suppliers, with every step on record.",
     "primary": "Register your facility",
     "secondary": "Book a demo",
-    "fixesTitle": "What changes with e-Cunga",
-    "fixesLead": "Four things that slip when buying runs on paper, and how e-Cunga handles each.",
+    "fixesTitle": "What changes with eCunga",
+    "fixesLead": "Four things that slip when buying runs on paper, and how eCunga handles each.",
     "before": "Today",
-    "after": "With e-Cunga",
+    "after": "With eCunga",
     "fix": {
       "lostTitle": "Every request in one list",
       "lostBody": "Each requisition shows its status, from request to closed.",
@@ -427,9 +427,9 @@ const eng = {
   },
   "aboutPage": {
     "title": "Making essential supplies easier to buy.",
-    "lead": "e-Cunga is a registered company in Rwanda. We connect organizations with trusted suppliers in one place, so finding, comparing and buying what they need is simpler and more transparent.",
-    "storyTitle": "Why we built e-Cunga",
-    "storyP1": "e-Cunga is a digital platform for inventory and supply chain management. It connects healthcare facilities, private companies, government and non-government institutions with trusted suppliers.",
+    "lead": "eCunga is a registered company in Rwanda. We connect organizations with trusted suppliers in one place, so finding, comparing and buying what they need is simpler and more transparent.",
+    "storyTitle": "Why we built eCunga",
+    "storyP1": "eCunga is a digital platform for inventory and supply chain management. It connects healthcare facilities, private companies, government and non-government institutions with trusted suppliers.",
     "storyP2": "Teams explore available products, compare prices and make informed purchasing decisions, so essential medical supplies stay affordable and within reach.",
     "goalsTitle": "Three things we care about",
     "goalTransparencyTitle": "Transparency",
@@ -443,7 +443,7 @@ const eng = {
     "whoOrgBody": "Healthcare facilities, private companies, government and non-government institutions that need to manage stock and buy from trusted suppliers.",
     "whoSupplierTitle": "Suppliers",
     "whoSupplierBody": "Trusted suppliers who want to reach these organizations, send proformas and follow each order in one place.",
-    "ctaTitle": "Want to see e-Cunga in action?",
+    "ctaTitle": "Want to see eCunga in action?",
     "ctaBody": "Tell us about your organization and we'll walk you through the portal.",
     "ctaPrimary": "Book a demo",
     "ctaSecondary": "Get started",
@@ -451,52 +451,52 @@ const eng = {
   },
   "seo": {
     "home": {
-      "title": "e-Cunga - Rwanda healthcare procurement platform",
-      "description": "e-Cunga brings stock, requisitions, supervisor approvals, supplier proformas and payments into one workspace for healthcare facilities and organizations in Rwanda."
+      "title": "eCunga - Rwanda healthcare procurement platform",
+      "description": "eCunga brings stock, requisitions, supervisor approvals, supplier proformas and payments into one workspace for healthcare facilities and organizations in Rwanda."
     },
     "about": {
       "title": "About",
-      "description": "Why we built e-Cunga: a clear, shared workspace for stock, requisitions and verified suppliers, starting with healthcare in Rwanda."
+      "description": "Why we built eCunga: a clear, shared workspace for stock, requisitions and verified suppliers, starting with healthcare in Rwanda."
     },
     "facilities": {
       "title": "For facilities",
-      "description": "How e-Cunga helps health facilities and other organizations keep stock, approve requests and buy from verified suppliers in Rwanda."
+      "description": "How eCunga helps health facilities and other organizations keep stock, approve requests and buy from verified suppliers in Rwanda."
     },
     "suppliers": {
       "title": "For suppliers",
-      "description": "Register as a supplier on e-Cunga: list your products, get seen by health facilities in Rwanda and answer their requests with proformas."
+      "description": "Register as a supplier on eCunga: list your products, get seen by health facilities in Rwanda and answer their requests with proformas."
     },
     "pricing": {
       "title": "Pricing",
-      "description": "e-Cunga plans and prices, billed monthly or annually. Pick a plan that fits your team and change it later."
+      "description": "eCunga plans and prices, billed monthly or annually. Pick a plan that fits your team and change it later."
     },
     "contact": {
       "title": "Contact and demo requests",
-      "description": "Book a demo of e-Cunga, ask a question or get support. We reply within one business day."
+      "description": "Book a demo of eCunga, ask a question or get support. We reply within one business day."
     },
     "privacy": {
       "title": "Privacy policy",
-      "description": "How e-Cunga collects, uses and protects your personal data."
+      "description": "How eCunga collects, uses and protects your personal data."
     },
     "terms": {
       "title": "Terms of service",
-      "description": "The terms for using the e-Cunga platform."
+      "description": "The terms for using the eCunga platform."
     },
     "cookies": {
       "title": "Cookie policy",
-      "description": "Which cookies e-Cunga uses and how to manage them."
+      "description": "Which cookies eCunga uses and how to manage them."
     },
     "security": {
       "title": "Security",
-      "description": "How e-Cunga keeps your organization's stock, requisition and supplier data secure."
+      "description": "How eCunga keeps your organization's stock, requisition and supplier data secure."
     },
     "login": {
       "title": "Sign in",
-      "description": "Sign in to your e-Cunga workspace."
+      "description": "Sign in to your eCunga workspace."
     },
     "register": {
       "title": "Create an account",
-      "description": "Create an e-Cunga account for your organization or as a supplier."
+      "description": "Create an eCunga account for your organization or as a supplier."
     }
   },
   "home": {
@@ -515,9 +515,9 @@ const eng = {
     "heroAltTitleLine3": "in one place",
     "heroSupplierHead": "Buy smarter: Price from verified Suppliers",
     "heroTitle": "Buy Smarter: Get the lowest prices from verified suppliers",
-    "heroLead": "With e-Cunga Portal, easily find trusted suppliers offering the best prices for your needs.",
+    "heroLead": "With eCunga Portal, easily find trusted suppliers offering the best prices for your needs.",
     "heroAltTitle": "Your stock and orders in one place",
-    "heroAltLead": "e-Cunga Portal helps your team track stock, approve requests, and follow supplier steps. Everything stays in one clear workspace.",
+    "heroAltLead": "eCunga Portal helps your team track stock, approve requests, and follow supplier steps. Everything stays in one clear workspace.",
     "heroCompareLabel": "Verified quotes",
     "heroCompareSub": "Same need, lowest offer wins",
     "heroCompareSupplierA": "Supplier A",
@@ -535,10 +535,10 @@ const eng = {
     "bookDemo": "Book Demo",
     "hero": {
       "title": "From stock request to marketplace",
-      "lead": "e-Cunga Portal brings stock, requisitions, approvals and verified suppliers into one clear workspace for your whole team.",
+      "lead": "eCunga Portal brings stock, requisitions, approvals and verified suppliers into one clear workspace for your whole team.",
       "primary": "Get started",
       "secondary": "Book a demo",
-      "sceneAria": "Illustration of the e-Cunga workspace: a stock dashboard, a low-stock alert, a supervisor approval and supplier proformas.",
+      "sceneAria": "Illustration of the eCunga workspace: a stock dashboard, a low-stock alert, a supervisor approval and supplier proformas.",
       "kpiStock": "In stock",
       "kpiRequests": "Open requests",
       "kpiSuppliers": "Suppliers",
@@ -556,20 +556,20 @@ const eng = {
       "title": "Questions, answered",
       "lead": "Can't find what you're looking for?",
       "contact": "Talk to our team",
-      "q1": "Who is e-Cunga Portal for?",
+      "q1": "Who is eCunga Portal for?",
       "a1": "Organizations in Rwanda that buy supplies, starting with hospitals and clinics and including hotels, shops and public institutions, and the suppliers who serve them.",
       "q2": "How do we get started?",
       "a2": "Register your company and add your details. Our team reviews every registration, and you can sign in once it's approved.",
       "q3": "How do clerks and accountants join?",
       "a3": "A supervisor invites them. Each person gets an email with a code to activate their account and choose a password.",
-      "q4": "We're a supplier. Can we use e-Cunga?",
+      "q4": "We're a supplier. Can we use eCunga?",
       "a4": "Yes. Register as a supplier, list your products and prices, and answer requests from the organizations you connect with.",
       "more4": "More for suppliers",
       "q5": "How much does it cost?",
       "a5": "Plans are billed monthly or yearly in Rwandan francs (FRW), and every plan starts with a one-month free trial.",
       "more5": "See plans and prices",
       "q6": "Is it available in Kinyarwanda?",
-      "a6": "Not yet. We're translating e-Cunga Portal into Kinyarwanda; for now it's in English."
+      "a6": "Not yet. We're translating eCunga Portal into Kinyarwanda; for now it's in English."
     },
     "journey": {
       "byHealth": "Requested by the pharmacy",
@@ -598,7 +598,7 @@ const eng = {
     },
     "bento": {
       "title": "Run your facility's stock and buying in one place",
-      "lead": "Clerks keep stock current and raise requests. Supervisors approve them and find suppliers, all in e-Cunga.",
+      "lead": "Clerks keep stock current and raise requests. Supervisors approve them and find suppliers, all in eCunga.",
       "stockTitle": "Know what's on the shelf",
       "stockBody": "Quantities and low-stock alerts, kept current by the clerks who use the stock.",
       "reportsTitle": "Reports",
@@ -635,7 +635,7 @@ const eng = {
       "priceBody": "Quotes arrive one supplier at a time, so the best price is hard to spot.",
       "trailTitle": "Payments leave no clear trail",
       "trailBody": "Approvals, proformas and receipts sit in different places, so checking a purchase later is slow.",
-      "link": "See how e-Cunga fixes this"
+      "link": "See how eCunga fixes this"
     },
     "suppliers": {
       "seenTitle": "Get your products seen",
@@ -775,10 +775,10 @@ const eng = {
     "planCurrencyFrw": "FRW",
     "planPerMonth": "/ month",
     "aboutEyebrow": "About us",
-    "aboutP1": "We are a registered company in Rwanda. e-Cunga Portal is a digital platform for inventory management and supply chain management. It simplifies access to supplies by connecting owners of healthcare facilities, private companies, government, and non-government institutions with trusted suppliers in one place.",
+    "aboutP1": "We are a registered company in Rwanda. eCunga Portal is a digital platform for inventory management and supply chain management. It simplifies access to supplies by connecting owners of healthcare facilities, private companies, government, and non-government institutions with trusted suppliers in one place.",
     "aboutP2": "It enables users to easily explore available products, compare prices, and make informed purchasing decisions.",
     "aboutP3": "Our goal is to improve transparency, reduce procurement challenges, and ensure that essential medical supplies are accessible, affordable, and reliable for every health facility.",
-    "aboutP4": "Through innovation and technology, e-Cunga is helping strengthen healthcare delivery by making supply management faster, smarter, and more efficient."
+    "aboutP4": "Through innovation and technology, eCunga is helping strengthen healthcare delivery by making supply management faster, smarter, and more efficient."
   },
   "auth": {
     "checking": "Loading…",
@@ -794,14 +794,14 @@ const eng = {
     "show": "Show",
     "hide": "Hide",
     "signInHeading": "Welcome back",
-    "signInLead": "Sign in to your e-Cunga workspace.",
+    "signInLead": "Sign in to your eCunga workspace.",
     "flowItem": "Examination gloves, 40 boxes",
     "flowStatus": "Approved",
     "flowRequested": "Requested by Facility A",
     "flowApproved": "Approved by the supervisor",
     "flowProforma": "Supplier proforma received",
     "trustedBy": "Trusted by",
-    "showcaseLabel": "What you can do with e-Cunga",
+    "showcaseLabel": "What you can do with eCunga",
     "showcaseSlideOf": "{n} of {total}",
     "showcaseGoTo": "Show slide {n}",
     "showcasePrev": "Previous slide",
@@ -864,15 +864,15 @@ const eng = {
     "signInLink": "Sign in",
     "signUpStepsLabel": "Sign-up steps",
     "signUpProgress": "Step {n} of {total}",
-    "signUpPanelTitle": "Set up your e-Cunga workspace",
+    "signUpPanelTitle": "Set up your eCunga workspace",
     "signUpNextTitle": "What happens next",
     "signUpNextBody": "Our team reviews every registration. You can sign in once it's approved.",
     "signUpStep_account": "Account",
     "signUpStep_account_heading": "Create your account",
-    "signUpStep_account_lead": "Choose how you'll sign in to e-Cunga.",
+    "signUpStep_account_lead": "Choose how you'll sign in to eCunga.",
     "signUpStep_org": "Organization",
     "signUpStep_org_heading": "Tell us about your organization",
-    "signUpStep_org_lead": "This is how your company appears in e-Cunga.",
+    "signUpStep_org_lead": "This is how your company appears in eCunga.",
     "signUpStep_you": "About you",
     "signUpStep_you_heading": "About you",
     "signUpStep_you_lead": "How your team and partners can reach you.",
@@ -1012,7 +1012,7 @@ const eng = {
     "layoutSupport": "Support",
     "layoutResetTrouble": "Having trouble?",
     "layoutResetContact": "Contact Support",
-    "layoutCenteredTagline": "e-Cunga Portal sign-in",
+    "layoutCenteredTagline": "eCunga Portal sign-in",
     "layoutCenteredMeta": "Inventory portal",
     "layoutSecureSession": "Secure sign-in",
     "activateTitle": "Activate your account",
@@ -1102,8 +1102,8 @@ const eng = {
     "topicLabel": "I'd like to",
     "topics": {
       "demo": "Book a demo",
-      "demoText": "See e-Cunga with your team",
-      "demoPlaceholder": "How many people and sites would use e-Cunga? Any days or times that suit you for the demo?",
+      "demoText": "See eCunga with your team",
+      "demoPlaceholder": "How many people and sites would use eCunga? Any days or times that suit you for the demo?",
       "demoSend": "Request a demo",
       "question": "Ask a question",
       "questionText": "Pricing, setup or features",
@@ -1134,13 +1134,13 @@ const eng = {
   },
   "legal": {
     "privacyTitle": "Privacy policy",
-    "privacyUpdated": "Last updated: March 2026 · applies to the e-Cunga Portal marketing site and product workspaces.",
+    "privacyUpdated": "Last updated: March 2026 · applies to the eCunga Portal marketing site and product workspaces.",
     "privacyP1": "We collect only the information you provide (such as contact form details and workspace account data) to operate demos, support, and your inventory workflows. We do not sell personal data.",
     "privacyP2": "Product usage may be logged for security and reliability. Administrators can export or delete workspace data according to your organisation's policies and applicable law.",
     "privacyP3": "For privacy requests, contact us through the Contact page or your workspace administrator.",
     "termsTitle": "Terms of use",
-    "termsUpdated": "Last updated: March 2026 · using e-Cunga Portal means you accept these terms for the service made available to you.",
-    "termsP1": "e-Cunga Portal is provided \"as is\" for inventory and workflow coordination. You are responsible for the accuracy of data you enter and for complying with your institution's rules.",
+    "termsUpdated": "Last updated: March 2026 · using eCunga Portal means you accept these terms for the service made available to you.",
+    "termsP1": "eCunga Portal is provided \"as is\" for inventory and workflow coordination. You are responsible for the accuracy of data you enter and for complying with your institution's rules.",
     "termsP2": "We may change or discontinue features with reasonable notice where practical. Continued use after changes constitutes acceptance of the updated terms.",
     "termsP3": "Liability is limited to the fullest extent permitted by law; governing law is that of Rwanda unless otherwise agreed in writing.",
     "cookiesTitle": "Cookies",
@@ -2043,7 +2043,7 @@ const kiny = {
     "navContact": "Twandikire",
     "signIn": "Injira",
     "getStarted": "Tangira",
-    "footerBadge": "Portal e-Cunga",
+    "footerBadge": "Portal eCunga",
     "footerBlurb": "Gucunga ububiko burimo kureba uko bihagaze, imari, n'urugendo rw'abatanga serivisi mu buryo bw'ubwiyunge.",
     "footerPlatform": "Portal",
     "footerLanding": "Ahabanza",
@@ -2083,9 +2083,9 @@ const kiny = {
     "heroAltTitleLine3": "ahantu hamwe",
     "heroSupplierHead": "Gura mu bwenge: Igiciro ku batanga serivisi bemejwe",
     "heroTitle": "Gura mu bwenge: Bona ibiciro biri hasi ku batanga serivisi bemejwe",
-    "heroLead": "Ukoresheje e-Cunga Portal, byoroshye usange abatanga serivisi bizerwa batanga ibiciro byiza ku bikenewe byawe.",
+    "heroLead": "Ukoresheje eCunga Portal, byoroshye usange abatanga serivisi bizerwa batanga ibiciro byiza ku bikenewe byawe.",
     "heroAltTitle": "Ububiko bw'ikoranabuhanga bufite ubwenge bwa AI",
-    "heroAltLead": "e-Cunga Portal itanga ahantu hamwe ho kureba ibikoresho, guhuza isuzuma, gukurikirana abatanga serivisi, no gukora akazi k'ububiko mu buryo buraboneka.",
+    "heroAltLead": "eCunga Portal itanga ahantu hamwe ho kureba ibikoresho, guhuza isuzuma, gukurikirana abatanga serivisi, no gukora akazi k'ububiko mu buryo buraboneka.",
     "heroCompareLabel": "Ibiciro byemejwe",
     "heroCompareSub": "Ikeneye rimwe, igiciro gito gihabwa",
     "heroCompareSupplierA": "Umutanga-bikoresho A",
@@ -2175,10 +2175,10 @@ const kiny = {
     "planCurrencyFrw": "FRW",
     "planPerMonth": "/ ukwezi",
     "aboutEyebrow": "Ibitwerekeho",
-    "aboutP1": "Turi ikigo cyanditswe mu Rwanda. e-Cunga Portal ni urubuga rw'ikoranabuhanga rwo gucunga ububiko n'imigendekere y'ibikoresho. Yoroshya kwinjira ku bikoresho mu guhuza banyiri bigo by'ubuzima, ibigo by'abantu ku giti cyabo, leta, n'ibigo bishyigikira iterambere n'abatanga serivisi bizerwa hamwe.",
+    "aboutP1": "Turi ikigo cyanditswe mu Rwanda. eCunga Portal ni urubuga rw'ikoranabuhanga rwo gucunga ububiko n'imigendekere y'ibikoresho. Yoroshya kwinjira ku bikoresho mu guhuza banyiri bigo by'ubuzima, ibigo by'abantu ku giti cyabo, leta, n'ibigo bishyigikira iterambere n'abatanga serivisi bizerwa hamwe.",
     "aboutP2": "Ifasha abakoresha gushakisha ibicuruzwa bihari, kugereranya ibiciro, no gufata imyanzuro yo kugura ishingiye ku bumenyi.",
     "aboutP3": "Intego yacu ni ugutezimbere gukorera mu mucyo, kugabanya ibitagenda mu mishinga, no kwemeza ko ibikoresho by'ubuzima by'ingenzi biboneka, ku giciro gito, kandi bizerwa kuri buri kigo cy'ubuzima.",
-    "aboutP4": "Binyuze mu buvumbuzi n'ikoranabuhanga, e-Cunga irafasha gukomeza serivisi z'ubuzima mu gutuma gucunga ibikoresho birushaho kwihuta, kugira ubwenge, n'ubushobozi."
+    "aboutP4": "Binyuze mu buvumbuzi n'ikoranabuhanga, eCunga irafasha gukomeza serivisi z'ubuzima mu gutuma gucunga ibikoresho birushaho kwihuta, kugira ubwenge, n'ubushobozi."
   },
   "auth": {
     "checking": "Gusuzuma sesiyo…",
@@ -2201,7 +2201,7 @@ const kiny = {
     "showPassword": "Erekana ijambo ry'ibanga",
     "hidePassword": "Guhisha ijambo ry'ibanga",
     "registerTitle": "Iyandikisha ikigo",
-    "registerSubtitle": "Kora ahantu hawe h'uyobozi utangire gushyira e-Cunga Portal mu matsinda yawe.",
+    "registerSubtitle": "Kora ahantu hawe h'uyobozi utangire gushyira eCunga Portal mu matsinda yawe.",
     "registerFail": "Ntibyashobotse gukora ahantu hakorewe.",
     "pwdShort": "Ijambo ry'ibanga rigomba kuba nibura inyuguti 8.",
     "pwdMismatch": "Amagambo y'ibanga ntabwo ahuye.",
@@ -2258,7 +2258,7 @@ const kiny = {
     "layoutRegisterPromo": "Kura ububiko bwawe ukoresheje ubwenge.",
     "layoutRegisterRollout": "Gutangaza ahantu hakorewe",
     "layoutRegisterReady": "Kwakira ikigo biteguye",
-    "layoutRegisterLead": "Injira mu bucuruzi 2,000+ bukoresha e-Cunga Portal kugira ngo buhuze uruziga rw'ibicuruzwa no gucunga urwandiko.",
+    "layoutRegisterLead": "Injira mu bucuruzi 2,000+ bukoresha eCunga Portal kugira ngo buhuze uruziga rw'ibicuruzwa no gucunga urwandiko.",
     "layoutSecureLedger": "Gusuzuma kw'urwandiko kwashizweho umutekano wa 256-bit.",
     "layoutSupport": "Ubufasha",
     "layoutResetTrouble": "Wagize ikibazo?",
@@ -2352,13 +2352,13 @@ const kiny = {
   },
   "legal": {
     "privacyTitle": "Umutekano w'amakuru bwite",
-    "privacyUpdated": "Byavuguruwe: Werurwe 2026 · bikoresha urubuga rwa e-Cunga n'ahantu ho gukora.",
+    "privacyUpdated": "Byavuguruwe: Werurwe 2026 · bikoresha urubuga rwa eCunga n'ahantu ho gukora.",
     "privacyP1": "Dukusanya amakuru wohereza (nko mu ifishi y'ukuntu utuvugisha n'akazi mu porotali) kugira ngo dukore demos, ubufasha, n'akazi k'ububiko. Ntitugurisha amakuru y'abantu.",
     "privacyP2": "Ikoreshwa ry'urubuga rishobora kwandikwa kugira ngo dukomeze umutekano n'ubushobozi. Abayobozi bashobora gusohora cyangwa gusiba amakuru hakurikije amategeko y'ikigo n'amategeko.",
     "privacyP3": "Kubaza ku bwite, koresha urupapuro ry'ukuntu utuvugisha cyangwa umuyobozi w'ahantu hawe.",
     "termsTitle": "Amabwiriza yo gukoresha",
-    "termsUpdated": "Byavuguruwe: Werurwe 2026 · gukoresha e-Cunga bivuze ko wemera aya mabwiriza.",
-    "termsP1": "e-Cunga itangwa nk'uko iri kugira ngo dukore ububiko n'urwo ruziga. Wishingikiwe kuba amakuru winjiza ari nyayo no kubahiriza amategeko y'ikigo.",
+    "termsUpdated": "Byavuguruwe: Werurwe 2026 · gukoresha eCunga bivuze ko wemera aya mabwiriza.",
+    "termsP1": "eCunga itangwa nk'uko iri kugira ngo dukore ububiko n'urwo ruziga. Wishingikiwe kuba amakuru winjiza ari nyayo no kubahiriza amategeko y'ikigo.",
     "termsP2": "Dushobora guhindura cyangwa guhagarika ibintu tubimenyesheje aho bishoboka. Gukomeza gukoresha nyuma y'impinduka bivuze ko wemeye amabwiriza mashya.",
     "termsP3": "Inshingano zirabagirana uko amategeko abishyiraho; amategeko akoreshwa ari aya Rwanda keretse hari amasezerano anditswe.",
     "cookiesTitle": "Cookies",

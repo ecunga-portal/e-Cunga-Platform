@@ -3,7 +3,7 @@ import { useI18n } from '../../i18n/I18nContext.tsx';
 import styles from './FeatureBento.module.css';
 
 /*
- * What e-Cunga does for a facility, as a bento grid: each tile pairs one
+ * What eCunga does for a facility, as a bento grid: each tile pairs one
  * outcome with a small HTML/CSS illustration of the screen behind it, ending
  * with a full-width tile on finding suppliers. Sample data stays illustrative.
  */

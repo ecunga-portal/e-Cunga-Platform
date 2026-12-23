@@ -44,18 +44,13 @@
   /* Run the background up behind the transparent header */
   margin-top: calc(-1 * var(--site-header-h, 0px));
   padding: calc(var(--site-header-h, 0px) + var(--ec-space-20)) 0 var(--ec-space-20);
-  background: linear-gradient(to bottom, var(--ec-color-bg-warm) 65%, var(--ec-color-bg));
+  /* The header's plum, dot grid and low glow, like every page hero */
+  color: var(--ec-ink-0);
+  background:
+    radial-gradient(rgb(255 255 255 / 0.14) 1px, transparent 1.5px) 0 0 / 20px 20px,
+    radial-gradient(70% 70% at 50% 100%, var(--ec-plum-600) 0%, transparent 70%),
+    var(--ec-plum-700);
   text-align: center;
-}
-
-.hero::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: radial-gradient(circle at 1px 1px, rgb(105 39 81 / 0.1) 1px, transparent 0) 0 0 / 22px 22px;
-  mask-image: radial-gradient(ellipse at 50% 40%, #000 30%, transparent 75%);
-  pointer-events: none;
 }
 
 .hero .inner {
@@ -82,22 +77,26 @@
   color: var(--ec-color-text-secondary);
 }
 
+.hero .lead {
+  color: var(--ec-plum-100);
+}
+
 .location {
   display: inline-flex;
   align-items: center;
   gap: var(--ec-space-2);
   padding: var(--ec-space-1) var(--ec-space-3);
-  border: 1px solid var(--ec-color-border-warm);
+  border: 1px solid rgb(255 255 255 / 0.24);
   border-radius: var(--ec-radius-full);
-  background: var(--ec-color-surface);
+  background: rgb(255 255 255 / 0.14);
   font-size: var(--ec-fs-sm);
   line-height: var(--ec-lh-sm);
   font-weight: var(--ec-fw-medium);
-  color: var(--ec-color-text-secondary);
+  color: var(--ec-ink-0);
 }
 
 .location svg {
-  color: var(--ec-color-action-text);
+  color: var(--ec-plum-200);
 }
 
 /* ---------- Sections ---------- */
@@ -388,11 +387,6 @@
   .ctaTitle {
     font-size: var(--ec-fs-3xl);
     line-height: var(--ec-lh-3xl);
-  }
-
-  /* Balanced wrapping split "e-Cunga" at its hyphen on phones */
-  .ctaTitle {
-    text-wrap: wrap;
   }
 
   .whoCard {

@@ -5,12 +5,13 @@ import styles from './PageHero.module.css';
 /*
  * The band that opens an audience page (/facilities, /suppliers, /contact).
  * Copy on the left (h1, one line, buttons) and an optional illustration on the
- * right, which phones drop. Pages don't all open the same way (`tone`):
- * - `plum`: continues the header's plum like the home hero; white + ghost buttons.
- * - `bento`: the title across the top on white (plum `accent` phrase), then two
- *   tiles: the lead and buttons on plum, the illustration on a warm tile (/facilities).
- * - `split`: the warm band and no illustration; the title on the left, the
- *   lead and buttons on the right, `children` in a row underneath (/suppliers).
+ * right, which phones drop. Every tone continues the header's plum like the home
+ * hero (white + ghost buttons); pages differ in layout (`tone`):
+ * - `plum`: copy on the left, art on the right.
+ * - `bento`: the title across the top (light `accent` phrase), then two tiles:
+ *   the lead and buttons on a white-tinted tile, the illustration on a warm tile (/facilities).
+ * - `split`: no illustration; the title on the left, the lead and buttons on
+ *   the right, `children` in a row underneath (/suppliers).
  */
 
 export interface PageHeroAction {
@@ -27,7 +28,7 @@ interface PageHeroProps {
   /** Extra content under the lead, such as a reply-time note. */
   children?: ReactNode;
   tone?: 'plum' | 'bento' | 'split';
-  /** Words appended to the title in plum (bento and split tones), e.g. "in one place". */
+  /** Words appended to the title in a lighter plum, e.g. "in one place". */
   accent?: string;
 }
 

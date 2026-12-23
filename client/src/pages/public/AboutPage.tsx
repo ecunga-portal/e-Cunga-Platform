@@ -4,7 +4,7 @@ import { useI18n } from '../../i18n/I18nContext.tsx';
 import styles from './AboutPage.module.css';
 
 /*
- * /about: who e-Cunga is, why it exists, and who it serves.
+ * /about: who eCunga is, why it exists, and who it serves.
  * All copy comes from what the company already says about itself
  * (the home page's About text); no invented numbers, team or customers.
  * The "who we serve" cards lead to /facilities and /suppliers, and the page

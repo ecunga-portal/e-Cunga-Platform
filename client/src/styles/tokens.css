@@ -54,6 +54,14 @@
   --ec-ink-900: #121c2a;
   --ec-ink-950: #070e17;
 
+  /* Green — the closed order (the last How it works card). The same greens as
+     the success role, as a scale for a green surface. */
+  --ec-green-100: #dcfae6;
+  --ec-green-200: #abefc6;
+  --ec-green-300: #75e0a7;
+  --ec-green-700: #067647;
+  --ec-green-800: #085d3a; /* white text 7.9:1 */
+
   /* Brand aliases */
   --ec-plum: var(--ec-plum-700);
   --ec-navy: var(--ec-ink-900);

@@ -64,7 +64,7 @@ export default function PageMeta() {
     const page = PAGES[path];
 
     if (page) {
-      document.title = page === 'home' ? t('seo.home.title') : `${t(`seo.${page}.title`)} - e-Cunga`;
+      document.title = page === 'home' ? t('seo.home.title') : `${t(`seo.${page}.title`)} - eCunga`;
       setMeta('description', t(`seo.${page}.description`));
       setMeta('robots', 'index, follow');
       setCanonical(`${SITE_URL}${path === '/' ? '/' : path}`);

@@ -45,7 +45,7 @@ const HeroScene = forwardRef<HTMLDivElement, HeroSceneProps>(function HeroScene(
             <span />
             <span />
             <span />
-            <b className={styles.chromeTitle}>e-Cunga</b>
+            <b className={styles.chromeTitle}>eCunga</b>
           </div>
           <div className={styles.baseBody}>
             <div className={styles.sidebar}>

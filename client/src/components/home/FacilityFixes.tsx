@@ -2,7 +2,7 @@ import { useI18n } from '../../i18n/I18nContext.tsx';
 import styles from './FacilityFixes.module.css';
 
 /*
- * /facilities: each problem with buying supplies today next to how e-Cunga
+ * /facilities: each problem with buying supplies today next to how eCunga
  * fixes it, one row per problem (before on the left, after on the right;
  * stacked on phones). Only fixes the product really has.
  */

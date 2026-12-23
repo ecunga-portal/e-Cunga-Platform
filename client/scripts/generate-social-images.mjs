@@ -47,7 +47,7 @@ const og = `
   <g transform="translate(72 64)">
     <rect width="52" height="52" rx="12" fill="${plum700}" stroke="#ffffff" stroke-opacity="0.5" stroke-width="2"/>
     <path d="${markPath}" fill="#ffffff" transform="scale(1.625)"/>
-    <text x="70" y="37" font-family="${font}" font-size="32" font-weight="800" fill="#ffffff">e-Cunga</text>
+    <text x="70" y="37" font-family="${font}" font-size="32" font-weight="800" fill="#ffffff">eCunga</text>
   </g>
 
   <!-- Copy -->
