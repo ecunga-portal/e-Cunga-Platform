@@ -50,81 +50,6 @@
   list-style: none;
 }
 
-/* The rail the REQ-0142 chip rides along (desktop journey only) */
-.track {
-  display: none;
-}
-
-:global([data-journey='on']) .track {
-  display: block;
-  position: relative;
-  height: 36px;
-  margin-bottom: var(--ec-space-4);
-}
-
-:global([data-journey='on']) .track::before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  right: 12.5%;
-  left: 12.5%;
-  border-top: 1px dashed var(--ec-color-border-warm-strong);
-}
-
-/* --x: the chip's centre in the track; --show fades it in; --absorb drops it into the last card */
-.chip {
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ec-space-2);
-  height: 36px;
-  padding: 0 var(--ec-space-3);
-  border: 1px solid var(--ec-color-action);
-  border-radius: var(--ec-radius-control);
-  background: var(--ec-color-surface);
-  box-shadow: var(--ec-shadow-md);
-  font-size: var(--ec-fs-xs);
-  line-height: var(--ec-lh-xs);
-  white-space: nowrap;
-  opacity: calc(var(--show, 0) * (1 - var(--absorb, 0)));
-  transform: translate(calc(var(--x, 0px) - 50%), calc(var(--absorb, 0) * 28px)) scale(calc(1 - 0.25 * var(--absorb, 0)));
-  will-change: transform, opacity;
-}
-
-.chipDot {
-  width: 8px;
-  height: 8px;
-  border-radius: var(--ec-radius-full);
-  background: var(--ec-color-action);
-}
-
-.chipId {
-  font-family: var(--ec-font-mono);
-  font-weight: var(--ec-fw-semibold);
-  color: var(--ec-color-text);
-}
-
-.chipLabels {
-  display: grid;
-  color: var(--ec-color-text-secondary);
-}
-
-.chipLabel {
-  grid-area: 1 / 1;
-  opacity: 0;
-  transition: opacity var(--ec-duration-fast) var(--ec-ease-standard);
-}
-
-.chip:not([data-sector]) .chipLabel[data-i='0'],
-.chip[data-sector='0'] .chipLabel[data-i='0'],
-.chip[data-sector='1'] .chipLabel[data-i='1'],
-.chip[data-sector='2'] .chipLabel[data-i='2'],
-.chip[data-sector='3'] .chipLabel[data-i='3'] {
-  opacity: 1;
-}
-
 .card {
   display: flex;
   flex-direction: column;
@@ -143,12 +68,6 @@
 .card:hover {
   transform: scale(1.03);
   box-shadow: var(--ec-shadow-lg);
-}
-
-/* The sector the travelling requisition is over */
-.card[data-current='true'] {
-  border-color: var(--ec-color-action);
-  box-shadow: var(--ec-shadow-md);
 }
 
 .icon {
@@ -181,11 +100,6 @@
   border-color: transparent;
   background: var(--ec-plum-700);
   color: var(--ec-ink-0);
-}
-
-.card:nth-child(odd)[data-current='true'] {
-  border-color: var(--ec-ink-0);
-  box-shadow: 0 0 0 3px var(--ec-plum-300), var(--ec-shadow-md);
 }
 
 .card:nth-child(odd) .icon {

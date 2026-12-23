@@ -99,11 +99,35 @@
 }
 
 .answer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ec-space-2);
   max-width: 620px;
   padding-bottom: var(--ec-space-5);
   font-size: var(--ec-fs-md);
   line-height: var(--ec-lh-md);
   color: var(--ec-color-text-secondary);
+}
+
+/* "See plans and prices →": the rest of the answer lives on its own page */
+.more {
+  border-radius: var(--ec-radius-sm);
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  font-weight: var(--ec-fw-semibold);
+  color: var(--ec-color-action-text);
+  text-decoration: none;
+}
+
+.more:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.more:focus-visible {
+  outline: none;
+  box-shadow: var(--ec-focus-ring);
 }
 
 @media (max-width: 1023px) {

@@ -3,7 +3,6 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ApiError, apiFetch } from '../../api/client.ts';
 import AuthIntro from '../../components/auth/AuthIntro.tsx';
 import SelectMenu from '../../components/auth/SelectMenu.tsx';
-import TrustedPartners from '../../components/auth/TrustedPartners.tsx';
 import { CONTACT } from '../../components/site/contactInfo.ts';
 import SiteIcon from '../../components/site/SiteIcon.tsx';
 import { useI18n } from '../../i18n/I18nContext.tsx';
@@ -11,8 +10,10 @@ import form from '../../components/auth/AuthForm.module.css';
 import styles from './ContactPage.module.css';
 
 /*
- * Contact (/contact): a plum panel with our details on the left, the form on
- * the right. The form starts with what the visitor wants (book a demo, ask a
+ * Contact (/contact): no hero band and no single big card. On the warm page,
+ * the title and three small contact cards (email, call or WhatsApp, where we
+ * are) sit on the left and the form has its own card on the right; phones
+ * show the title, the form, then the cards. The form starts with what the visitor wants (book a demo, ask a
  * question, get support); `?topic=demo` preselects it, which is where every
  * "Book a demo" button points. The server takes one message, so the topic is
  * sent as the message's first line for the team's inbox.
@@ -28,16 +29,15 @@ const TOPIC_PREFIX: Record<Topic, string> = {
   support: '[Support]',
 };
 
-/** Stored as these English values, as before; shown with the sign-up industry labels. */
+/**
+ * The same four industries as sign-up, stored as these English values and
+ * shown with the sign-up labels. The server keeps them as free text.
+ */
 const ORG_TYPES = [
   ['Healthcare', 'healthcare'],
-  ['Laboratory', 'lab'],
   ['Hotel / hospitality', 'hotel'],
   ['Retail & wholesale', 'retail'],
-  ['Industry / manufacturing', 'industry'],
-  ['Agribusiness', 'agri'],
   ['Government / NGO', 'gov'],
-  ['Other', 'other'],
 ] as const;
 
 type Field = 'firstName' | 'lastName' | 'email' | 'message';
@@ -121,46 +121,53 @@ export default function ContactPage() {
 
   return (
     <div className={styles.page}>
-      <div className={styles.shell}>
-        <aside className={styles.panel}>
-          <div className={styles.panelCopy}>
-            <p className={styles.eyebrow}>{t('contact.eyebrow')}</p>
-            <h1 className={styles.title}>{t('contact.title')}</h1>
-            <p className={styles.lead}>{t('contact.lead')}</p>
-          </div>
+      <div className={styles.layout}>
+        <header className={styles.intro}>
+          <h1 className={styles.title}>{t('contact.title')}</h1>
+          <p className={styles.lead}>{t('contact.lead')}</p>
+          <p className={styles.reply}>
+            <span className={styles.replyDot} aria-hidden />
+            {t('contact.replyTime')}
+          </p>
+        </header>
 
-          <ul className={styles.details}>
-            <li>
-              <a href={`mailto:${CONTACT.email}`} className={styles.item}>
-                <SiteIcon name="mail" />
+        <ul className={styles.cards} aria-label={t('contact.cardsLabel')}>
+          <li className={styles.card}>
+            <span className={styles.cardIcon}>
+              <SiteIcon name="mail" />
+            </span>
+            <div className={styles.cardBody}>
+              <p className={styles.cardLabel}>{t('contact.cardEmail')}</p>
+              <a href={`mailto:${CONTACT.email}`} className={styles.cardLink}>
                 {CONTACT.email}
               </a>
-            </li>
-            <li>
-              <a href={CONTACT.phoneHref} className={styles.item}>
-                <SiteIcon name="phone" />
+            </div>
+          </li>
+          <li className={styles.card}>
+            <span className={styles.cardIcon}>
+              <SiteIcon name="phone" />
+            </span>
+            <div className={styles.cardBody}>
+              <p className={styles.cardLabel}>{t('contact.cardCall')}</p>
+              <a href={CONTACT.phoneHref} className={styles.cardLink}>
                 {CONTACT.phone}
               </a>
-            </li>
-            <li>
-              <a href={CONTACT.whatsapp} target="_blank" rel="noreferrer" className={styles.item}>
-                <SiteIcon name="whatsapp" />
-                {t('marketing.footerWhatsapp')}
+              <a href={CONTACT.whatsapp} target="_blank" rel="noreferrer" className={styles.cardSub}>
+                {t('marketing.footerWhatsapp')} <span aria-hidden>→</span>
               </a>
-            </li>
-            <li className={styles.item}>
+            </div>
+          </li>
+          <li className={styles.card}>
+            <span className={styles.cardIcon}>
               <SiteIcon name="pin" />
-              <span>
-                {t('aboutPage.location')}
-                <span className={styles.itemMuted}>{t('marketing.footerHours')}</span>
-              </span>
-            </li>
-          </ul>
-
-          <p className={styles.reply}>{t('contact.replyTime')}</p>
-
-          <TrustedPartners />
-        </aside>
+            </span>
+            <div className={styles.cardBody}>
+              <p className={styles.cardLabel}>{t('contact.cardVisit')}</p>
+              <p className={styles.cardValue}>{t('aboutPage.location')}</p>
+              <p className={styles.cardMuted}>{t('marketing.footerHours')}</p>
+            </div>
+          </li>
+        </ul>
 
         <section className={styles.formCard} aria-labelledby="contact-form-title">
           {status === 'sent' ? (

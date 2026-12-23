@@ -1,14 +1,14 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useI18n } from '../../i18n/I18nContext.tsx';
+import HeroPartners from './HeroPartners.tsx';
 import HeroScene from './HeroScene.tsx';
-import ProblemSection from './ProblemSection.tsx';
 import RequisitionCard, { FLOW_STEPS, type FlowStep } from './RequisitionCard.tsx';
 import styles from './HomeJourney.module.css';
 
 /*
- * The top of the home page: the hero (with its exploded workspace), the
- * problem, and the How it works walkthrough, whose sticky stage card moves
+ * The top of the home page: the hero (with its exploded workspace) and the
+ * How it works walkthrough, whose sticky stage card moves
  * through the workflow as the steps scroll past. Each step names the role that
  * does it, so this section also covers "who does what". The card that flies
  * between sections lives in the page (usePageJourney); the `data-journey`
@@ -16,7 +16,7 @@ import styles from './HomeJourney.module.css';
  */
 
 /** Who does each step (labels are roles.<key>). */
-const STEP_ROLE: Record<FlowStep, 'clerk' | 'supervisor' | 'supplier' | 'accountant'> = {
+export const STEP_ROLE: Record<FlowStep, 'clerk' | 'supervisor' | 'supplier' | 'accountant'> = {
   request: 'clerk',
   approve: 'supervisor',
   compare: 'supplier',
@@ -25,15 +25,13 @@ const STEP_ROLE: Record<FlowStep, 'clerk' | 'supervisor' | 'supplier' | 'account
 };
 
 interface HomeJourneyProps {
-  /** Rendered under the hero buttons (the trusted-partner strip). */
-  heroFooter?: ReactNode;
   /** The page-long card journey is running: the hero card and the stage card make way for it. */
   journey: boolean;
 }
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
-export default function HomeJourney({ heroFooter, journey }: HomeJourneyProps) {
+export default function HomeJourney({ journey }: HomeJourneyProps) {
   const { t } = useI18n();
   const stepRefs = useRef<(HTMLElement | null)[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -91,10 +89,8 @@ export default function HomeJourney({ heroFooter, journey }: HomeJourneyProps) {
             </div>
           </div>
         </div>
-        {heroFooter ? <div className={styles.heroFooter}>{heroFooter}</div> : null}
+        <HeroPartners />
       </section>
-
-      <ProblemSection lane={journey} />
 
       <section id="how-it-works" className={styles.flow} aria-labelledby="how-it-works-title">
         <div className={styles.flowInner}>

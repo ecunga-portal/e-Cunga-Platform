@@ -1,13 +1,14 @@
 /*
- * The public site's links. The site is one landing page: every header link
- * scrolls to one of its sections (and highlights while that section is in
- * view). The footer repeats them as a sitemap, plus the few real pages.
+ * The public site's links. The home page is the product overview (reached from
+ * the logo, so it has no header link); every header link opens its own page,
+ * one per audience or question: Facilities, Suppliers, Pricing, About us,
+ * Contact. The footer repeats them as a sitemap, plus a few home sections.
  * Labels are marketing.nav.<key>.
  */
 
 export interface NavLinkItem {
   key: string;
-  /** A path, or `/#id` for a landing-page section (scrolls there). */
+  /** A path, or `/#id` for a home-page section (scrolls there). */
   to: string;
 }
 
@@ -16,24 +17,31 @@ export interface NavColumn {
   items: NavLinkItem[];
 }
 
-const HOW_IT_WORKS: NavLinkItem = { key: 'howItWorks', to: '/#how-it-works' };
-const FEATURES: NavLinkItem = { key: 'features', to: '/#features' };
-const PRICING: NavLinkItem = { key: 'pricing', to: '/#pricing' };
-const FAQ: NavLinkItem = { key: 'faq', to: '/#faq' };
-const CONTACT: NavLinkItem = { key: 'contact', to: '/#contact' };
+const FACILITIES: NavLinkItem = { key: 'facilities', to: '/facilities' };
+const SUPPLIERS: NavLinkItem = { key: 'suppliers', to: '/suppliers' };
+const PRICING: NavLinkItem = { key: 'pricing', to: '/pricing' };
+const ABOUT: NavLinkItem = { key: 'about', to: '/about' };
+const CONTACT: NavLinkItem = { key: 'contact', to: '/contact' };
 
-export const HEADER_LINKS: NavLinkItem[] = [HOW_IT_WORKS, FEATURES, PRICING, FAQ, CONTACT];
+export const HEADER_LINKS: NavLinkItem[] = [FACILITIES, SUPPLIERS, PRICING, ABOUT, CONTACT];
 
-/** Section id of a `/#id` link. */
-export const sectionId = (link: NavLinkItem) => link.to.split('#')[1] ?? '';
+/** The header link for the page at `pathname`, if any. */
+export const activeHeaderLink = (pathname: string) =>
+  HEADER_LINKS.find((link) => pathname === link.to || pathname.startsWith(`${link.to}/`)) ?? null;
 
 export const FOOTER_COLUMNS: NavColumn[] = [
   {
     key: 'product',
-    items: [HOW_IT_WORKS, FEATURES, { key: 'suppliers', to: '/#for-suppliers' }, PRICING],
+    items: [
+      { key: 'howItWorks', to: '/#how-it-works' },
+      { key: 'features', to: '/#features' },
+      FACILITIES,
+      SUPPLIERS,
+      PRICING,
+    ],
   },
   {
     key: 'company',
-    items: [{ key: 'about', to: '/about' }, CONTACT, FAQ],
+    items: [ABOUT, CONTACT, { key: 'faq', to: '/#faq' }],
   },
 ];

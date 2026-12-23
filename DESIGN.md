@@ -1,12 +1,12 @@
-# e-Cunga design system
+# eCunga design system
 
-How the public site looks and why: the landing page, `/contact`, `/about`, legal pages, sign in, sign up, password recovery and account activation. The dashboards (`/app/*`) have their own styles in `client/src/theme.css` and are owned by another developer; nothing here changes them.
+How the public site looks and why: the home page, `/facilities`, `/suppliers`, `/pricing`, `/contact`, `/about`, legal pages, sign in, sign up, password recovery and account activation. The dashboards (`/app/*`) have their own styles in `client/src/theme.css` and are owned by another developer; nothing here changes them.
 
 All values live in [`client/src/styles/tokens.css`](client/src/styles/tokens.css), loaded globally in `client/src/main.tsx`. Use the tokens, never raw values. If something you need is missing, add a token there first.
 
 ## Principles
 
-1. **Plum is the brand; ink does the work.** Plum (`#692751`) marks actions, links, focus, selection and a few strong bands (header and hero, Pricing, Contact, the plum cards). Text, borders and most surfaces are neutral ink. If everything is plum, nothing stands out.
+1. **Plum is the brand; ink does the work.** Plum (`#692751`) marks actions, links, focus, selection and a few strong bands (header and hero, the top of Pricing, the closing call-to-action card, the plum cards). Text, borders and most surfaces are neutral ink. If everything is plum, nothing stands out.
 2. **Compact over roomy.** When a page feels big, reduce sizes and spacing before anything else. Auth pages fit a small laptop window (1366×657) without scrolling.
 3. **One clear action.** One primary (plum) button per form or view. Everything else is an outline button or a text link.
 4. **Motion explains, never decorates.** Animate to show what changed or where something went (the travelling requisition, stacking cards). Hovers are quick colour or size changes. No blur-ins, no staggered build-ups, no moving buttons. Everything respects `prefers-reduced-motion`.
@@ -74,6 +74,8 @@ OKLCH-generated so steps are even. Use them only when no role fits (mostly on pl
 
 Aliases: `--ec-plum` (= plum-700), `--ec-navy` (= ink-900).
 
+**Green** (`--ec-green-100`, `-200`, `-300`, `-700`, `-800`): the success greens as a scale, for the one green surface, the last How it works card ("The order is closed"): green-800 background with a green-700 glow (white text 7.9:1), green-100 for secondary text, green-300 for the filled progress bar.
+
 ### Roles (use these)
 
 Roles say what a colour is *for*. They switch automatically in dark mode (`data-ec-theme="dark"` on `<html>`), so components need no dark-mode CSS.
@@ -111,7 +113,7 @@ Roles say what a colour is *for*. They switch automatically in dark mode (`data-
 
 ### On plum and navy
 
-Plum and navy surfaces (header, hero, Pricing, Contact, the footer, the auth panel, step cards, plum sector cards) follow the same recipe:
+Plum and navy surfaces (header, hero, the Pricing band, the call-to-action card, the footer, the auth panel, step cards, plum sector cards) follow the same recipe:
 
 - Text white; secondary text plum-100 (on plum) or ink-300 (on navy); small labels plum-200.
 - Tints and dividers are white at low opacity: `rgb(255 255 255 / 0.14)` for fills, `/ 0.18–0.24` for borders.
@@ -175,11 +177,11 @@ Allowed: colour and border changes, a small zoom on cards (scale 1.03), sliding 
 
 ### Public site
 
-- **Header** (`SiteHeader`): a full-width plum bar, 64px (56px below 1024px), fixed. Bold white links (at most five, all scrolling to landing sections), a light pill behind the current or hovered link, white "Get started". Gains a shadow once the page scrolls. Below 1024px the links move into a white drop-down sheet.
+- **Header** (`SiteHeader`): a full-width plum bar, 64px (56px below 1024px), fixed. Bold white links (at most five, each opening a page: Facilities, Suppliers, Pricing, About us, Contact; the logo goes home), a light pill behind the current page's or the hovered link, white "Get started". Gains a shadow once the page scrolls. Below 1024px the links move into a white drop-down sheet.
 - **Hero**: continues the header's plum edge to edge, so the two read as one block. Its glow sits low so the top edge matches the header's flat plum.
-- **Section rhythm**: hero (plum) · Problem (white) · How it works (band) · Features (white) · Sectors (band) · For suppliers (white) · Pricing (plum) · FAQ (white) · Contact (plum panel) · footer (near-black plum). How it works and Sectors stay light because they hold plum cards.
+- **Section rhythm**: home: hero (plum) · How it works (band) · Features (white) · audience cards (band) · FAQ (white) · call-to-action card (plum) · footer (near-black plum). `/facilities`: bento page hero (plum; the title across the top, then a white-tinted tile with the text and buttons beside the stock overview on a warm tile) · what changes, before and after (band) · the five steps (white) · Sectors (band) · open call to action (white). `/suppliers`: split page hero, no illustration (plum) · why list your products (white) · three supplier steps beside the inbox (band) · call to action as link rows (white). `/pricing`: a short plum band continuing the header (title, billing switch), the plan cards rising out of it onto white (each higher plan opens with "Everything in {plan}, plus:" and lists only what it adds) · a slim "Not sure which plan fits?" help bar (white). `/about`: centred hero with no illustration (plum) · story (white) · goals (warm) · who we serve, cards linking to /facilities and /suppliers (white) · a quiet centred close under a thin rule, no card. The FAQ is only on home. Each page closes with its own call to action, in its own words and style. How it works, the audience cards and Sectors stay light because they hold plum cards. A section that opens a page gives its title as the h1. Every page hero sits on the header's plum, so the header and hero read as one block on every page (contact has no hero). Heroes differ in layout (bento, split, centred; with or without an illustration), and closing calls to action differ in layout as well as colour (card or no card), so the pages don't all look like home. Keep them in the site's colours: plum, warm neutrals and white; no large navy blocks.
 - **Section heads**: an h2 (`4xl`, bold) and a lead (`lg`, secondary). Left-aligned where the travelling card needs the right side clear (How it works, Features), centred elsewhere.
-- **The travelling requisition** (`usePageJourney`, desktop only): one REQ-0142 card moves down the page through `data-journey` stops. It only moves through empty space and never covers text; where its next stop is across content, the current section takes it in and the next section shows its own version.
+- **The travelling requisition** (`usePageJourney`, home page, desktop only): one REQ-0142 card moves from the hero to the How it works stage and ends as this month's bar in the Features Reports tile. It only moves through empty space and never covers text.
 - **Footer** (`SiteFooter`): near-black plum (`--ec-plum-990`, `#12040d`): almost black, but warm, so it closes the page without reading as one more plum block. White text, the inverse logo, a white Subscribe button with plum text. Sitemap of the header links plus About and the legal pages.
 
 ### Auth pages
@@ -188,7 +190,7 @@ Allowed: colour and border changes, a small zoom on cards (scale 1.03), sliding 
 
 ### Contact
 
-One white card: a plum details panel on the left, the form on the right, one screen tall on desktop. Below 1024px the form comes first.
+No hero band and no single big card. On the warm page (`--ec-color-bg-warm`): the title, a reply-time note and three small white contact cards (email; call or WhatsApp; where we are) on the left, the form in its own white card on the right. Below 1024px: the title, the form, then the cards.
 
 ## Forms and controls
 

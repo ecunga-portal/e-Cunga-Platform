@@ -1,4 +1,9 @@
 User-agent: *
 Allow: /
+# Signed-in dashboards and one-time account links
+Disallow: /app/
+Disallow: /auth/
+Disallow: /reset-password
+Disallow: /activate-account
 
 Sitemap: https://ecunga.com/sitemap.xml

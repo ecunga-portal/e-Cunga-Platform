@@ -111,7 +111,7 @@ function StepBody({ step, draft }: { step: FlowStep; draft: boolean }) {
 
 interface RequisitionCardProps {
   step: FlowStep;
-  /** Who asked, under the code. Defaults to the pharmacy. */
+  /** Who asked, under the code. Defaults to Facility A. */
   requestedBy?: string;
   /** A new requisition with nothing in it yet (REQ-0143, "Draft"). */
   draft?: boolean;

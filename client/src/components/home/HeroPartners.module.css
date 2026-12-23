@@ -1,0 +1,200 @@
+/* "Trusted by": a full-width white strip under the plum hero. Still when the logos fit; swiped on phones, looped on desktop when they don't */
+
+.strip {
+  /* Above the travelling card (z-index 5), which slides behind the strip on its way down */
+  position: relative;
+  z-index: 6;
+  padding-block: var(--ec-space-6);
+  border-bottom: 1px solid var(--ec-color-border-warm);
+  background: var(--ec-color-bg);
+  font-family: var(--ec-font-brand);
+}
+
+.inner {
+  display: flex;
+  align-items: center;
+  gap: var(--ec-space-8);
+  width: min(var(--ec-container), 100% - 2 * var(--ec-gutter));
+  margin-inline: auto;
+}
+
+.label {
+  flex-shrink: 0;
+  margin: 0;
+  padding-right: var(--ec-space-8);
+  border-right: 1px solid var(--ec-color-border-warm);
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  font-weight: var(--ec-fw-semibold);
+  color: var(--ec-color-text-secondary);
+  white-space: nowrap;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--ec-space-3);
+  flex: 1;
+  min-width: 0;
+}
+
+.viewport {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* Looping: logos fade in and out at the edges */
+.viewport[data-loop] {
+  mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+}
+
+.track {
+  display: flex;
+  width: max-content;
+}
+
+.set {
+  display: flex;
+  align-items: center;
+  gap: var(--ec-space-4);
+  margin: 0;
+  padding: 0 var(--ec-space-4) 0 0; /* the gap between the two halves */
+  list-style: none;
+}
+
+.item {
+  display: flex;
+}
+
+/* Every logo sits in the same white chip, so they read as one row whatever their file's own padding */
+.logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 168px;
+  height: 64px;
+  padding: var(--ec-space-2) var(--ec-space-4);
+  box-sizing: border-box;
+  border: 1px solid var(--ec-color-border-warm);
+  border-radius: var(--ec-radius-lg);
+  background: var(--ec-color-surface);
+  transition:
+    border-color var(--ec-duration-fast) var(--ec-ease-standard),
+    box-shadow var(--ec-duration-fast) var(--ec-ease-standard);
+}
+
+.logo img {
+  display: block;
+  /* Set per logo from its trimmed shape, so every logo covers about the same area */
+  width: var(--logo-w, auto);
+  height: var(--logo-h, auto);
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+a.logo:hover {
+  border-color: var(--ec-color-border-warm-strong);
+  box-shadow: var(--ec-shadow-sm);
+}
+
+.logo:focus-visible {
+  outline: none;
+  box-shadow: var(--ec-focus-ring);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .viewport[data-loop] .track {
+    animation: partnersLoop var(--loop-duration, 40s) linear infinite;
+  }
+
+  .viewport[data-loop]:hover .track,
+  .viewport[data-loop]:focus-within .track,
+  .viewport[data-paused] .track {
+    animation-play-state: paused;
+  }
+}
+
+/* Phones, touch screens and reduced motion, when the logos don't fit: a row people swipe through */
+.viewport[data-swipe] {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  /* The last logo fades at the edge: a hint that there is more to swipe */
+  mask-image: linear-gradient(to right, black 85%, transparent);
+}
+
+.viewport[data-swipe]::-webkit-scrollbar {
+  display: none;
+}
+
+.viewport[data-swipe] .item {
+  scroll-snap-align: start;
+}
+
+/* Pause / play for the loop (WCAG 2.2.2) */
+.pause {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: var(--ec-control-sm);
+  height: var(--ec-control-sm);
+  padding: 0;
+  border: 1px solid var(--ec-color-border-warm-strong);
+  border-radius: var(--ec-radius-full);
+  background: var(--ec-color-surface);
+  color: var(--ec-color-text-secondary);
+  cursor: pointer;
+  transition:
+    border-color var(--ec-duration-fast) var(--ec-ease-standard),
+    color var(--ec-duration-fast) var(--ec-ease-standard);
+}
+
+.pause:hover {
+  border-color: var(--ec-color-text-tertiary);
+  color: var(--ec-color-text);
+}
+
+.pause:focus-visible {
+  outline: none;
+  box-shadow: var(--ec-focus-ring);
+}
+
+@keyframes partnersLoop {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Narrow screens: the label sits above the logos */
+@media (max-width: 767px) {
+  .strip {
+    padding-block: var(--ec-space-5);
+  }
+
+  .inner {
+    flex-direction: column;
+    gap: var(--ec-space-3);
+  }
+
+  .label {
+    padding-right: 0;
+    border-right: 0;
+  }
+
+  .row {
+    width: 100%;
+  }
+
+  .set {
+    gap: var(--ec-space-3);
+    padding-right: var(--ec-space-3);
+  }
+
+  .logo {
+    width: 136px;
+    height: 56px;
+  }
+}

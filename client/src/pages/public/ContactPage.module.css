@@ -1,128 +1,177 @@
-/* Contact page: plum details panel on the left, the form on the right, one screen tall on desktop */
+/* Contact page: on the warm page, the title and three small contact cards on the left, the form in its own card on the right */
 
 .page {
-  padding: var(--ec-space-4) 0 var(--ec-space-16);
+  padding: var(--ec-space-12) 0 var(--ec-space-20);
   font-family: var(--ec-font-brand);
   color: var(--ec-color-text);
+  background: var(--ec-color-bg-warm);
 }
 
 .page :where(h1, h2, p, ul) {
   margin: 0;
 }
 
-.shell {
+.layout {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-areas:
+    'intro form'
+    'cards form';
+  grid-template-rows: auto 1fr;
+  column-gap: var(--ec-space-16);
+  row-gap: var(--ec-space-8);
   width: min(var(--ec-container), 100% - 2 * var(--ec-gutter));
   margin-inline: auto;
-  border: 1px solid var(--ec-color-border-warm);
-  border-radius: var(--ec-radius-xl);
-  background: var(--ec-color-surface);
-  box-shadow: var(--ec-shadow-sm);
-  overflow: hidden;
 }
 
-/* ---------- Plum panel ---------- */
+/* ---------- Intro ---------- */
 
-.panel {
+.intro {
+  grid-area: intro;
   display: flex;
   flex-direction: column;
-  gap: var(--ec-space-8);
-  padding: var(--ec-space-10);
-  background:
-    radial-gradient(rgb(255 255 255 / 0.14) 1px, transparent 1.5px) 0 0 / 20px 20px,
-    radial-gradient(120% 80% at 50% 0%, var(--ec-plum-600) 0%, transparent 60%),
-    var(--ec-plum-700);
-  color: var(--ec-ink-0);
-}
-
-/* The partner logos (if any) sit at the bottom of the panel */
-.panel > div:last-child {
-  align-self: stretch;
-  margin-top: auto;
-}
-
-.panelCopy {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ec-space-3);
-}
-
-.eyebrow {
-  font-size: var(--ec-fs-xs);
-  line-height: var(--ec-lh-xs);
-  font-weight: var(--ec-fw-semibold);
-  letter-spacing: var(--ec-tracking-wide);
-  text-transform: uppercase;
-  color: rgb(255 255 255 / 0.72);
+  align-items: flex-start;
+  gap: var(--ec-space-4);
+  padding-top: var(--ec-space-4);
 }
 
 .title {
-  font-size: var(--ec-fs-4xl);
-  line-height: var(--ec-lh-4xl);
-  font-weight: var(--ec-fw-bold);
-  letter-spacing: var(--ec-tracking-tight);
+  font-size: var(--ec-fs-5xl);
+  line-height: var(--ec-lh-5xl);
+  font-weight: var(--ec-fw-extrabold);
+  letter-spacing: var(--ec-tracking-tighter);
 }
 
 .lead {
-  font-size: var(--ec-fs-md);
-  line-height: var(--ec-lh-md);
-  color: rgb(255 255 255 / 0.82);
+  max-width: 44ch;
+  font-size: var(--ec-fs-lg);
+  line-height: var(--ec-lh-lg);
+  color: var(--ec-color-text-secondary);
 }
 
-.details {
+.reply {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ec-space-2);
+  padding: var(--ec-space-1) var(--ec-space-3);
+  border: 1px solid var(--ec-color-success-border);
+  border-radius: var(--ec-radius-full);
+  background: var(--ec-color-success-bg);
+  color: var(--ec-color-success);
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  font-weight: var(--ec-fw-semibold);
+}
+
+.replyDot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--ec-radius-full);
+  background: var(--ec-color-success-solid);
+}
+
+/* ---------- Contact cards ---------- */
+
+.cards {
+  grid-area: cards;
   display: flex;
   flex-direction: column;
-  gap: var(--ec-space-4);
+  gap: var(--ec-space-3);
   padding: 0;
   list-style: none;
 }
 
-.item {
+.card {
   display: flex;
   align-items: flex-start;
-  gap: var(--ec-space-3);
-  border-radius: var(--ec-radius-sm);
-  color: rgb(255 255 255 / 0.9);
+  gap: var(--ec-space-4);
+  padding: var(--ec-space-5);
+  border: 1px solid var(--ec-color-border-warm);
+  border-radius: var(--ec-radius-lg);
+  background: var(--ec-color-surface);
+}
+
+.cardIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--ec-radius-md);
+  background: var(--ec-color-action-subtle);
+  color: var(--ec-color-action-text);
+}
+
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ec-space-0-5);
+  min-width: 0;
+}
+
+.cardLabel {
   font-size: var(--ec-fs-sm);
   line-height: var(--ec-lh-sm);
-  text-decoration: none;
+  font-weight: var(--ec-fw-medium);
+  color: var(--ec-color-text-tertiary);
+}
+
+.cardLink,
+.cardValue {
+  font-size: var(--ec-fs-md);
+  line-height: var(--ec-lh-md);
+  font-weight: var(--ec-fw-semibold);
+  color: var(--ec-color-text);
   overflow-wrap: anywhere;
 }
 
-.item > svg {
-  flex: none;
-  margin-top: 1px;
+.cardLink {
+  border-radius: var(--ec-radius-sm);
+  text-decoration: none;
 }
 
-a.item:hover {
-  color: var(--ec-ink-0);
+.cardLink:hover {
+  color: var(--ec-color-action-text);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-a.item:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px rgb(255 255 255 / 0.6);
-}
-
-.itemMuted {
-  display: block;
-  color: rgb(255 255 255 / 0.66);
-}
-
-.reply {
-  padding-top: var(--ec-space-5);
-  border-top: 1px solid rgb(255 255 255 / 0.18);
+.cardSub {
+  margin-top: var(--ec-space-1);
+  border-radius: var(--ec-radius-sm);
   font-size: var(--ec-fs-sm);
   line-height: var(--ec-lh-sm);
   font-weight: var(--ec-fw-semibold);
+  color: var(--ec-color-action-text);
+  text-decoration: none;
+}
+
+.cardSub:hover {
+  text-decoration: underline;
+}
+
+.cardLink:focus-visible,
+.cardSub:focus-visible {
+  outline: none;
+  box-shadow: var(--ec-focus-ring);
+}
+
+.cardMuted {
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  color: var(--ec-color-text-secondary);
 }
 
 /* ---------- Form ---------- */
 
 .formCard {
-  padding: var(--ec-space-10) var(--ec-space-12);
+  grid-area: form;
+  padding: var(--ec-space-10);
+  border: 1px solid var(--ec-color-border-warm);
+  border-radius: var(--ec-radius-xl);
+  background: var(--ec-color-surface);
+  box-shadow: var(--ec-shadow-md);
 }
 
 .fieldset {
@@ -217,19 +266,14 @@ a.item:focus-visible {
 
 /* ---------- Smaller screens ---------- */
 
-/* Short laptop screens: tighter rhythm so the whole form stays above the fold */
+/* Short laptop screens: tighter rhythm so the form stays above the fold */
 @media (max-height: 760px) and (min-width: 1024px) {
   .page {
-    padding-top: var(--ec-space-2);
-  }
-
-  .panel {
-    gap: var(--ec-space-6);
-    padding: var(--ec-space-8);
+    padding-top: var(--ec-space-8);
   }
 
   .formCard {
-    padding: var(--ec-space-6) var(--ec-space-10);
+    padding: var(--ec-space-6) var(--ec-space-8);
   }
 
   .formCard form {
@@ -237,8 +281,12 @@ a.item:focus-visible {
   }
 
   .title {
-    font-size: var(--ec-fs-3xl);
-    line-height: var(--ec-lh-3xl);
+    font-size: var(--ec-fs-4xl);
+    line-height: var(--ec-lh-4xl);
+  }
+
+  .card {
+    padding: var(--ec-space-4);
   }
 
   .textarea {
@@ -246,15 +294,19 @@ a.item:focus-visible {
   }
 }
 
+/* One column: the title, the form, then the cards */
 @media (max-width: 1023px) {
-  .shell {
+  .layout {
     grid-template-columns: 1fr;
+    grid-template-areas:
+      'intro'
+      'form'
+      'cards';
+    grid-template-rows: none;
   }
 
-  /* Form first; the details follow it */
-  .panel {
-    order: 2;
-    padding: var(--ec-space-8);
+  .intro {
+    padding-top: 0;
   }
 
   .formCard {
@@ -263,12 +315,20 @@ a.item:focus-visible {
 }
 
 @media (max-width: 640px) {
-  .title {
-    font-size: var(--ec-fs-3xl);
-    line-height: var(--ec-lh-3xl);
+  .page {
+    padding: var(--ec-space-8) 0 var(--ec-space-16);
   }
 
-  .panel,
+  .title {
+    font-size: var(--ec-fs-4xl);
+    line-height: var(--ec-lh-4xl);
+  }
+
+  .lead {
+    font-size: var(--ec-fs-md);
+    line-height: var(--ec-lh-md);
+  }
+
   .formCard {
     padding: var(--ec-space-6) var(--ec-space-5);
   }

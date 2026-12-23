@@ -210,26 +210,36 @@ button.link {
   background: currentColor;
   transition:
     top var(--ec-duration-base) var(--ec-ease-standard),
-    transform var(--ec-duration-base) var(--ec-ease-standard);
+    transform var(--ec-duration-base) var(--ec-ease-standard),
+    opacity var(--ec-duration-fast) var(--ec-ease-standard);
 }
 
-.burger i:first-child {
-  top: 1px;
+/* Three lines; when the menu is open the outer two cross into an X and the middle one fades out */
+.burger i:nth-child(1) {
+  top: 0;
 }
 
-.burger i:last-child {
-  top: 9px;
+.burger i:nth-child(2) {
+  top: 5px;
+}
+
+.burger i:nth-child(3) {
+  top: 10px;
 }
 
 .header[data-open='true'] .burger i {
   top: 5px;
 }
 
-.header[data-open='true'] .burger i:first-child {
+.header[data-open='true'] .burger i:nth-child(1) {
   transform: rotate(45deg);
 }
 
-.header[data-open='true'] .burger i:last-child {
+.header[data-open='true'] .burger i:nth-child(2) {
+  opacity: 0;
+}
+
+.header[data-open='true'] .burger i:nth-child(3) {
   transform: rotate(-45deg);
 }
 

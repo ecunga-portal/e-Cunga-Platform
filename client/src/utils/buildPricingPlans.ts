@@ -6,6 +6,8 @@ export interface PricingPlan {
   suffix: string;
   isCustom: boolean;
   points: string[];
+  /** The plan below this one: its card opens with "Everything in {plan}, plus:". */
+  includesFrom?: string;
   cta: string;
   link: string;
   highlight: boolean;
@@ -41,6 +43,7 @@ export function buildPricingPlans(
         suffix: t('pricing.suffixYr'),
         isCustom: false,
         points: proPts,
+        includesFrom: t('pricing.essential'),
         cta: t('marketing.getStarted'),
         link: '/register?plan=professional',
         highlight: true,
@@ -51,6 +54,7 @@ export function buildPricingPlans(
         suffix: '',
         isCustom: true,
         points: entPts,
+        includesFrom: t('pricing.professional'),
         cta: t('pricing.ctaSales'),
         link: '/contact?topic=demo',
         highlight: false,
@@ -75,6 +79,7 @@ export function buildPricingPlans(
       suffix: t('pricing.suffixMo'),
       isCustom: false,
       points: proPts,
+      includesFrom: t('pricing.essential'),
       cta: t('marketing.getStarted'),
       link: '/register?plan=professional',
       highlight: true,
@@ -85,6 +90,7 @@ export function buildPricingPlans(
       suffix: '',
       isCustom: true,
       points: entPts,
+      includesFrom: t('pricing.professional'),
       cta: t('pricing.ctaSales'),
       link: '/contact?topic=demo',
       highlight: false,

@@ -68,7 +68,7 @@ const PrivacyContent = () => (
 const TermsContent = () => (
   <div className={styles.legalContent}>
     <h2>1. Introduction</h2>
-    <p>e-Cunga Portal is a digital platform designed to support inventory management, procurement support, supplier connections, and related operational services for businesses, clinics, polyclinics, hospitals, institutions, and other users. These Terms apply to all users, including clients, suppliers, visitors, volunteers, and partners using the platform;</p>
+    <p>eCunga Portal is a digital platform designed to support inventory management, procurement support, supplier connections, and related operational services for businesses, clinics, polyclinics, hospitals, institutions, and other users. These Terms apply to all users, including clients, suppliers, visitors, volunteers, and partners using the platform;</p>
 
     <h2>2. Acceptance of Terms</h2>
     <p>By registering an account, accessing, or using eCunga Portal services, you confirm that you are legally capable of entering into binding agreements, the information you provide is accurate and complete, and you agree to follow these Terms and all applicable laws and regulations.</p>
@@ -130,7 +130,7 @@ const TermsContent = () => (
 const CookiesContent = () => (
   <div className={styles.legalContent}>
     <h2>1. Introduction</h2>
-    <p>e-Cunga Portal uses cookies and similar technologies to ensure the smooth functioning of our digital procurement and inventory solutions. This policy explains what cookies are, how we use them, and your choices regarding their use.</p>
+    <p>eCunga Portal uses cookies and similar technologies to ensure the smooth functioning of our digital procurement and inventory solutions. This policy explains what cookies are, how we use them, and your choices regarding their use.</p>
 
     <h2>2. What are Cookies?</h2>
     <p>Cookies are small text files stored on your device (computer, tablet, or mobile) when you visit a website. They help the platform recognize your device and remember your preferences and session information securely.</p>
@@ -138,7 +138,7 @@ const CookiesContent = () => (
     <h2>3. How We Use Cookies</h2>
     <p>We use cookies for the following critical purposes:</p>
     <ul>
-      <li><strong>Essential/Strictly Necessary Cookies:</strong> These are required for the e-Cunga Portal to function properly, including user authentication, protecting against CSRF attacks, and session management.</li>
+      <li><strong>Essential/Strictly Necessary Cookies:</strong> These are required for the eCunga Portal to function properly, including user authentication, protecting against CSRF attacks, and session management.</li>
       <li><strong>Preference Cookies:</strong> These remember your settings, such as language preference (e.g., English or Kinyarwanda) and theme selection (Light or Dark mode).</li>
       <li><strong>Analytics Cookies:</strong> We use these to understand how users interact with our platform, which helps us improve the user experience and optimize our supply chain services.</li>
     </ul>
@@ -147,7 +147,7 @@ const CookiesContent = () => (
     <p>We may use trusted third-party services (such as analytics or secure document storage) that may also place cookies on your device. We do not control these third-party cookies and recommend reviewing their respective privacy policies.</p>
 
     <h2>5. Managing Your Cookie Preferences</h2>
-    <p>You can control or delete cookies through your browser settings. However, please note that disabling essential cookies may impact your ability to use the e-Cunga Portal, including accessing your account or utilizing our inventory management tools.</p>
+    <p>You can control or delete cookies through your browser settings. However, please note that disabling essential cookies may impact your ability to use the eCunga Portal, including accessing your account or utilizing our inventory management tools.</p>
 
     <h2>6. Updates to this Policy</h2>
     <p>We may update our Cookies Policy from time to time to reflect changes in our practices or legal requirements. Updates will be posted on this page.</p>
@@ -164,16 +164,16 @@ const SecurityAssuranceContent = () => (
   <div className={styles.legalContent}>
     <h2>1. Overview</h2>
     <p>
-      e-Cunga Portal is a digital procurement and inventory platform used by hospitals, clinics, businesses, and suppliers.
+      eCunga Portal is a digital procurement and inventory platform used by hospitals, clinics, businesses, and suppliers.
       This document explains the security measures we apply to protect your account, workspace data, and communications.
     </p>
     <p>
       We implement reasonable, industry-standard safeguards appropriate to our service.
     </p>
 
-    <h2>2. Why you can trust e-Cunga with your data</h2>
+    <h2>2. Why you can trust eCunga with your data</h2>
     <p>
-      e-Cunga is built so your organisation&apos;s data stays private and accessible only to the right people.
+      eCunga is built so your organisation&apos;s data stays private and accessible only to the right people.
       We use multiple layers of protection together — not a single switch — so that stealing or exposing user data
       is difficult for attackers and accidental cross-company access is blocked by design.
     </p>
@@ -188,7 +188,7 @@ const SecurityAssuranceContent = () => (
       <li><strong>Secure recovery:</strong> Password reset links use one-time tokens stored as hashes and expire after one hour; in-app password changes require a verification code sent to your email.</li>
     </ul>
     <p>
-      No online system can promise that hacking is impossible, but e-Cunga applies these controls continuously so your
+      No online system can promise that hacking is impossible, but eCunga applies these controls continuously so your
       data is protected by industry-standard practices and monitored by your organisation&apos;s administrators.
     </p>
 
@@ -240,7 +240,7 @@ const SecurityAssuranceContent = () => (
     <h2>9. Your Responsibilities</h2>
     <ul>
       <li>Use a strong, unique password; change temporary passwords after first sign-in.</li>
-      <li>Never share credentials or reuse your e-Cunga password elsewhere.</li>
+      <li>Never share credentials or reuse your eCunga password elsewhere.</li>
       <li>Sign out on shared devices; grant roles only to people who need them.</li>
       <li>Report suspected unauthorized access promptly.</li>
     </ul>
@@ -296,7 +296,7 @@ export default function LegalNoticePage({ doc }: { doc: LegalDoc }) {
     <div className={styles.page}>
       <section className={styles.heroBand}>
         <div className={styles.containNarrow}>
-          <p className={styles.contactEyebrow}>e-Cunga Portal</p>
+          <p className={styles.contactEyebrow}>eCunga Portal</p>
           <h1 className={styles.contactTitle}>{cfg.title}</h1>
           <p className={styles.heroSub} style={{ textAlign: 'center' }}>
             {cfg.updated}

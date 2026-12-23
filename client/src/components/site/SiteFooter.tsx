@@ -163,7 +163,7 @@ export default function SiteFooter() {
 
       <div className={styles.base}>
         <p>
-          © {year} e-Cunga Portal. {t('marketing.footerRights')}
+          © {year} eCunga Portal. {t('marketing.footerRights')}
         </p>
         <div className={styles.legal}>
           <Link to="/privacy">{t('marketing.privacy')}</Link>

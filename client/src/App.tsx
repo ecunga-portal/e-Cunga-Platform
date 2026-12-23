@@ -11,6 +11,9 @@ import AuthShowcase from './components/auth/AuthShowcase.tsx';
 import HomePage from './pages/public/HomePage.tsx';
 import AboutPage from './pages/public/AboutPage.tsx';
 import ContactPage from './pages/public/ContactPage.tsx';
+import FacilitiesPage from './pages/public/FacilitiesPage.tsx';
+import PricingPage from './pages/public/PricingPage.tsx';
+import SuppliersPage from './pages/public/SuppliersPage.tsx';
 import LegalNoticePage from './pages/public/LegalNoticePage.tsx';
 import LoginPage from './pages/auth/LoginPage.tsx';
 import RegisterPage from './pages/auth/RegisterPage.tsx';
@@ -19,6 +22,7 @@ import ResetPasswordPage from './pages/auth/ResetPasswordPage.tsx';
 import ActivateAccountPage from './pages/auth/ActivateAccountPage.tsx';
 import OAuthCallbackPage from './pages/auth/OAuthCallbackPage.tsx';
 import ThemeDocumentSync from './components/ThemeDocumentSync.tsx';
+import PageMeta from './components/site/PageMeta.tsx';
 import { useI18n } from './i18n/I18nContext.tsx';
 import loadingStyles from './components/ProtectedRoute.module.css';
 
@@ -55,18 +59,21 @@ export default function App() {
       <I18nProvider>
       <BrowserRouter>
         <ThemeDocumentSync />
+        <PageMeta />
         <Routes>
           <Route element={<MainLayout />}>
             <Route index element={<HomePage />} />
-            <Route path="pricing" element={<Navigate to="/#pricing" replace />} />
+            <Route path="facilities" element={<FacilitiesPage />} />
+            <Route path="suppliers" element={<SuppliersPage />} />
+            <Route path="pricing" element={<PricingPage />} />
             <Route path="about" element={<AboutPage />} />
             <Route path="contact" element={<ContactPage />} />
             <Route path="privacy" element={<LegalNoticePage doc="privacy" />} />
             <Route path="terms" element={<LegalNoticePage doc="terms" />} />
             <Route path="cookies" element={<LegalNoticePage doc="cookies" />} />
             <Route path="security" element={<LegalNoticePage doc="security" />} />
-            {/* Pricing and the sector pages now live on the landing page. */}
-            <Route path="ecosystem/*" element={<Navigate to="/#sectors" replace />} />
+            {/* The old sector pages became the Facilities page. */}
+            <Route path="ecosystem/*" element={<Navigate to="/facilities" replace />} />
           </Route>
 
           <Route path="auth/callback" element={<OAuthCallbackPage />} />

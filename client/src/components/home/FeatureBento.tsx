@@ -3,11 +3,12 @@ import { useI18n } from '../../i18n/I18nContext.tsx';
 import styles from './FeatureBento.module.css';
 
 /*
- * Features as a bento grid: each tile pairs one outcome with a small HTML/CSS
- * illustration of the screen behind it. Sample data stays illustrative.
+ * What eCunga does for a facility, as a bento grid: each tile pairs one
+ * outcome with a small HTML/CSS illustration of the screen behind it, ending
+ * with a full-width tile on finding suppliers. Sample data stays illustrative.
  */
 
-type Tile = { key: string; wide?: boolean; art: ReactNode };
+type Tile = { key: string; wide?: boolean; full?: boolean; art: ReactNode };
 
 function StockArt() {
   const { t } = useI18n();
@@ -88,12 +89,43 @@ function MessageArt() {
   );
 }
 
+// Supervisors finding suppliers in the marketplace (illustrative names only).
+function SupplierArt() {
+  const { t } = useI18n();
+  const rows = [
+    { name: t('home.bento.artSupplierA'), cat: t('home.bento.artSupplierACat'), connected: false },
+    { name: t('home.bento.artSupplierB'), cat: t('home.bento.artSupplierBCat'), connected: true },
+  ];
+  return (
+    <div className={`${styles.panel} ${styles.suppliers}`}>
+      {rows.map((row) => (
+        <div key={row.name} className={styles.supplierRow}>
+          <span className={styles.avatar}>{row.name.slice(-1)}</span>
+          <span>
+            <span className={styles.panelTitle}>{row.name}</span>
+            <span className={styles.supplierMeta}>
+              {row.cat}
+              <span className={`${styles.pill} ${styles.pillInfo}`}>{t('home.bento.artVerified')}</span>
+            </span>
+          </span>
+          {row.connected ? (
+            <span className={`${styles.pill} ${styles.pillSuccess}`}>{t('home.bento.artConnected')}</span>
+          ) : (
+            <span className={styles.connect}>{t('home.bento.artConnect')}</span>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /* Approvals, proformas and payments are shown step by step in How it works. */
 const TILES: Tile[] = [
   { key: 'stock', wide: true, art: <StockArt /> },
   { key: 'reports', art: <ReportArt /> },
   { key: 'expiry', art: <ExpiryArt /> },
   { key: 'messages', wide: true, art: <MessageArt /> },
+  { key: 'suppliers', full: true, art: <SupplierArt /> },
 ];
 
 export default function FeatureBento() {
@@ -111,7 +143,10 @@ export default function FeatureBento() {
 
         <ul className={styles.grid}>
           {TILES.map((tile) => (
-            <li key={tile.key} className={tile.wide ? `${styles.tile} ${styles.tileWide}` : styles.tile}>
+            <li
+              key={tile.key}
+              className={[styles.tile, tile.wide && styles.tileWide, tile.full && styles.tileFull].filter(Boolean).join(' ')}
+            >
               <div className={styles.text}>
                 <h3 className={styles.tileTitle}>{t(`home.bento.${tile.key}Title`)}</h3>
                 <p className={styles.tileBody}>{t(`home.bento.${tile.key}Body`)}</p>

@@ -4,9 +4,11 @@ import { useI18n } from '../../i18n/I18nContext.tsx';
 import styles from './AboutPage.module.css';
 
 /*
- * /about: who e-Cunga is, why it exists, and who it serves.
+ * /about: who eCunga is, why it exists, and who it serves.
  * All copy comes from what the company already says about itself
  * (the home page's About text); no invented numbers, team or customers.
+ * The "who we serve" cards lead to /facilities and /suppliers, and the page
+ * closes quietly on white (no card), unlike the other pages' closings.
  */
 
 const GOALS: { key: string; icon: NavGlyphName }[] = [
@@ -22,7 +24,6 @@ export default function AboutPage() {
     <div className={styles.page}>
       <section className={styles.hero}>
         <div className={styles.inner}>
-          <p className={styles.eyebrow}>{t('aboutPage.eyebrow')}</p>
           <h1 className={styles.title}>{t('aboutPage.title')}</h1>
           <p className={styles.lead}>{t('aboutPage.lead')}</p>
           <p className={styles.location}>
@@ -38,16 +39,13 @@ export default function AboutPage() {
       <section className={styles.section} aria-labelledby="about-story">
         <div className={`${styles.inner} ${styles.story}`}>
           <header className={styles.storyHead}>
-            <p className={styles.eyebrow}>{t('aboutPage.storyEyebrow')}</p>
             <h2 id="about-story" className={styles.h2}>
               {t('aboutPage.storyTitle')}
             </h2>
           </header>
           <div className={styles.storyBody}>
-            <p className={styles.reveal}>{t('home.aboutP1')}</p>
-            <p className={styles.reveal}>{t('home.aboutP2')}</p>
-            <p className={styles.reveal}>{t('home.aboutP3')}</p>
-            <p className={styles.reveal}>{t('home.aboutP4')}</p>
+            <p className={styles.reveal}>{t('aboutPage.storyP1')}</p>
+            <p className={styles.reveal}>{t('aboutPage.storyP2')}</p>
           </div>
         </div>
       </section>
@@ -55,7 +53,6 @@ export default function AboutPage() {
       <section className={`${styles.section} ${styles.sectionWarm}`} aria-labelledby="about-goals">
         <div className={styles.inner}>
           <header className={styles.sectionHead}>
-            <p className={styles.eyebrow}>{t('aboutPage.goalsEyebrow')}</p>
             <h2 id="about-goals" className={styles.h2}>
               {t('aboutPage.goalsTitle')}
             </h2>
@@ -77,7 +74,6 @@ export default function AboutPage() {
       <section className={styles.section} aria-labelledby="about-who">
         <div className={styles.inner}>
           <header className={styles.sectionHead}>
-            <p className={styles.eyebrow}>{t('aboutPage.whoEyebrow')}</p>
             <h2 id="about-who" className={styles.h2}>
               {t('aboutPage.whoTitle')}
             </h2>
@@ -89,8 +85,8 @@ export default function AboutPage() {
               </span>
               <h3 className={styles.h3}>{t('aboutPage.whoOrgTitle')}</h3>
               <p className={styles.muted}>{t('aboutPage.whoOrgBody')}</p>
-              <Link to="/register" className={styles.textLink}>
-                {t('aboutPage.whoOrgCta')} <span aria-hidden>→</span>
+              <Link to="/facilities" className={styles.textLink}>
+                {t('home.audience.facilitiesLink')} <span aria-hidden>→</span>
               </Link>
             </article>
             <article className={`${styles.whoCard} ${styles.reveal}`}>
@@ -99,8 +95,8 @@ export default function AboutPage() {
               </span>
               <h3 className={styles.h3}>{t('aboutPage.whoSupplierTitle')}</h3>
               <p className={styles.muted}>{t('aboutPage.whoSupplierBody')}</p>
-              <Link to="/register?as=supplier" className={styles.textLink}>
-                {t('aboutPage.whoSupplierCta')} <span aria-hidden>→</span>
+              <Link to="/suppliers" className={styles.textLink}>
+                {t('home.audience.suppliersLink')} <span aria-hidden>→</span>
               </Link>
             </article>
           </div>
@@ -114,11 +110,11 @@ export default function AboutPage() {
           </h2>
           <p className={styles.ctaBody}>{t('aboutPage.ctaBody')}</p>
           <div className={styles.ctaActions}>
-            <Link to="/contact?topic=demo" className={styles.btnLight}>
+            <Link to="/contact?topic=demo" className={styles.btnPrimary}>
               {t('aboutPage.ctaPrimary')}
             </Link>
-            <Link to="/register" className={styles.btnGhost}>
-              {t('aboutPage.ctaSecondary')}
+            <Link to="/register" className={styles.ctaLink}>
+              {t('aboutPage.ctaSecondary')} <span aria-hidden>→</span>
             </Link>
           </div>
         </div>
