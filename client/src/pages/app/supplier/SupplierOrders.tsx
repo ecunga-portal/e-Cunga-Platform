@@ -1,34 +1,12 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useFlash } from '../../../context/FlashContext.tsx';
 import { apiUploadMedia } from '../../../api/client.ts';
 import { validatePdfUpload } from '../../../utils/uploadValidation.ts';
 import { resolvePortalDocumentUrl } from '../../../components/InvoiceDocumentActions.tsx';
 import { useShellSearchQuery } from '../../../hooks/useShellSearchQuery.ts';
-import {
-  ActionButton,
-  Avatar,
-  Callout,
-  DocLink,
-  EmptyState,
-  Field,
-  FilterSelect,
-  Icon,
-  Modal,
-  PageHeader,
-  Pagination,
-  PdfDropzone,
-  Pill,
-  RowActions,
-  Segmented,
-  Select,
-  Switch,
-  UploadProgress,
-  cx,
-  usePaged,
-  styles as s,
-  type IconName,
-} from './ui.tsx';
+import { DetailPage } from '../workspace/DetailWindow.tsx';
+import { Paged, ActionButton, Avatar, Callout, DocLink, EmptyState, Field, FilterSelect, Icon, Modal, PageHeader, Pagination, PdfDropzone, Pill, RowActions, Segmented, Select, Switch, UploadProgress, cx, usePaged, styles as s,  } from '../workspace/ui.tsx';
 import {
   PAYMENT_META,
   PRIORITY_META,
@@ -93,14 +71,6 @@ const SORT_OPTIONS = [
 
 type SortKey = (typeof SORT_OPTIONS)[number]['key'];
 
-/** Status cards double as quick stage filters. Dark cards alternate like the overview. */
-const STAGE_CARDS: { key: OrderStage; label: string; hint: string; icon: IconName; dark?: boolean }[] = [
-  { key: 'new', label: 'To quote', hint: 'New purchase orders', icon: 'inbox', dark: true },
-  { key: 'quoted', label: 'Under review', hint: 'With health facilities', icon: 'clock' },
-  { key: 'approved', label: 'Invoice due', hint: 'Attach your tax invoice', icon: 'receipt', dark: true },
-  { key: 'completed', label: 'Completed', hint: 'Delivered and closed', icon: 'checkCircle' },
-];
-
 /* ── Order row ───────────────────────────────────────────────────────────── */
 
 /** Downloads the printable order sheet; shared by the list rows and the order page. */
@@ -139,26 +109,27 @@ export function OrderRow({
   const urgent = order.priority === 'critical' || order.priority === 'high';
   const count = order.lines.length;
   return (
-    <div className={cx(s.ordRow, s.ordRowStatic)}>
+    <div className={cx(s.ordRow, s.ordRowStatic, s.ordRowPo)}>
       <span className={s.ordAvatarWrap}>
         <Avatar name={order.facility} src={order.facilityLogo} className={s.ordAvatar} />
         {unread ? <span className={s.ordUnread} aria-label="Not opened yet" /> : null}
       </span>
       <button type="button" className={s.ordMain} onClick={onOpen}>
         <span className={s.ordFacility}>{order.facility}</span>
-        <span className={s.ordMeta}>
+        <span className={cx(s.ordMeta, s.ordRef)}>
           <span className={s.ref}>{order.ref}</span>
-          {order.department ? ` · ${order.department}` : ''} · {count} item{count === 1 ? '' : 's'}
         </span>
       </button>
       <span className={s.ordItems} title={order.itemSummary}>
-        {order.itemSummary}
+        {count} item{count === 1 ? '' : 's'} · {order.itemSummary}
       </span>
       <span className={s.ordTags}>
         {urgent ? <Pill tone={pr.tone}>{pr.label}</Pill> : null}
         <Pill tone={stage.tone}>{stage.short}</Pill>
       </span>
-      <span className={s.ordWhen}>{relativeTime(order.receivedAt)}</span>
+      <span className={s.ordWhen} title={relativeTime(order.receivedAt)}>
+        {shortDate(order.receivedAt)}
+      </span>
       <RowActions>
         <ActionButton icon="eye" label="View" onClick={onOpen} />
         <ActionButton icon="printer" label={`Download order sheet ${order.ref}`} iconOnly disabled={downloading} onClick={onDownload} />
@@ -249,37 +220,9 @@ export default function SupplierOrders() {
     setTab('all');
   }
 
-  if (selected) {
-    return <OrderDetail key={selected.id} order={selected} onBack={closeOrder} />;
-  }
-
   return (
     <div className={s.page}>
       <PageHeader title="Purchase orders" subtitle="Quote, invoice and track orders from health facilities" />
-
-      <section className={s.figRow} aria-label="Orders by stage">
-        {STAGE_CARDS.map((c) => {
-          const active = tab === c.key;
-          return (
-            <button
-              key={c.key}
-              type="button"
-              aria-pressed={active}
-              className={cx(s.fig, c.dark && s.figDark, active && s.figActive)}
-              onClick={() => setTab(active ? 'all' : c.key)}
-            >
-              <span className={s.figTop}>
-                <span className={s.figLabel}>{c.label}</span>
-                <span className={s.figIcon}>
-                  <Icon name={c.icon} size={18} />
-                </span>
-              </span>
-              <span className={s.figValue}>{counts[c.key] ?? 0}</span>
-              <span className={s.figSub}>{c.hint}</span>
-            </button>
-          );
-        })}
-      </section>
 
       <section className={s.ordPanel}>
         <div className={s.ordFilters} role="search">
@@ -287,7 +230,7 @@ export default function SupplierOrders() {
             <Icon name="search" size={17} />
             <input
               type="search"
-              placeholder="Search facility, order number or item"
+              placeholder="Search orders"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               aria-label="Search orders"
@@ -312,7 +255,7 @@ export default function SupplierOrders() {
 
         {visible.length ? (
           <div className={s.ordList}>
-            <div className={cx(s.ordRow, s.ordRowStatic, s.ordHead)} aria-hidden="true">
+            <div className={cx(s.ordRow, s.ordRowStatic, s.ordRowPo, s.ordHead)} aria-hidden="true">
               <span />
               <span>Health facility</span>
               <span className={s.ordItems}>Items</span>
@@ -342,11 +285,32 @@ export default function SupplierOrders() {
           />
         )}
       </section>
+
+      {selected ? <OrderDetail key={selected.id} order={selected} onBack={closeOrder} /> : null}
     </div>
   );
 }
 
-/* ── Order drawer ────────────────────────────────────────────────────────── */
+/**
+ * Opens an order in its window right where you are (dashboard, reports, a stock movement),
+ * instead of sending you to the orders page.
+ */
+export function useOrderWindow() {
+  const { orders, markOrderSeen } = useSupplierWorkspace();
+  const [openId, setOpenId] = useState('');
+  const order = openId ? orders.find((o) => o.id === openId) || null : null;
+  const openOrder = useCallback(
+    (id: string) => {
+      markOrderSeen(id);
+      setOpenId(id);
+    },
+    [markOrderSeen]
+  );
+  const orderWindow = order ? <OrderDetail key={order.id} order={order} onBack={() => setOpenId('')} /> : null;
+  return { openOrder, orderWindow };
+}
+
+/* ── Order window ────────────────────────────────────────────────────────── */
 
 const STEPS = ['Order received', 'Quotation sent', 'Quotation approved', 'Invoice attached', 'Delivery confirmed'];
 
@@ -373,17 +337,15 @@ function Stepper({ order }: { order: SupplierOrder }) {
 function OrderDetail({ order, onBack }: { order: SupplierOrder; onBack: () => void }) {
   const { currency } = useSupplierWorkspace();
   const sheet = useOrderSheet();
-  const topRef = useRef<HTMLDivElement>(null);
   const nextRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    topRef.current?.scrollIntoView({ block: 'start' });
-  }, [order.id]);
 
   const stage = STAGE_META[order.stage];
   const pr = PRIORITY_META[order.priority] || PRIORITY_META.normal;
   const inv = order.invoice;
   const cur = order.currency || currency;
-  const count = order.lines.length;
+  const paidPct = order.amount > 0 ? Math.min(100, Math.round((order.amountPaid / order.amount) * 100)) : 0;
+  const dueBy = inv?.paymentDeadline || inv?.dueDate;
+  const ageDays = Math.max(0, Math.floor((Date.now() - ts(order.receivedAt)) / 86_400_000));
   const canConfirmDelivery = order.stage === 'invoiced' && deliverySettled(order);
   const nextAction =
     order.stage === 'new' ? 'Write quotation' : order.stage === 'approved' ? 'Attach tax invoice' : canConfirmDelivery ? 'Confirm delivery' : '';
@@ -400,11 +362,7 @@ function OrderDetail({ order, onBack }: { order: SupplierOrder; onBack: () => vo
   ];
 
   return (
-    <div className={cx(s.page, s.odPage)} ref={topRef}>
-      <button type="button" className={s.pdBack} onClick={onBack}>
-        <Icon name="chevronRight" size={16} className={s.pdBackIcon} /> Purchase orders
-      </button>
-
+    <DetailPage backLabel="Purchase orders" onBack={onBack} scrollKey={order.id}>
       <header className={s.pdHead}>
         <Avatar name={order.facility} src={order.facilityLogo} className={s.pdAvatar} />
         <div className={s.pdTitleBlock}>
@@ -436,49 +394,6 @@ function OrderDetail({ order, onBack }: { order: SupplierOrder; onBack: () => vo
         </div>
       </header>
 
-      <section className={s.figRow} aria-label="Order summary">
-        <div className={cx(s.fig, s.figDark)}>
-          <span className={s.figTop}>
-            <span className={s.figLabel}>Order value</span>
-            <span className={s.figIcon}>
-              <Icon name="receipt" size={18} />
-            </span>
-          </span>
-          <span className={s.figValue}>{inv ? compactMoney(order.amount, cur) : '—'}</span>
-          <span className={s.figSub}>{inv ? money(order.amount, cur) : 'Not quoted yet'}</span>
-        </div>
-        <div className={s.fig}>
-          <span className={s.figTop}>
-            <span className={s.figLabel}>Items</span>
-            <span className={s.figIcon}>
-              <Icon name="box" size={18} />
-            </span>
-          </span>
-          <span className={s.figValue}>{count}</span>
-          <span className={s.figSub}>{count === 1 ? 'Requested line' : 'Requested lines'}</span>
-        </div>
-        <div className={cx(s.fig, s.figDark)}>
-          <span className={s.figTop}>
-            <span className={s.figLabel}>Paid</span>
-            <span className={s.figIcon}>
-              <Icon name="wallet" size={18} />
-            </span>
-          </span>
-          <span className={s.figValue}>{order.payment ? compactMoney(order.amountPaid, cur) : '—'}</span>
-          <span className={s.figSub}>{order.payment ? `${money(order.balance, cur)} balance` : 'No invoice yet'}</span>
-        </div>
-        <div className={s.fig}>
-          <span className={s.figTop}>
-            <span className={s.figLabel}>Received</span>
-            <span className={s.figIcon}>
-              <Icon name="calendar" size={18} />
-            </span>
-          </span>
-          <span className={cx(s.figValue, s.pdFigDate)}>{shortDate(order.receivedAt)}</span>
-          <span className={s.figSub}>{relativeTime(order.receivedAt)}</span>
-        </div>
-      </section>
-
       <Stepper order={order} />
 
       {order.stage === 'cancelled' ? (
@@ -495,17 +410,18 @@ function OrderDetail({ order, onBack }: { order: SupplierOrder; onBack: () => vo
             </div>
           ) : (
             <>
-              {order.stage === 'approved' ? (
-                <div ref={nextRef} className={s.odAnchor}>
-                  <FinalInvoicePanel order={order} />
-                </div>
-              ) : null}
               {order.stage === 'invoiced' ? (
                 <div ref={canConfirmDelivery ? nextRef : undefined} className={s.odAnchor}>
                   <ConfirmDeliveryPanel order={order} />
                 </div>
               ) : null}
+              {/* The items come first, so you check what was approved before attaching its invoice. */}
               <ItemsCard order={order} />
+              {order.stage === 'approved' ? (
+                <div ref={nextRef} className={s.odAnchor}>
+                  <FinalInvoicePanel order={order} />
+                </div>
+              ) : null}
               {DELIVERABLE_STAGES.includes(order.stage) ? <StockOutCard order={order} /> : null}
               <DocumentsCard order={order} />
             </>
@@ -535,16 +451,40 @@ function OrderDetail({ order, onBack }: { order: SupplierOrder; onBack: () => vo
           {order.payment && inv ? <PaymentCard order={order} /> : null}
         </div>
       </div>
-    </div>
-  );
-}
 
-function KV({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <div className={s.kvLabel}>{label}</div>
-      <div className={s.kvValue}>{value}</div>
-    </div>
+      <section className={s.figRow} aria-label="Order summary">
+        <div className={cx(s.fig, s.figDark)}>
+          <span className={s.figTop}>
+            <span className={s.figLabel}>Order value</span>
+          </span>
+          <span className={s.figValue}>{inv ? compactMoney(order.amount, cur) : '—'}</span>
+          <span className={s.figSub}>{inv ? money(order.amount, cur) : 'Not quoted yet'}</span>
+        </div>
+        <div className={s.fig}>
+          <span className={s.figTop}>
+            <span className={s.figLabel}>Paid</span>
+          </span>
+          <span className={s.figValue}>{order.payment ? compactMoney(order.amountPaid, cur) : '—'}</span>
+          <span className={s.figSub}>{order.payment ? `${paidPct}% of the order` : 'No invoice yet'}</span>
+        </div>
+        <div className={s.fig}>
+          <span className={s.figTop}>
+            <span className={s.figLabel}>Still due</span>
+          </span>
+          <span className={s.figValue}>{order.payment ? compactMoney(order.balance, cur) : '—'}</span>
+          <span className={s.figSub}>
+            {!order.payment ? 'No invoice yet' : order.balance <= 0 ? 'Paid in full' : dueBy ? `Due ${shortDate(dueBy)}` : 'No due date'}
+          </span>
+        </div>
+        <div className={s.fig}>
+          <span className={s.figTop}>
+            <span className={s.figLabel}>Received</span>
+          </span>
+          <span className={cx(s.figValue, s.pdFigDate)}>{shortDate(order.receivedAt)}</span>
+          <span className={s.figSub}>{ageDays === 0 ? 'Today' : ageDays === 1 ? 'Yesterday' : `${ageDays} days ago`}</span>
+        </div>
+      </section>
+    </DetailPage>
   );
 }
 
@@ -558,32 +498,36 @@ function ItemsCard({ order }: { order: SupplierOrder }) {
           {order.lines.length} item{order.lines.length === 1 ? '' : 's'}
         </span>
       </div>
-      <div className={s.tableWrap}>
-        <table className={s.table}>
-          <thead>
-            <tr>
-              <th>Item</th>
-              <th className={s.alignRight}>Requested</th>
-              {showSupplied ? <th className={s.alignRight}>Quoted</th> : null}
-            </tr>
-          </thead>
-          <tbody>
-            {order.lines.map((l, i) => (
-              <tr key={`${l.description}-${i}`}>
-                <td className={s.cellTitle}>{l.description}</td>
-                <td className={cx(s.alignRight, s.num)}>
-                  {(Number(l.quantity) || 0).toLocaleString()} {l.unit}
-                </td>
-                {showSupplied ? (
-                  <td className={cx(s.alignRight, s.num)}>
-                    {l.suppliedQuantity != null ? `${Number(l.suppliedQuantity).toLocaleString()} ${l.unit}` : '—'}
-                  </td>
-                ) : null}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <Paged rows={order.lines} size={10} noun="item">
+        {(page) => (
+          <div className={s.tableWrap}>
+            <table className={s.table}>
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th className={s.alignRight}>Requested</th>
+                  {showSupplied ? <th className={s.alignRight}>Quoted</th> : null}
+                </tr>
+              </thead>
+              <tbody>
+                {page.map((l, i) => (
+                  <tr key={`${l.description}-${i}`}>
+                    <td className={s.cellTitle}>{l.description}</td>
+                    <td className={cx(s.alignRight, s.num)}>
+                      {(Number(l.quantity) || 0).toLocaleString()} {l.unit}
+                    </td>
+                    {showSupplied ? (
+                      <td className={cx(s.alignRight, s.num)}>
+                        {l.suppliedQuantity != null ? `${Number(l.suppliedQuantity).toLocaleString()} ${l.unit}` : '—'}
+                      </td>
+                    ) : null}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Paged>
     </section>
   );
 }
@@ -746,7 +690,7 @@ function DocumentsCard({ order }: { order: SupplierOrder }) {
       <div className={s.cardHead}>
         <h3 className={s.cardTitle}>Documents</h3>
       </div>
-      <div className={cx(s.cardBody, s.stack)} style={{ gap: '0.75em' }}>
+      <div className={cx(s.cardBody, s.stack, s.odGap12)}>
         {quote ? (
           <DocLink title="Quotation / proforma" sub={`${inv.reference || 'Quotation'} · ${money(order.amount, order.currency)}`} href={quote} />
         ) : null}
@@ -799,28 +743,38 @@ function PaymentCard({ order }: { order: SupplierOrder }) {
         <h3 className={s.cardTitle}>Payment</h3>
         <Pill tone={PAYMENT_META[order.payment].tone}>{PAYMENT_META[order.payment].label}</Pill>
       </div>
-      <div className={cx(s.cardBody, s.stack)} style={{ gap: '1em' }}>
-        <div className={s.kvGrid}>
-          <KV label="Quotation total" value={money(order.amount, order.currency)} />
-          <KV label="Received" value={money(order.amountPaid, order.currency)} />
-          <KV label="Balance due" value={money(order.balance, order.currency)} />
-          {inv.paidAt ? <KV label="Paid on" value={shortDate(inv.paidAt)} /> : deadline ? <KV label="Payment deadline" value={shortDate(deadline)} /> : null}
-          {channel && received ? <KV label="Method" value={channel} /> : null}
-        </div>
-        <div className={s.progress} aria-label={`${pct}% paid`}>
-          <div className={s.progressBar} style={{ width: `${pct}%`, background: 'var(--sp-ok)' }} />
+      <dl className={s.pdList}>
+        {[
+          { label: 'Quotation total', value: money(order.amount, order.currency) },
+          { label: 'Received', value: money(order.amountPaid, order.currency) },
+          { label: 'Balance due', value: money(order.balance, order.currency) },
+          ...(inv.paidAt ? [{ label: 'Paid on', value: shortDate(inv.paidAt) }] : deadline ? [{ label: 'Payment deadline', value: shortDate(deadline) }] : []),
+          ...(channel && received ? [{ label: 'Method', value: channel }] : []),
+        ].map((r) => (
+          <div key={r.label} className={s.pdListRow}>
+            <dt>{r.label}</dt>
+            <dd>{r.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className={cx(s.cardBody, s.stack, s.odGap16)}>
+        <div className={s.odPaid}>
+          <span className={s.odPaidLabel}>{pct}% paid</span>
+          <div className={s.progress} role="img" aria-label={`${pct}% paid`}>
+            <div className={cx(s.progressBar, s.progressOk)} style={{ width: `${pct}%` }} />
+          </div>
         </div>
         {inv.status === 'creditPurchase' ? (
-          <p className={cx(s.small, s.muted)}>Credit purchase: paid on the agreed credit terms.</p>
+          <p className={cx(s.small, s.muted)}>Credit purchase: paid on the agreed credit terms</p>
         ) : null}
         {proofs.length ? (
-          <div className={s.stack} style={{ gap: '0.5em' }}>
+          <div className={cx(s.stack, s.odGap8)}>
             {proofs.map((p) => (
               <DocLink key={p.href} title="Proof of payment" sub={p.sub} href={p.href} />
             ))}
           </div>
         ) : received ? (
-          <p className={cx(s.small, s.muted)}>No proof of payment uploaded by the facility yet.</p>
+          <p className={cx(s.small, s.muted)}>No proof of payment from the facility yet</p>
         ) : null}
         {received ? (
           <div className={s.payReceipt}>
@@ -917,7 +871,7 @@ function ReceiptModal({ order, onClose }: { order: SupplierOrder; onClose: () =>
         </>
       }
     >
-      <div className={s.totals} style={{ justifySelf: 'stretch', width: 'auto' }}>
+      <div className={cx(s.totals, s.odTotalsWide)}>
         <div className={s.totalRow}>
           <span className={s.muted}>Order total</span>
           <span>{money(order.amount, order.currency)}</span>
@@ -986,14 +940,14 @@ function ConfirmDeliveryPanel({ order }: { order: SupplierOrder }) {
           <p className={s.cardSub}>Upload the delivery note signed by {order.facility} to complete this order</p>
         </div>
       </div>
-      <div className={cx(s.cardBody, s.stack)} style={{ gap: '1em' }}>
+      <div className={cx(s.cardBody, s.stack, s.odGap16)}>
         {file ? (
           <div className={s.docChip}>
             <span className={s.docIcon}>
               <Icon name="file" />
             </span>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div className={s.strong} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <div className={s.odGrow}>
+              <div className={cx(s.strong, s.odTrunc)}>
                 {file.name}
               </div>
               <div className={cx(s.small, s.muted)}>{(file.size / 1024 / 1024).toFixed(2)} MB</div>
@@ -1006,7 +960,7 @@ function ConfirmDeliveryPanel({ order }: { order: SupplierOrder }) {
           <PdfDropzone onFile={(f) => validatePdfUpload(f, showFlash) && setFile(f)} title="Drop the signed delivery note (PDF) or click to browse" />
         )}
         {progress != null ? <UploadProgress percent={progress} /> : null}
-        <div className={s.soFoot} style={{ padding: 0, border: 0 }}>
+        <div className={cx(s.soFoot, s.odFootBare)}>
           <span className={cx(s.small, s.muted)}>The facility can also confirm it by uploading their goods received note</span>
           <button type="button" className={s.btnPrimary} disabled={!file || busy} onClick={submit}>
             <Icon name="checkCircle" size={16} /> {busy ? 'Confirming…' : 'Confirm delivery'}
@@ -1052,21 +1006,21 @@ function FinalInvoicePanel({ order }: { order: SupplierOrder }) {
   }
 
   return (
-    <section className={s.card} style={{ borderColor: 'color-mix(in srgb, var(--sp-warn) 40%, var(--ec-border))' }}>
+    <section className={cx(s.card, s.odCardWarn)}>
       <div className={s.cardHead}>
         <div>
           <h3 className={s.cardTitle}>Attach the final tax invoice</h3>
           <p className={s.cardSub}>Approved for {money(order.amount, order.currency)}</p>
         </div>
       </div>
-      <div className={cx(s.cardBody, s.stack)} style={{ gap: '1em' }}>
+      <div className={cx(s.cardBody, s.stack, s.odGap16)}>
         {file ? (
           <div className={s.docChip}>
             <span className={s.docIcon}>
               <Icon name="file" />
             </span>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div className={s.strong} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <div className={s.odGrow}>
+              <div className={cx(s.strong, s.odTrunc)}>
                 {file.name}
               </div>
               <div className={cx(s.small, s.muted)}>{(file.size / 1024 / 1024).toFixed(2)} MB</div>
@@ -1079,7 +1033,7 @@ function FinalInvoicePanel({ order }: { order: SupplierOrder }) {
           <PdfDropzone onFile={pick} title="Drop the tax invoice (PDF) or click to browse" />
         )}
         {progress != null ? <UploadProgress percent={progress} /> : null}
-        <div className={s.row} style={{ justifyContent: 'flex-end' }}>
+        <div className={cx(s.row, s.odEnd)}>
           <button type="button" className={s.btnPrimary} disabled={!file || busy} onClick={submit}>
             <Icon name="upload" size={16} /> {busy ? 'Attaching…' : 'Attach invoice'}
           </button>
@@ -1217,8 +1171,8 @@ function QuotationComposer({ order, currency }: { order: SupplierOrder; currency
       <span className={s.docIcon}>
         <Icon name="file" />
       </span>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div className={s.strong} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+      <div className={s.odGrow}>
+        <div className={cx(s.strong, s.odTrunc)}>
           {file.name}
         </div>
         <div className={cx(s.small, s.muted)}>{(file.size / 1024 / 1024).toFixed(2)} MB</div>

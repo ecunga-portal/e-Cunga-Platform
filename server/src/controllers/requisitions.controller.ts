@@ -124,6 +124,30 @@ export async function reviewRequisition(req: Request, res: Response) {
     const decision = req.body?.decision === 'rejected' ? 'rejected' : 'approved';
     const note = String(req.body?.note || '');
 
+    /* The supervisor may change quantities or drop items before approving. Lines sent with
+       quantity 0 are removed; leaving the field out keeps the clerk's lines as they are. */
+    let linesEdited = false;
+    if (decision === 'approved' && Array.isArray(req.body?.lines)) {
+      const edited = (req.body.lines as LineInput[])
+        .map((line) => ({
+          description: String(line.description || '').trim(),
+          quantity: Math.max(0, Number(line.quantity) || 0),
+          unit: String(line.unit || 'units'),
+          estimatedCost: Math.max(0, Number(line.estimatedCost) || 0),
+          dateValue: String(line.dateValue || '').trim(),
+        }))
+        .filter((line) => line.description && line.quantity > 0);
+      if (!edited.length) {
+        return res.status(400).json({ error: 'Keep at least one item with a quantity above 0.' });
+      }
+      const before = JSON.stringify(doc.lines.map((l) => [l.description, l.quantity, l.unit, l.estimatedCost]));
+      const after = JSON.stringify(edited.map((l) => [l.description, l.quantity, l.unit, l.estimatedCost]));
+      if (before !== after) {
+        doc.set('lines', edited);
+        linesEdited = true;
+      }
+    }
+
     if (decision === 'approved') {
       const supplierId = String(req.body?.supplierId || '').trim();
       if (supplierId) {
@@ -143,7 +167,7 @@ export async function reviewRequisition(req: Request, res: Response) {
         const orgName = await hospitalDisplayName(sessionCompanyId(req));
         const supplierLabel = doc.supplierName || supplier.fullName || 'Supplier';
 
-        await logActivity(sessionCompanyId(req), req.user.id, 'stock.request.approved', { meta: { requisitionId: doc._id } });
+        await logActivity(sessionCompanyId(req), req.user.id, 'stock.request.approved', { meta: { requisitionId: doc._id, linesEdited } });
         await notifyUser(
           doc.supplierId,
           'Proforma requested',
@@ -175,7 +199,7 @@ export async function reviewRequisition(req: Request, res: Response) {
         doc.reviewedAt = new Date();
         await doc.save();
 
-        await logActivity(sessionCompanyId(req), req.user.id, 'stock.request.approved_external', { meta: { requisitionId: doc._id } });
+        await logActivity(sessionCompanyId(req), req.user.id, 'stock.request.approved_external', { meta: { requisitionId: doc._id, linesEdited } });
         await notifyUser(
           doc.clerkId,
           'Requisition approved (External Supplier)',

@@ -316,4 +316,15 @@ export interface PortalState {
   stockEditRequests?: StockEditRequest[];
   activity: ActivityEntry[];
   masterStock: MasterStockItem[];
+  /** The company's departments (staff roles only). People, stock and requests refer to them by name. */
+  departments?: Department[];
+}
+
+export interface Department {
+  id: string;
+  name: string;
+  description: string;
+  location: string;
+  headUserId: string;
+  createdAt: string;
 }

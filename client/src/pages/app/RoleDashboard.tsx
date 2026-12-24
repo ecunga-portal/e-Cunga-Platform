@@ -11,15 +11,7 @@ import {
   ClerkDocuments,
   ClerkMessages,
 } from './clerkPages.tsx';
-import {
-  SupervisorDashboard,
-  SupervisorClerksManagement,
-  SupervisorApprovals,
-  SupervisorVisibility,
-  SupervisorInvoices,
-  SupervisorReports,
-  SupervisorMessages,
-} from './supervisorPages.tsx';
+import PortalMessagingHub from './messaging/PortalMessagingHub.tsx';
 import SupplierDirectoryPage from './SupplierDirectoryPage.tsx';
 import { SupervisorTeam, SupervisorCompanyRegistrations } from './supervisorWorkspacePages.tsx';
 import {
@@ -35,6 +27,15 @@ import SupplierOrders from './supplier/SupplierOrders.tsx';
 import SupplierInventory from './supplier/SupplierInventory.tsx';
 import SupplierReports from './supplier/SupplierReports.tsx';
 import SupplierSettings from './supplier/SupplierSettings.tsx';
+import SupervisorOverview from './supervisor/SupervisorOverview.tsx';
+import SupervisorApprovals from './supervisor/SupervisorApprovals.tsx';
+import SupervisorPurchases from './supervisor/SupervisorPurchases.tsx';
+import SupervisorInventory from './supervisor/SupervisorInventory.tsx';
+import SupervisorSuppliers from './supervisor/SupervisorSuppliers.tsx';
+import SupervisorStaff from './supervisor/SupervisorStaff.tsx';
+import SupervisorDepartments from './supervisor/SupervisorDepartments.tsx';
+import SupervisorReports from './supervisor/SupervisorReports.tsx';
+import SupervisorSettings from './supervisor/SupervisorSettings.tsx';
 import {
   AdminDashboard,
   AdminUsers,
@@ -67,14 +68,13 @@ export default function RoleDashboard() {
     return <Navigate to="/app/clerk/materials" replace />;
   }
 
-  // Handle singular redirects for better UX
-  if (role === 'supervisor' && (segment === 'accountant' || segment === 'supplier')) {
-    return <Navigate to={`/app/${role}/${segment}s`} replace />;
-  }
-
   const legacyTarget = legacySegmentRedirect(role, segment);
   if (legacyTarget) {
-    return <Navigate to={`/app/${role}/${legacyTarget}${location.search}`} replace />;
+    const [path, query = ''] = legacyTarget.split('?');
+    const params = new URLSearchParams(location.search);
+    new URLSearchParams(query).forEach((value, key) => params.set(key, value));
+    const search = params.toString();
+    return <Navigate to={`/app/${role}/${path}${search ? `?${search}` : ''}`} replace />;
   }
 
   if (!allowedSegmentForRole(role, segment, user)) {
@@ -94,19 +94,16 @@ export default function RoleDashboard() {
   }
 
   if (role === 'supervisor') {
-    if (segment === 'preferences') return <PortalStaffSettings />;
-    if (segment === 'dashboard') return <SupervisorDashboard />;
-    if (segment === 'clerks') return <SupervisorClerksManagement />;
+    if (segment === 'dashboard') return <SupervisorOverview />;
     if (segment === 'approvals') return <SupervisorApprovals />;
-    if (segment === 'visibility') return <SupervisorVisibility />;
-    if (segment === 'invoices') return <SupervisorInvoices />;
+    if (segment === 'purchases') return <SupervisorPurchases />;
+    if (segment === 'inventory') return <SupervisorInventory />;
+    if (segment === 'suppliers') return <SupervisorSuppliers />;
+    if (segment === 'departments') return <SupervisorDepartments />;
+    if (segment === 'staff') return <SupervisorStaff />;
     if (segment === 'reports') return <SupervisorReports />;
-    if (segment === 'team') return <SupervisorTeam />;
-    if (segment === 'accountants') return <SupervisorTeam manageFocus="accountant" />;
-    if (segment === 'suppliers') return <SupervisorTeam manageFocus="supplier" />;
-    if (segment === 'supplier-directory') return <SupplierDirectoryPage />;
-    if (segment === 'messages') return <SupervisorMessages />;
-    if (segment === 'settings') return <AdminSettings />;
+    if (segment === 'settings') return <SupervisorSettings />;
+    if (segment === 'messages') return <PortalMessagingHub role="supervisor" />;
   }
 
   if (role === 'accountant') {

@@ -1,7 +1,8 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useFlash } from '../../../context/FlashContext.tsx';
 import { useShellSearchQuery } from '../../../hooks/useShellSearchQuery.ts';
+import { DetailPage } from '../workspace/DetailWindow.tsx';
 import { HEALTHCARE_STOCK_CATEGORIES } from '../../../constants/ecosystemCatalog.ts';
 import { UNIT_OPTION_PRESETS } from '../../../components/StockManagementModals.tsx';
 import type { SupplierCatalogItem } from '../../../types/portal.ts';
@@ -25,7 +26,7 @@ import {
   styles as s,
   usePaged,
   type IconName,
-} from './ui.tsx';
+} from '../workspace/ui.tsx';
 import {
   EXPIRY_WARNING_DAYS,
   MOVEMENT_META,
@@ -48,6 +49,7 @@ import {
   suppliedReason,
   type StockMovement,
 } from './supplierModel.ts';
+import { useOrderWindow } from './SupplierOrders.tsx';
 import { useSupplierWorkspace } from './useSupplierWorkspace.ts';
 
 type Filter = 'all' | 'visible' | 'private' | 'low' | 'expiring';
@@ -81,7 +83,7 @@ function isExpiring(item: SupplierCatalogItem) {
 function ExpiryCell({ item }: { item: SupplierCatalogItem }) {
   const d = daysToExpiry(item);
   const batch = String(item.batchNumber || '').trim();
-  if (d == null && !batch) return <span className={s.prdDim}>—</span>;
+  if (d == null && !batch) return <span className={s.prdDim}>No expiry</span>;
   const tone = d == null ? '' : d < 0 ? s.prdBad : d <= EXPIRY_WARNING_DAYS ? s.prdWarn : '';
   return (
     <span className={s.prdExpiry}>
@@ -138,6 +140,7 @@ export default function SupplierInventory() {
   /* `?movement=<id>` shows one stock movement; it sits on top of whatever page opened it. */
   const movementId = params.get('movement') || '';
   const viewingMovement = movementId ? movements.find((m) => m.id === movementId) || null : null;
+  const movementProduct = viewingMovement ? catalog.find((c) => c.id === viewingMovement.listingId) || null : null;
 
   function openMovement(id: string) {
     const p = new URLSearchParams(params);
@@ -250,11 +253,11 @@ export default function SupplierInventory() {
     }
   }
 
-  const cards: { key: Filter; label: string; value: number; hint: string; icon: IconName; dark?: boolean }[] = [
-    { key: 'all', label: 'Products', value: counts.all, hint: `${usedCategories} ${usedCategories === 1 ? 'category' : 'categories'}`, icon: 'box', dark: true },
-    { key: 'visible', label: 'Visible to facilities', value: counts.visible, hint: `${counts.private} private`, icon: 'eye' },
-    { key: 'low', label: 'Low stock', value: counts.low, hint: 'At or below reorder level', icon: 'alert', dark: true },
-    { key: 'expiring', label: 'Expiring soon', value: counts.expiring, hint: `Within ${EXPIRY_WARNING_DAYS} days`, icon: 'clock' },
+  const cards: { key: Filter; label: string; value: number; hint: string; dark?: boolean }[] = [
+    { key: 'all', label: 'Products', value: counts.all, hint: `${usedCategories} ${usedCategories === 1 ? 'category' : 'categories'}` },
+    { key: 'visible', label: 'Visible to facilities', value: counts.visible, hint: `${counts.private} private` },
+    { key: 'low', label: 'Low stock', value: counts.low, hint: 'At or below reorder level', dark: true },
+    { key: 'expiring', label: 'Expiring soon', value: counts.expiring, hint: `Within ${EXPIRY_WARNING_DAYS} days` },
   ];
 
 
@@ -285,49 +288,6 @@ export default function SupplierInventory() {
     </>
   );
 
-  if (viewingMovement) {
-    const product = catalog.find((c) => c.id === viewingMovement.listingId) || null;
-    return (
-      <MovementDetail
-        movement={viewingMovement}
-        product={product}
-        siblings={movements.filter((m) => m.listingId && m.listingId === viewingMovement.listingId)}
-        onBack={closeMovement}
-        onOpenMovement={openMovement}
-        onOpenProduct={
-          product
-            ? () => {
-                const p = new URLSearchParams(params);
-                p.delete('movement');
-                p.set('product', product.id);
-                setParams(p);
-              }
-            : undefined
-        }
-      />
-    );
-  }
-
-  if (viewing) {
-    return (
-      <>
-        <ProductDetail
-          item={viewing}
-          movements={movements.filter((m) => m.listingId === viewing.id)}
-          currency={currency}
-          toggling={togglingId === viewing.id}
-          onBack={closeProduct}
-          onEdit={() => setEditing(viewing)}
-          onAdjust={(direction) => setAdjusting({ item: viewing, direction })}
-          onToggleVisibility={(next) => toggleVisibility(viewing, next)}
-          onRemove={() => setDeleting(viewing)}
-          onOpenMovement={openMovement}
-        />
-        {modals}
-      </>
-    );
-  }
-
   return (
     <div className={s.page}>
       <PageHeader
@@ -356,9 +316,6 @@ export default function SupplierInventory() {
             >
               <span className={s.figTop}>
                 <span className={s.figLabel}>{c.label}</span>
-                <span className={s.figIcon}>
-                  <Icon name={c.icon} size={18} />
-                </span>
               </span>
               <span className={s.figValue}>{c.value}</span>
               <span className={s.figSub}>{c.hint}</span>
@@ -387,7 +344,7 @@ export default function SupplierInventory() {
             <Icon name="search" size={17} />
             <input
               type="search"
-              placeholder="Search name, SKU or lot number"
+              placeholder="Search products"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               aria-label="Search products"
@@ -457,7 +414,6 @@ export default function SupplierInventory() {
                   <span className={s.prdMenu}>
                     <RowActions>
                       <ActionButton icon="eye" label="View" onClick={() => openProduct(item.id)} />
-                      <ActionButton icon="trash" label={`Remove ${item.name}`} iconOnly danger onClick={() => setDeleting(item)} />
                     </RowActions>
                   </span>
                 </div>
@@ -498,7 +454,7 @@ export default function SupplierInventory() {
                 <Icon name="search" size={17} />
                 <input
                   type="search"
-                  placeholder="Search product, reason, person or order"
+                  placeholder="Search movements"
                   value={mvQuery}
                   onChange={(e) => setMvQuery(e.target.value)}
                   aria-label="Search stock movements"
@@ -545,10 +501,10 @@ export default function SupplierInventory() {
                         <Pill tone={meta.tone}>{meta.label}</Pill>
                       </span>
                       <span className={cx(s.mvDelta, m.delta > 0 && s.mvIn)}>
-                        {m.delta ? `${m.delta > 0 ? '+' : '−'}${Math.abs(m.delta).toLocaleString()} ${m.unit}` : '—'}
+                        {m.delta ? `${m.delta > 0 ? '+' : '−'}${Math.abs(m.delta).toLocaleString()} ${m.unit}` : <span className={s.prdDim}>No change</span>}
                       </span>
-                      <span className={s.ordWhen} title={dateTime(m.at)}>
-                        {relativeTime(m.at)}
+                      <span className={s.ordWhen} title={relativeTime(m.at)}>
+                        {dateTime(m.at)}
                       </span>
                       <RowActions>
                         <ActionButton icon="eye" label="View" onClick={() => openMovement(m.id)} />
@@ -571,12 +527,68 @@ export default function SupplierInventory() {
         )}
       </section>
 
+      {viewing ? (
+        <ProductDetail
+          item={viewing}
+          movements={movements.filter((m) => m.listingId === viewing.id)}
+          currency={currency}
+          toggling={togglingId === viewing.id}
+          onBack={closeProduct}
+          onEdit={() => setEditing(viewing)}
+          onAdjust={(direction) => setAdjusting({ item: viewing, direction })}
+          onToggleVisibility={(next) => toggleVisibility(viewing, next)}
+          onRemove={() => setDeleting(viewing)}
+          onOpenMovement={openMovement}
+        />
+      ) : null}
+      {viewingMovement ? (
+        <MovementDetail
+          movement={viewingMovement}
+          product={movementProduct}
+          siblings={movements.filter((m) => m.listingId && m.listingId === viewingMovement.listingId)}
+          onBack={closeMovement}
+          onOpenMovement={openMovement}
+          onOpenProduct={
+            movementProduct
+              ? () => {
+                  const p = new URLSearchParams(params);
+                  p.delete('movement');
+                  p.set('product', movementProduct.id);
+                  setParams(p);
+                }
+              : undefined
+          }
+        />
+      ) : null}
       {modals}
     </div>
   );
 }
 
-/* ── Product page ─────────────────────────────────────────────────────────── */
+/**
+ * Opens one stock movement in its window where you are (reports), instead of on the products page.
+ * "Open product" still goes to the product on the products page.
+ */
+export function useMovementWindow() {
+  const { catalog, movements } = useSupplierWorkspace();
+  const navigate = useNavigate();
+  const [openId, setOpenId] = useState('');
+  const m = openId ? movements.find((x) => x.id === openId) || null : null;
+  const product = m ? catalog.find((c) => c.id === m.listingId) || null : null;
+  const movementWindow = m ? (
+    <MovementDetail
+      movement={m}
+      product={product}
+      siblings={movements.filter((x) => x.listingId && x.listingId === m.listingId)}
+      onBack={() => setOpenId('')}
+      onOpenMovement={setOpenId}
+      onOpenProduct={product ? () => navigate(`/app/supplier/inventory?product=${encodeURIComponent(product.id)}`) : undefined}
+    />
+  ) : null;
+  return { openMovement: setOpenId, movementWindow };
+}
+
+/* ── Product window ─────────────────────────────────────────────────────────── */
 
 function ProductDetail({
   item,
@@ -601,11 +613,6 @@ function ProductDetail({
   onRemove: () => void;
   onOpenMovement: (id: string) => void;
 }) {
-  const topRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    topRef.current?.scrollIntoView({ block: 'start' });
-  }, [item.id]);
-
   const historyPage = usePaged(movements, 8, item.id);
   const level = stockLevel(item);
   const levelMeta = STOCK_LEVEL_META[level];
@@ -620,6 +627,7 @@ function ProductDetail({
   const visible = item.listed !== false;
 
   const expiryValue = item.expiryDate ? shortDate(item.expiryDate) : '—';
+  const expiryFigure = item.expiryDate ? expiryValue : 'None';
   const expiryHint =
     expiryDays == null
       ? 'No expiry date recorded'
@@ -641,11 +649,7 @@ function ProductDetail({
   ];
 
   return (
-    <div className={s.page} ref={topRef}>
-      <button type="button" className={s.pdBack} onClick={onBack}>
-        <Icon name="chevronRight" size={16} className={s.pdBackIcon} /> Products & stock
-      </button>
-
+    <DetailPage backLabel="Products & stock" onBack={onBack} scrollKey={item.id}>
       <header className={s.pdHead}>
         <span className={s.pdThumb} aria-hidden="true">
           <Icon name="box" size={26} />
@@ -677,51 +681,6 @@ function ProductDetail({
         </div>
       </header>
 
-      <section className={s.figRow} aria-label="Product summary">
-        <div className={cx(s.fig, s.figDark)}>
-          <span className={s.figTop}>
-            <span className={s.figLabel}>In stock</span>
-            <span className={s.figIcon}>
-              <Icon name="layers" size={18} />
-            </span>
-          </span>
-          <span className={s.figValue}>{qty.toLocaleString()}</span>
-          <span className={s.figSub}>{level === 'ok' ? unit : `${unit} · ${levelMeta.label}`}</span>
-        </div>
-        <div className={s.fig}>
-          <span className={s.figTop}>
-            <span className={s.figLabel}>Stock value</span>
-            <span className={s.figIcon}>
-              <Icon name="wallet" size={18} />
-            </span>
-          </span>
-          <span className={s.figValue}>{price > 0 ? compactMoney(qty * price, currency) : '—'}</span>
-          <span className={s.figSub}>{price > 0 ? `${money(price, currency)} per unit` : 'Price on request'}</span>
-        </div>
-        <div className={cx(s.fig, s.figDark)}>
-          <span className={s.figTop}>
-            <span className={s.figLabel}>Reorder at</span>
-            <span className={s.figIcon}>
-              <Icon name="alert" size={18} />
-            </span>
-          </span>
-          <span className={s.figValue}>{min.toLocaleString()}</span>
-          <span className={s.figSub}>{min > 0 ? `Alert at or below ${quantityLabel(min, unit)}` : 'No reorder level set'}</span>
-        </div>
-        <div className={s.fig}>
-          <span className={s.figTop}>
-            <span className={s.figLabel}>Expiry</span>
-            <span className={s.figIcon}>
-              <Icon name="clock" size={18} />
-            </span>
-          </span>
-          <span className={cx(s.figValue, s.pdFigDate, expiryDays != null && expiryDays < 0 && s.pdBad, expiryDays != null && expiryDays >= 0 && expiryDays <= EXPIRY_WARNING_DAYS && s.pdWarn)}>
-            {expiryValue}
-          </span>
-          <span className={s.figSub}>{expiryHint}</span>
-        </div>
-      </section>
-
       <div className={s.mainGrid}>
         <div className={s.stack}>
           <section className={s.ordPanel}>
@@ -739,17 +698,9 @@ function ProductDetail({
               />
               <dl className={s.pdGaugeStats}>
                 <div>
-                  <dt>On hand</dt>
-                  <dd>{quantityLabel(qty, unit)}</dd>
-                </div>
-                <div>
-                  <dt>Reorder at</dt>
-                  <dd>{min > 0 ? quantityLabel(min, unit) : 'Not set'}</dd>
-                </div>
-                <div>
                   <dt>{min > 0 && qty <= min ? 'To reach reorder level' : 'Before reorder'}</dt>
                   <dd className={cx(min > 0 && qty <= min && s.pdWarn)}>
-                    {min > 0 ? quantityLabel(Math.abs(qty - min), unit) : '—'}
+                    {min > 0 ? quantityLabel(Math.abs(qty - min), unit) : 'No reorder level'}
                   </dd>
                 </div>
                 <div>
@@ -784,7 +735,7 @@ function ProductDetail({
                         <Pill tone={meta.tone}>{meta.label}</Pill>
                       </span>
                       <span className={cx(s.mvDelta, m.delta > 0 && s.mvIn)}>
-                        {m.delta ? `${m.delta > 0 ? '+' : '−'}${Math.abs(m.delta).toLocaleString()}` : '—'}
+                        {m.delta ? `${m.delta > 0 ? '+' : '−'}${Math.abs(m.delta).toLocaleString()}` : <span className={s.prdDim}>No change</span>}
                       </span>
                       <span className={s.ordWhen}>{m.quantityAfter != null ? `${m.quantityAfter.toLocaleString()} after` : ''}</span>
                       <RowActions>
@@ -813,7 +764,7 @@ function ProductDetail({
               {details.map((d) => (
                 <div key={d.label} className={s.pdListRow}>
                   <dt>{d.label}</dt>
-                  <dd>{d.value}</dd>
+                  <dd>{d.value === '—' ? <span className={s.pdUnset}>Not set</span> : d.value}</dd>
                 </div>
               ))}
               <div className={s.pdListRow}>
@@ -836,7 +787,40 @@ function ProductDetail({
           </button>
         </div>
       </div>
-    </div>
+
+      <section className={s.figRow} aria-label="Product summary">
+        <div className={cx(s.fig, s.figDark)}>
+          <span className={s.figTop}>
+            <span className={s.figLabel}>In stock</span>
+          </span>
+          <span className={s.figValue}>{qty.toLocaleString()}</span>
+          <span className={s.figSub}>{level === 'ok' ? unit : `${unit} · ${levelMeta.label}`}</span>
+        </div>
+        <div className={s.fig}>
+          <span className={s.figTop}>
+            <span className={s.figLabel}>Stock value</span>
+          </span>
+          <span className={s.figValue}>{price > 0 ? compactMoney(qty * price, currency) : 'On request'}</span>
+          <span className={s.figSub}>{price > 0 ? `${money(price, currency)} per unit` : 'Price on request'}</span>
+        </div>
+        <div className={s.fig}>
+          <span className={s.figTop}>
+            <span className={s.figLabel}>Reorder at</span>
+          </span>
+          <span className={s.figValue}>{min.toLocaleString()}</span>
+          <span className={s.figSub}>{min > 0 ? `Alert at or below ${quantityLabel(min, unit)}` : 'No reorder level set'}</span>
+        </div>
+        <div className={s.fig}>
+          <span className={s.figTop}>
+            <span className={s.figLabel}>Expiry</span>
+          </span>
+          <span className={cx(s.figValue, s.pdFigDate, expiryDays != null && expiryDays < 0 && s.pdBad, expiryDays != null && expiryDays >= 0 && expiryDays <= EXPIRY_WARNING_DAYS && s.pdWarn)}>
+            {expiryFigure}
+          </span>
+          <span className={s.figSub}>{expiryHint}</span>
+        </div>
+      </section>
+    </DetailPage>
   );
 }
 
@@ -906,11 +890,7 @@ function MovementDetail({
   onOpenMovement: (id: string) => void;
   onOpenProduct?: () => void;
 }) {
-  const navigate = useNavigate();
-  const topRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    topRef.current?.scrollIntoView({ block: 'start' });
-  }, [m.id]);
+  const { openOrder, orderWindow } = useOrderWindow();
 
   const meta = MOVEMENT_META[m.kind];
   const unit = m.unit || product?.unit || 'units';
@@ -932,9 +912,10 @@ function MovementDetail({
         m.name
       ),
     },
-    { label: 'Quantity', value: m.delta ? quantityLabel(Math.abs(m.delta), unit) : '—' },
+    { label: 'Quantity', value: m.delta ? quantityLabel(Math.abs(m.delta), unit) : 'No change' },
     { label: 'Balance before', value: before != null ? quantityLabel(before, unit) : '—' },
     { label: 'Balance after', value: after != null ? quantityLabel(after, unit) : '—' },
+    { label: 'In stock now', value: now != null ? quantityLabel(now, unit) : 'Product removed' },
     ...(m.orderId
       ? [
           {
@@ -943,7 +924,7 @@ function MovementDetail({
               <button
                 type="button"
                 className={cx(s.ordClear, s.ref)}
-                onClick={() => navigate(`/app/supplier/orders?stage=all&order=${encodeURIComponent(m.orderId)}`)}
+                onClick={() => openOrder(m.orderId)}
               >
                 {m.orderRef || 'Open order'}
               </button>
@@ -958,11 +939,7 @@ function MovementDetail({
   ];
 
   return (
-    <div className={s.page} ref={topRef}>
-      <button type="button" className={s.pdBack} onClick={onBack}>
-        <Icon name="chevronRight" size={16} className={s.pdBackIcon} /> Back
-      </button>
-
+    <DetailPage backLabel="Stock movement" onBack={onBack} scrollKey={m.id}>
       <header className={s.pdHead}>
         <span
           className={cx(s.pdThumb, m.kind === 'received' && s.mvThumbIn, m.kind === 'issued' && s.mvThumbOut)}
@@ -993,49 +970,6 @@ function MovementDetail({
         ) : null}
       </header>
 
-      <section className={s.figRow} aria-label="Movement summary">
-        <div className={cx(s.fig, s.figDark)}>
-          <span className={s.figTop}>
-            <span className={s.figLabel}>Quantity</span>
-            <span className={s.figIcon}>
-              <Icon name={MOVEMENT_ICON[m.kind]} size={18} />
-            </span>
-          </span>
-          <span className={s.figValue}>{signedQty(m.delta)}</span>
-          <span className={s.figSub}>{unit}</span>
-        </div>
-        <div className={s.fig}>
-          <span className={s.figTop}>
-            <span className={s.figLabel}>Before</span>
-            <span className={s.figIcon}>
-              <Icon name="layers" size={18} />
-            </span>
-          </span>
-          <span className={s.figValue}>{before != null ? before.toLocaleString() : '—'}</span>
-          <span className={s.figSub}>{unit} on hand</span>
-        </div>
-        <div className={cx(s.fig, s.figDark)}>
-          <span className={s.figTop}>
-            <span className={s.figLabel}>After</span>
-            <span className={s.figIcon}>
-              <Icon name="layers" size={18} />
-            </span>
-          </span>
-          <span className={s.figValue}>{after != null ? after.toLocaleString() : '—'}</span>
-          <span className={s.figSub}>{unit} on hand</span>
-        </div>
-        <div className={s.fig}>
-          <span className={s.figTop}>
-            <span className={s.figLabel}>In stock now</span>
-            <span className={s.figIcon}>
-              <Icon name="box" size={18} />
-            </span>
-          </span>
-          <span className={s.figValue}>{now != null ? now.toLocaleString() : '—'}</span>
-          <span className={s.figSub}>{product ? unit : 'Product removed'}</span>
-        </div>
-      </section>
-
       <div className={s.mainGrid}>
         <div className={s.stack}>
           <section className={s.ordPanel}>
@@ -1045,7 +979,7 @@ function MovementDetail({
             <div className={s.mvFlow}>
               <div className={s.mvFlowStep}>
                 <span className={s.mvFlowLabel}>Before</span>
-                <span className={s.mvFlowValue}>{before != null ? quantityLabel(before, unit) : '—'}</span>
+                <span className={s.mvFlowValue}>{before != null ? quantityLabel(before, unit) : 'Not recorded'}</span>
               </div>
               <Icon name="chevronRight" size={20} className={s.mvFlowArrow} />
               <div className={s.mvFlowStep}>
@@ -1057,7 +991,7 @@ function MovementDetail({
               <Icon name="chevronRight" size={20} className={s.mvFlowArrow} />
               <div className={s.mvFlowStep}>
                 <span className={s.mvFlowLabel}>After</span>
-                <span className={s.mvFlowValue}>{after != null ? quantityLabel(after, unit) : '—'}</span>
+                <span className={s.mvFlowValue}>{after != null ? quantityLabel(after, unit) : 'Not recorded'}</span>
               </div>
             </div>
           </section>
@@ -1083,7 +1017,7 @@ function MovementDetail({
                       <span className={s.mvKind}>
                         <Pill tone={xm.tone}>{xm.label}</Pill>
                       </span>
-                      <span className={cx(s.mvDelta, x.delta > 0 && s.mvIn)}>{x.delta ? signedQty(x.delta) : '—'}</span>
+                      <span className={cx(s.mvDelta, x.delta > 0 && s.mvIn)}>{x.delta ? signedQty(x.delta) : <span className={s.prdDim}>No change</span>}</span>
                       <span className={s.ordWhen}>{x.quantityAfter != null ? `${x.quantityAfter.toLocaleString()} after` : ''}</span>
                       <RowActions>
                         <ActionButton icon="eye" label="View" onClick={() => onOpenMovement(x.id)} />
@@ -1108,7 +1042,7 @@ function MovementDetail({
               {details.map((d) => (
                 <div key={d.label} className={s.pdListRow}>
                   <dt>{d.label}</dt>
-                  <dd>{d.value}</dd>
+                  <dd>{d.value === '—' ? <span className={s.pdUnset}>Not set</span> : d.value}</dd>
                 </div>
               ))}
             </dl>
@@ -1116,7 +1050,8 @@ function MovementDetail({
           <p className={cx(s.small, s.muted)}>Movements are part of your stock record and cannot be edited or removed. To correct one, record a stock in or stock out.</p>
         </div>
       </div>
-    </div>
+      {orderWindow}
+    </DetailPage>
   );
 }
 

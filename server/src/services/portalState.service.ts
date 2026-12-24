@@ -10,6 +10,7 @@ import PortalMessage from '../models/PortalMessage.js';
 import PortalNotification from '../models/PortalNotification.js';
 import ActivityLog from '../models/ActivityLog.js';
 import MasterStockItem from '../models/MasterStockItem.js';
+import { adoptExistingDepartments, listDepartments } from './department.service.js';
 import { clerkCanAccessStockItem, portalRowVisibleToUser, requisitionScopeQuery } from './orgScope.service.js';
 import StockEditRequest, { type StockEditRequestRecord } from '../models/StockEditRequest.js';
 import type { UserRecord } from '../models/User.js';
@@ -399,6 +400,11 @@ function mapStockEditRequest(r: StockEditRequestRecord) {
 
 export async function buildPortalState(companyId: string, authUser: AuthUser) {
   const company = await Company.findById(companyId).lean();
+  /* Departments: staff roles get their company's list; the first read adopts names already in use. */
+  const departmentsPromise =
+    companyId && ['admin', 'supervisor', 'clerk', 'accountant'].includes(String(authUser?.role || ''))
+      ? adoptExistingDepartments(companyId).then(() => listDepartments(companyId))
+      : Promise.resolve([]);
   const isGlobal = Boolean(company?.isPlatformTenant);
   const userId = authUser?.id != null ? String(authUser.id).trim() : '';
   const role = authUser?.role || '';
@@ -660,5 +666,6 @@ export async function buildPortalState(companyId: string, authUser: AuthUser) {
     })(),
     activity,
     masterStock,
+    departments: await departmentsPromise,
   };
 }

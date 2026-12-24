@@ -670,63 +670,12 @@
   color: var(--ec-text);
 }
 
-.supervisorDash {
-  display: grid;
-  gap: 1rem;
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-}
-
-.supervisorDashTop {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 1rem;
-}
-
-.supervisorClerksTopActions {
-  display: flex;
-  flex-flow: row nowrap;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.5rem 0.65rem;
-}
-
-.supervisorDashHead {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.2rem;
-}
-
-.supervisorDashInstitution {
-  margin: 0;
-  font-size: 1.5rem;
-  line-height: 1.2;
-  color: var(--ec-primary-dark);
-}
-
-.supervisorDashInstitution strong {
-  font-weight: 800;
-  letter-spacing: -0.03em;
-}
-
 .supervisorDashHeading {
   margin: 0;
   font-size: 1.42rem;
   font-weight: 800;
   letter-spacing: -0.045em;
   line-height: 1.2;
-  color: var(--ec-primary-dark);
-}
-
-.supervisorDashTitle {
-  margin: 0;
-  font-size: 2.1rem;
-  font-weight: 800;
-  letter-spacing: -0.05em;
   color: var(--ec-primary-dark);
 }
 
@@ -738,25 +687,6 @@
   color: var(--ec-muted);
 }
 
-.supervisorClerkPromo {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 1rem;
-  padding: 0.9rem 1.05rem;
-  border-radius: var(--ec-radius-frame);
-  background: var(--ec-surface-soft);
-  box-shadow: none;
-}
-
-.supervisorClerkPromoTitle {
-  margin: 0;
-  font-size: 1.05rem;
-  font-weight: 800;
-  color: var(--ec-primary-dark);
-  letter-spacing: -0.02em;
-}
-
 .supervisorClerkPromoMeta {
   margin: 0.28rem 0 0;
   max-width: 640px;
@@ -765,33 +695,8 @@
   color: var(--ec-muted);
 }
 
-.supervisorReportBtn {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  padding: 0.5rem 0.95rem;
-  border: 0;
-  border-radius: var(--ec-radius-card);
-  background: var(--ec-primary);
-  color: var(--ec-on-primary);
-  font-size: 0.82rem;
-  font-weight: 800;
-  cursor: pointer;
-  box-shadow: none;
-  white-space: nowrap;
-}
-
-.supervisorSummaryGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1rem;
-}
-
 .supervisorSummaryCard,
-.supervisorUsageCard,
-.supervisorActivityCard,
-.supervisorFinanceCard,
-.supervisorAlertCard,
-.supervisorClerkCard {
+.supervisorFinanceCard {
   border-radius: 1.2rem;
   background: var(--ec-surface);
   box-shadow: none;
@@ -808,15 +713,6 @@
 .supervisorSummaryCard:hover {
   transform: translateY(-2px);
   box-shadow: none;
-}
-
-.supervisorSummaryHead {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
-  min-height: 2.2rem;
-  margin-bottom: 0.4rem;
 }
 
 .supervisorSummaryLabel {
@@ -837,18 +733,6 @@
   border-radius: 999px;
   background: rgb(122 184 72 / 0.16);
   color: #538a23;
-  font-size: 0.76rem;
-  font-weight: 800;
-}
-
-.supervisorSummaryNeutral {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.25rem 0.55rem;
-  border-radius: 999px;
-  background: rgb(120 11 35 / 0.08);
-  color: var(--ec-primary);
   font-size: 0.76rem;
   font-weight: 800;
 }
@@ -885,21 +769,6 @@
   color: var(--ec-muted);
 }
 
-.supervisorMainGrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 215px;
-  gap: 1rem;
-}
-
-.supervisorUsageCard,
-.supervisorClerkCard {
-  padding: 1.2rem;
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-}
-
 .supervisorSectionHead {
   display: flex;
   align-items: flex-start;
@@ -919,182 +788,6 @@
   margin: 0.2rem 0 0;
   font-size: 0.82rem;
   color: var(--ec-muted);
-}
-
-.supervisorTextBtn {
-  border: 0;
-  padding: 0;
-  background: transparent;
-  color: var(--ec-primary);
-  font-size: 0.82rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.supervisorTextLink {
-  border: 0;
-  padding: 0;
-  background: transparent;
-  color: inherit;
-  font-size: inherit;
-  font-weight: inherit;
-  cursor: pointer;
-  text-decoration: underline;
-  text-decoration-color: transparent;
-  transition: text-decoration-color 0.2s, color 0.2s;
-}
-
-.supervisorTextLink:hover {
-  color: var(--ec-primary);
-  text-decoration-color: currentColor;
-}
-
-.supervisorUsageRankRow {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: nowrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 0.25rem;
-  min-height: 6.5rem;
-  padding: 0.35rem 0 0.15rem;
-  overflow: hidden;
-}
-
-.supervisorUsageRankCell {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  flex: 1 1 0;
-  min-width: 0;
-  width: auto;
-  gap: 0.28rem;
-}
-
-.supervisorUsageRankBarWrap {
-  width: 100%;
-  max-width: 2.75rem;
-  height: 4.25rem;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  border-radius: 0.35rem;
-  background-color: rgb(213 193 201 / 0.18);
-  background-image: repeating-linear-gradient(
-    to bottom,
-    rgb(15 23 42 / 0) 0,
-    rgb(15 23 42 / 0) calc(0.65rem - 1px),
-    rgb(15 23 42 / 0.14) calc(0.65rem - 1px),
-    rgb(15 23 42 / 0.14) 0.65rem
-  );
-  overflow: hidden;
-}
-
-.supervisorUsageRankBar {
-  width: 100%;
-  min-height: 3px;
-  border-radius: 0.35rem 0.35rem 0 0;
-  transition: height 0.2s ease;
-}
-
-.supervisorUsageRankBarA {
-  background: var(--ec-primary);
-}
-
-.supervisorUsageRankBarB {
-  background: var(--ec-primary-light);
-}
-
-.supervisorUsageRankName {
-  margin: 0;
-  max-width: 100%;
-  font-size: 0.62rem;
-  font-weight: 700;
-  line-height: 1.2;
-  color: var(--ec-primary-dark);
-  text-align: center;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
-  word-break: break-word;
-}
-
-.supervisorUsageRankQty {
-  margin: 0;
-  font-size: 0.58rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--ec-muted);
-  text-align: center;
-  white-space: nowrap;
-}
-
-.supervisorUsageToolbar {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.5rem 0.75rem;
-  margin-bottom: 0.85rem;
-  border-radius: 0.9rem;
-  background: rgb(248 250 253 / 0.6);
-  border: 1px solid rgb(0 0 0 / 0.03);
-  overflow-x: auto;
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.supervisorUsageToolbar:not(.supervisorUsageTop10Toolbar) .inventoryCustomSelectWrap,
-.supervisorUsageToolbar:not(.supervisorUsageTop10Toolbar) .portalFilterSelect {
-  width: auto;
-  max-width: none;
-  min-width: 7.5rem;
-  flex: 1 1 0;
-  min-height: 2.05rem;
-}
-
-.supervisorUsageToolbar:not(.supervisorUsageTop10Toolbar) .portalFilterSearch {
-  min-width: 5.5rem;
-  flex: 2 1 0;
-  max-width: none;
-  height: 2.05rem;
-}
-
-.supervisorUsageToolbar .portalFilterClearIcon {
-  flex-shrink: 0;
-  width: 2.05rem;
-  min-width: 2.05rem;
-  height: 2.05rem;
-  min-height: 2.05rem;
-}
-
-.supervisorUsageRange {
-  display: flex;
-  flex-wrap: nowrap;
-  flex-shrink: 0;
-  gap: 0.25rem;
-}
-
-.supervisorUsageRangeBtn {
-  
-  background: rgb(244 246 251 / 0.98);
-  color: var(--ec-muted);
-  padding: 0.32rem 0.42rem;
-  border-radius: 0.55rem;
-  font-size: 0.65rem;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.supervisorUsageRangeBtnActive {
-  background: rgb(241 229 238 / 0.96);
-  color: var(--ec-primary);
 }
 
 .supervisorUsageKpiStrip {
@@ -1130,15 +823,6 @@
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--ec-muted);
-}
-
-.supervisorUsageCharts {
-  display: block;
-  margin-bottom: 1.1rem;
-}
-
-.supervisorUsageTrendBlock {
-  min-width: 0;
 }
 
 .supervisorTrendLegend {
@@ -1212,78 +896,15 @@
   stroke-width: 1.05;
 }
 
-.supervisorUsageEmptyChart {
-  margin: 0;
-  padding: 2rem 1rem;
-  text-align: center;
-  font-size: 0.82rem;
-  color: var(--ec-muted);
-}
-
-.supervisorUsageBarsSection {
-  border-top: 1px solid var(--ec-border);
-  padding-top: 0.85rem;
-}
-
-.supervisorUsageTop10Block {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-
-.supervisorUsageTop10Head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
-.supervisorUsageTop10Title {
-  margin: 0;
-  font-size: 0.78rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--ec-muted);
-}
-
-.supervisorUsageToolbar.supervisorUsageTop10Toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  overflow: hidden;
-  margin-bottom: 0.35rem;
-  gap: 0.6rem;
-}
-
-.supervisorUsageToolbar.supervisorUsageTop10Toolbar .inventoryCustomSelectWrap,
-.supervisorUsageToolbar.supervisorUsageTop10Toolbar .portalFilterSelect {
-  width: auto;
-  max-width: none;
-  min-width: 8rem;
-  flex: 1 0 auto;
-}
-
 .supervisorUsageMixLegend .analyticsLegendRow {
   grid-template-columns: auto minmax(0, 1fr) auto;
 }
 
-.supervisorSideStack {
-  display: grid;
-  gap: 1rem;
-}
-
-.supervisorActivityCard,
-.supervisorFinanceCard,
-.supervisorAlertCard {
+.supervisorFinanceCard {
   padding: 1rem;
 }
 
-.supervisorActivityList,
-.supervisorFinanceList,
-.supervisorAlertList,
-.supervisorClerkGrid {
+.supervisorFinanceList {
   display: grid;
   gap: 0.85rem;
   overflow-x: auto;
@@ -1291,9 +912,7 @@
   -webkit-overflow-scrolling: touch;
 }
 
-.supervisorActivityRow,
-.supervisorFinanceRow,
-.supervisorAlertRow {
+.supervisorFinanceRow {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 0.8rem;
@@ -1302,10 +921,6 @@
   border-radius: var(--ec-radius-card);
   background: var(--ec-surface-soft);
   
-}
-
-.supervisorActivityRow {
-  grid-template-columns: auto 1fr auto;
 }
 
 .supervisorActivityViewBtn {
@@ -1323,31 +938,12 @@
   align-self: center;
 }
 
-.supervisorActivityRow:hover .supervisorActivityViewBtn {
-  /* keep visible on hover */
-}
-
 .supervisorActivityViewBtn:hover {
   background: var(--ec-primary-light-bg, #fdf2f8);
   border-color: var(--ec-primary-light, #fbcfe8);
 }
 
-.supervisorAvatar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.2rem;
-  height: 2.2rem;
-  border-radius: 999px;
-  background: rgb(120 11 35 / 0.14);
-  color: var(--ec-primary);
-  font-size: 0.76rem;
-  font-weight: 800;
-}
-
-.supervisorActivityTitle,
 .supervisorFinanceTitle,
-.supervisorAlertTitle,
 .supervisorClerkName {
   margin: 0;
   font-size: 0.88rem;
@@ -1357,7 +953,6 @@
 
 .supervisorActivityMeta,
 .supervisorFinanceMeta,
-.supervisorAlertMeta,
 .supervisorClerkMeta {
   margin: 0.24rem 0 0;
   font-size: 0.78rem;
@@ -1365,8 +960,7 @@
   color: var(--ec-muted);
 }
 
-.supervisorFinanceRow,
-.supervisorAlertRow {
+.supervisorFinanceRow {
   grid-template-columns: 1fr auto;
 }
 
@@ -1386,68 +980,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   text-align: right;
-}
-
-.supervisorClerkGrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0;
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-}
-
-.supervisorClerkHeaderRow {
-  display: grid;
-  grid-template-columns:
-    minmax(2.25rem, 0.35fr)
-    minmax(6rem, 1.35fr)
-    minmax(5.5rem, 1.1fr)
-    minmax(5.5rem, 1fr)
-    minmax(5.5rem, 1fr)
-    minmax(4rem, 0.65fr)
-    minmax(9rem, 1.25fr);
-  gap: 0.75rem 1rem;
-  padding: 0.2rem 0.8rem;
-  font-size: 0.63rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: rgb(131 115 122 / 0.78);
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-}
-
-.supervisorClerkTableRow {
-  display: grid;
-  grid-template-columns:
-    minmax(2.25rem, 0.35fr)
-    minmax(6rem, 1.35fr)
-    minmax(5.5rem, 1.1fr)
-    minmax(5.5rem, 1fr)
-    minmax(5.5rem, 1fr)
-    minmax(4rem, 0.65fr)
-    minmax(9rem, 1.25fr);
-  gap: 0.75rem 1rem;
-  padding: 0.6rem 0.8rem;
-  align-items: center;
-  font-size: 0.8rem;
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-}
-
-.supervisorClerkHeaderRow span:last-child,
-.supervisorClerkTableRow > :last-child {
-  justify-self: end;
-}
-
-.supervisorClerkSummary {
-  background: transparent;
-  padding: 0;
-  border-radius: 0;
-  min-width: 0;
 }
 
 .supervisorClerkRow {
@@ -1620,24 +1152,6 @@
   color: rgb(131 115 122 / 0.55);
 }
 
-.supervisorClerkActions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 0.3rem;
-  flex-shrink: 0;
-  justify-self: end;
-  min-width: 0;
-  width: 100%;
-}
-
-.supervisorClerkInactiveBadge {
-  font-size: 0.72em;
-  font-weight: 700;
-  color: var(--ec-muted);
-}
-
 .supervisorClerkIconBtn {
   display: inline-flex;
   align-items: center;
@@ -1716,115 +1230,6 @@
   color: #991b1b;
 }
 
-.supervisorInventoryBoard {
-  display: grid;
-  gap: 1rem;
-  padding: 1rem;
-  
-  border-radius: var(--ec-radius-frame);
-  background: var(--ec-surface);
-  box-shadow: none;
-}
-
-.supervisorInventoryHeader {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.supervisorInventoryTitle {
-  margin: 0;
-  font-size: 2rem;
-  font-weight: 800;
-  letter-spacing: -0.05em;
-  color: var(--ec-primary-dark);
-}
-
-.supervisorInventoryLead {
-  margin: 0.28rem 0 0;
-  font-size: 0.84rem;
-  color: var(--ec-muted);
-}
-
-.supervisorInventoryActions {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.7rem;
-  flex-wrap: wrap;
-}
-
-.supervisorInventoryPrimaryBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.48rem 0.9rem;
-  border: none;
-  border-radius: 0.75rem;
-  background: var(--ec-primary);
-  color: var(--ec-on-primary);
-  font-size: 0.8rem;
-  font-weight: 700;
-  cursor: pointer;
-  box-shadow: none;
-}
-
-.supervisorInventoryFilters {
-  display: flex;
-  flex-direction: column;
-  gap: 0.65rem;
-  padding: 0.95rem;
-  border-radius: 1rem;
-  background: var(--ec-bg-soft);
-  
-}
-
-.supervisorInventoryFilterGrid {
-  display: grid;
-  grid-template-columns: 1.5fr 1fr 1fr 1fr;
-  gap: 0.65rem 1.25rem;
-  align-items: end;
-}
-
-@media (max-width: 960px) {
-  .supervisorInventoryFilterGrid {
-    grid-template-columns: 1fr;
-  }
-}
-
-.supervisorInventoryFiltersActions {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-}
-
-.supervisorInventoryLevelCell {
-  gap: 0.15rem;
-}
-
-.supervisorInventoryLevelCell.inventoryLevelCell {
-  flex-direction: row;
-  flex-wrap: nowrap;
-  align-items: center;
-}
-
-.supervisorInventoryLevelCell .inventoryLevelNumbers {
-  white-space: nowrap;
-}
-
-.supervisorInventoryFilter {
-  display: grid;
-  gap: 0.35rem;
-}
-
-.supervisorInventoryFilterLabel {
-  font-size: 0.62rem;
-  font-weight: 400;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: rgb(131 115 122 / 0.8);
-}
-
 .supervisorInventorySelect {
   width: 100%;
   padding: 0.7rem 0.8rem;
@@ -1834,10 +1239,6 @@
   color: var(--ec-primary-dark);
   font-size: 0.82rem;
   font-weight: 600;
-}
-
-.supervisorInventoryClearIcon {
-  align-self: center;
 }
 
 .supervisorInventoryTable {
@@ -1851,142 +1252,11 @@
 }
 
 /* One aligned grid: header + all body cells; scroll horizontally when narrow */
-.supervisorInventoryGrid {
-  display: grid;
-  grid-template-columns: 
-    minmax(60px, 0.5fr) 
-    minmax(240px, 3fr) 
-    minmax(120px, 1fr) 
-    minmax(160px, 2fr) 
-    minmax(80px, 0.8fr) 
-    minmax(100px, 1fr) 
-    minmax(200px, max-content);
-  column-gap: 1.25rem;
-  row-gap: 0;
-  align-items: center;
-  width: 100%;
-  padding: 0 1rem 0.5rem;
-  box-sizing: border-box;
-}
-
-.supervisorInventoryTh {
-  padding: 1rem 0 0.65rem;
-  font-size: 0.62rem;
-  font-weight: 400;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: rgb(131 115 122 / 0.78);
-  white-space: nowrap;
-}
-
-.supervisorInventoryTd {
-  padding: 0.85rem 0;
-  border-top: 1px solid var(--ec-border);
-}
-
-.supervisorInventorySku {
-  font-size: 0.72rem;
-  line-height: 1.35;
-  color: var(--ec-primary-light);
-  white-space: nowrap;
-}
-
-.supervisorInventoryNameCell {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.15rem;
-  min-width: 0;
-}
-
-.supervisorInventoryItemName {
-  margin: 0;
-  font-size: 0.96rem;
-  font-weight: 800;
-  line-height: 1.15;
-  color: var(--ec-primary-dark);
-}
-
-.supervisorInventoryItemMeta,
-.supervisorInventoryWarehouse {
-  font-size: 0.76rem;
-  color: var(--ec-muted);
-  white-space: nowrap;
-}
-
-.supervisorInventoryActionCell {
-  display: inline-flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 0.5rem;
-}
-
-.supervisorInventoryActionBtn {
-  padding: 0.52rem 0.75rem;
-  border-radius: 0.7rem;
-  
-  background: transparent;
-  color: var(--ec-primary);
-  font-size: 0.78rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.supervisorInventoryPager {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 1rem;
-  border-top: 1px solid var(--ec-border);
-  font-size: 0.76rem;
-  color: var(--ec-muted);
-}
 
 .supervisorInventoryPagerBtns {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-}
-
-.supervisorInventoryBottom {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) 260px;
-  gap: 1rem;
-}
-
-.supervisorInsightCard {
-  padding: 1.4rem 1.2rem;
-  border-radius: var(--ec-radius-frame);
-  background: linear-gradient(135deg, #14532d 0%, #166534 55%, #15803d 100%);
-  color: var(--ec-text-inverse);
-  box-shadow: none;
-}
-
-.supervisorInsightEyebrow {
-  margin: 0;
-  font-size: 0.82rem;
-  font-weight: 800;
-}
-
-.supervisorInsightText {
-  margin: 1rem 0 0;
-  font-size: 0.88rem;
-  line-height: 1.7;
-  color: rgb(255 255 255 / 0.9);
-}
-
-.supervisorInsightBtn {
-  margin-top: 1rem;
-  padding: 0.78rem 1rem;
-  border-radius: 0.75rem;
-  border: none;
-  background: rgb(255 255 255 / 0.98);
-  color: var(--ec-ok);
-  font-size: 0.8rem;
-  font-weight: 800;
-  cursor: pointer;
 }
 
 /* Sector catalog recommendations — calm user-side surface & plum accents */
@@ -2144,11 +1414,6 @@
   }
 }
 
-:global(:root[data-ec-theme='dark']) .supervisorInsightCard {
-  background: var(--ec-surface-soft);
-  border: 1px solid var(--ec-border);
-}
-
 :global(:root[data-ec-theme='dark']) .sectorRecommendations {
   background: var(--ec-surface);
   border-color: var(--ec-border);
@@ -2166,56 +1431,6 @@
   border-color: var(--ec-primary);
 }
 
-.supervisorActivityRail {
-  padding: 1rem;
-  border-radius: var(--ec-radius-frame);
-  
-  background: var(--ec-bg-soft);
-}
-
-.supervisorActivityRailLabel {
-  margin: 0;
-  font-size: 0.66rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: rgb(131 115 122 / 0.78);
-}
-
-.supervisorActivityRailList {
-  display: grid;
-  gap: 0.85rem;
-  margin-top: 1rem;
-}
-
-.supervisorActivityRailRow {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.6rem;
-  align-items: flex-start;
-}
-
-.supervisorActivityDot {
-  width: 0.45rem;
-  height: 0.45rem;
-  margin-top: 0.38rem;
-  border-radius: 999px;
-  background: var(--ec-primary-light);
-}
-
-.supervisorActivityRailTitle {
-  margin: 0;
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--ec-primary-dark);
-}
-
-.supervisorActivityRailMeta {
-  margin: 0.16rem 0 0;
-  font-size: 0.72rem;
-  color: var(--ec-muted);
-}
-
 .supervisorActivityRailBtn {
   margin-top: 1rem;
   border: none;
@@ -2226,450 +1441,10 @@
   cursor: pointer;
 }
 
-.supervisorApprovalBoard {
-  display: grid;
-  gap: 1rem;
-}
-
-.supervisorApprovalTop {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.supervisorApprovalEyebrow {
-  margin: 0;
-  font-size: 0.68rem;
-  font-weight: 400;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: var(--ec-primary-light);
-}
-
-.supervisorApprovalTitle {
-  margin: 0.45rem 0 0;
-  font-size: 2rem;
-  font-weight: 800;
-  letter-spacing: -0.05em;
-  color: var(--ec-primary-dark);
-}
-
-.supervisorApprovalLead {
-  margin: 0.32rem 0 0;
-  max-width: 34rem;
-  font-size: 0.86rem;
-  line-height: 1.6;
-  color: var(--ec-muted);
-}
-
-.supervisorApprovalStatRow {
-  display: inline-grid;
-  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
-  gap: 0.8rem;
-  max-width: 28rem;
-}
-
-.supervisorApprovalStat {
-  padding: 0.9rem 1rem;
-  border-radius: 1rem;
-  
-  background: var(--ec-surface);
-  text-align: center;
-}
-
-.supervisorApprovalStatLabel {
-  display: block;
-  font-size: 0.62rem;
-  font-weight: 400;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: rgb(131 115 122 / 0.78);
-}
-
-.supervisorApprovalStatValue {
-  display: block;
-  margin-top: 0.35rem;
-  font-size: 1.9rem;
-  font-weight: 800;
-  color: var(--ec-primary);
-}
-
-.supervisorApprovalGrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 215px;
-  gap: 1rem;
-}
-
-.supervisorApprovalList {
-  display: grid;
-  gap: 1rem;
-}
-
-.supervisorApprovalCard {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.9rem;
-  padding: 1rem;
-  border-radius: var(--ec-radius-frame);
-  
-  background: var(--ec-surface);
-  box-shadow: none;
-}
-
-.supervisorApprovalIconWrap {
-  padding-top: 0.2rem;
-}
-
-.supervisorApprovalBody {
-  display: grid;
-  gap: 0.8rem;
-}
-
-.supervisorApprovalHead {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.supervisorApprovalTitleRow {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  min-width: 0;
-}
-
-.supervisorApprovalCardTitle {
-  margin: 0;
-  flex: 1 1 8rem;
-  min-width: 0;
-  font-size: 1.05rem;
-  font-weight: 800;
-  color: var(--ec-primary-dark);
-}
-
-.supervisorApprovalPriority {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.18rem 0.48rem;
-  border-radius: 999px;
-  font-size: 0.58rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-
-.supervisorApprovalPriorityHot {
-  background: rgb(255 229 228 / 0.96);
-  color: #d94841;
-}
-
-.supervisorApprovalPriorityWarm {
-  background: rgb(255 236 211 / 0.96);
-  color: #c26a00;
-}
-
-.supervisorApprovalPriorityCool {
-  background: rgb(220 238 255 / 0.92);
-  color: #5c8fbc;
-}
-
-.supervisorApprovalMeta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-top: 0.35rem;
-  font-size: 0.74rem;
-  color: var(--ec-muted);
-}
-
-.supervisorApprovalText {
-  margin: 0;
-  font-size: 0.84rem;
-  line-height: 1.6;
-  color: var(--ec-text);
-}
-
-.supervisorApprovalRequestId {
-  display: inline-flex;
-  align-items: center;
-  flex: 0 1 14rem;
-  max-width: min(100%, 20rem);
-  padding: 0.12rem 0.42rem;
-  border-radius: 6px;
-  font-size: 0.62rem;
-  font-weight: 700;
-  font-family: ui-monospace, 'Cascadia Code', 'Segoe UI Mono', monospace;
-  letter-spacing: 0.02em;
-  color: var(--ec-muted);
-  background: rgb(15 23 42 / 0.06);
-  border: 1px solid rgb(15 23 42 / 0.1);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  word-break: normal;
-  min-width: 0;
-}
-
-.supervisorApprovalRequestIdBtn {
-  margin: 0;
-  cursor: pointer;
-  font: inherit;
-  text-align: left;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-}
-
-.supervisorApprovalRequestIdBtn:hover {
-  background: rgb(120 11 35 / 0.08);
-  border-color: rgb(120 11 35 / 0.22);
-  color: var(--ec-primary-dark);
-}
-
-.supervisorApprovalRequestIdBtn:focus-visible {
-  outline: 2px solid var(--ec-primary);
-  outline-offset: 2px;
-}
-
-.supervisorApprovalQuote {
-  display: grid;
-  gap: 0.35rem;
-  padding: 0.65rem 0.85rem;
-  border-radius: var(--ec-radius-frame);
-  background: rgb(15 23 42 / 0.03);
-  border: 1px solid rgb(15 23 42 / 0.08);
-}
-
-.supervisorApprovalQuote .supervisorApprovalText {
-  margin: 0;
-}
-
-.supervisorApprovalQuoteLabel {
-  margin: 0;
-  font-size: 0.58rem;
-  font-weight: 400;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--ec-muted);
-}
-
-.supervisorApprovalFoot {
-  display: grid;
-  gap: 0.75rem;
-}
-
-.supervisorApprovalLink {
-  justify-self: start;
-  border: none;
-  padding: 0;
-  background: transparent;
-  color: var(--ec-primary);
-  font-size: 0.72rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.supervisorApprovalActions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.supervisorApprovalFormRow {
-  display: flex;
-  flex: 1 1 280px;
-  align-items: stretch;
-  gap: 0.45rem;
-  min-width: 0;
-}
-
-.supervisorApprovalInput {
-  flex: 1 1 160px;
-  min-width: 0;
-  width: 100%;
-  min-height: 2.25rem;
-  max-height: 2.25rem;
-  height: 2.25rem;
-  padding: 0 0.65rem;
-  border: 1px solid rgb(148 163 184 / 0.42);
-  border-radius: 0.62rem;
-  background: var(--ec-surface);
-  color: var(--ec-text);
-  font-size: 0.76rem;
-  line-height: 1.25;
-  box-sizing: border-box;
-  vertical-align: middle;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.supervisorApprovalInput::placeholder {
-  color: rgb(100 116 139 / 0.85);
-}
-
-.supervisorApprovalInput:focus {
-  outline: none;
-  border-color: rgb(120 11 35 / 0.42);
-  box-shadow: 0 0 0 3px rgb(120 11 35 / 0.1);
-}
-
-select.supervisorApprovalInput {
-  cursor: pointer;
-  padding-top: 0;
-  padding-bottom: 0;
-  padding-right: 2rem;
-  line-height: 2.25rem;
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.55rem center;
-  background-size: 0.75rem;
-}
-
-.supervisorApprovalNoteInput {
-  flex: 2 1 200px;
-}
-
-.supervisorRejectBtn,
-.supervisorApproveBtn,
-.supervisorApprovalInsightBtn {
-  min-height: 2.25rem;
-  max-height: 2.25rem;
-  height: 2.25rem;
-  padding: 0 0.85rem;
-  border-radius: 0.62rem;
-  font-size: 0.76rem;
-  font-weight: 700;
-  cursor: pointer;
-  box-sizing: border-box;
-  align-self: center;
-}
-
-.supervisorRejectBtn {
-  border: 1.5px solid var(--ec-primary);
-  background: var(--ec-surface);
-  color: var(--ec-primary);
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-}
-
-.supervisorRejectBtn:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--ec-primary) 10%, var(--ec-surface));
-  border-color: var(--ec-primary-hover);
-  color: var(--ec-primary-hover);
-}
-
-.supervisorApproveBtn {
-  border: 1.5px solid transparent;
-  background: var(--ec-primary);
-  color: var(--ec-on-primary);
-  transition: background 0.15s ease, border-color 0.15s ease;
-}
-
-.supervisorApproveBtn:hover:not(:disabled) {
-  background: var(--ec-primary-hover);
-}
-
-.supervisorRejectBtn:disabled,
-.supervisorApproveBtn:disabled {
-  opacity: 0.72;
-  cursor: not-allowed;
-}
-
-.supervisorApprovalBtnInner {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-}
-
-.supervisorApprovalSpinner {
-  width: 1em;
-  height: 1em;
-  flex-shrink: 0;
-  border: 2px solid currentColor;
-  border-right-color: transparent;
-  border-radius: 50%;
-  animation: supervisorApprovalSpin 0.7s linear infinite;
-}
-
 @keyframes supervisorApprovalSpin {
   to {
     transform: rotate(360deg);
   }
-}
-
-.supervisorApprovalFieldError {
-  margin: 0.15rem 0 0;
-  font-size: 0.68rem;
-  font-weight: 600;
-  line-height: 1.35;
-  color: #c2413d;
-}
-
-.supervisorApprovalSelectCol {
-  flex: 1 1 140px;
-  min-width: 0;
-  max-width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-}
-
-.supervisorReviewedNote {
-  font-size: 0.78rem;
-  color: var(--ec-muted);
-}
-
-.supervisorApprovalRejectedBox {
-  display: grid;
-  gap: 0.5rem;
-  padding: 0.75rem 0.9rem;
-  border-radius: var(--ec-radius-frame);
-  background: rgb(254 242 242 / 0.85);
-  border: 1px solid rgb(252 165 165 / 0.55);
-}
-
-.supervisorApprovalRejectedLabel {
-  margin: 0;
-  font-size: 0.58rem;
-  font-weight: 400;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: #b91c1c;
-}
-
-.supervisorApprovalRejectedReason {
-  margin: 0;
-  font-size: 0.84rem;
-  line-height: 1.55;
-  color: var(--ec-text);
-  white-space: pre-wrap;
-}
-
-.supervisorApprovalRail {
-  display: grid;
-  gap: 1rem;
-}
-
-.supervisorApprovalInsight,
-.supervisorApprovalHistory,
-.supervisorApprovalHealth {
-  border-radius: var(--ec-radius-frame);
-  box-shadow: none;
-}
-
-.supervisorApprovalInsight {
-  padding: 1rem;
-  background: var(--ec-primary);
-  color: var(--ec-text-inverse);
-}
-
-.supervisorApprovalRailTitle {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 800;
 }
 
 .supervisorApprovalInsightList {
@@ -2691,238 +1466,11 @@ select.supervisorApprovalInput {
   margin: 0;
 }
 
-.supervisorApprovalInsightBtn {
-  width: 100%;
-  margin-top: 1rem;
-  border: none;
-  background: rgb(255 255 255 / 0.98);
-  color: var(--ec-primary);
-}
-
-.supervisorApprovalHistory {
-  padding: 1rem;
-  
-  background: var(--ec-surface-soft);
-}
-
-.supervisorApprovalHistoryList {
-  display: grid;
-  gap: 0.85rem;
-  margin-top: 1rem;
-}
-
-.supervisorApprovalHistoryRow {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.6rem;
-  align-items: flex-start;
-}
-
-.supervisorApprovalHistoryBar {
-  width: 0.18rem;
-  min-height: 2rem;
-  border-radius: 999px;
-  background: var(--ec-primary-light);
-}
-
-.supervisorApprovalHistoryTitle {
-  margin: 0;
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--ec-primary-dark);
-  text-transform: capitalize;
-}
-
-.supervisorApprovalHistoryMeta {
-  margin: 0.18rem 0 0;
-  font-size: 0.72rem;
-  color: var(--ec-muted);
-}
-
-.supervisorApprovalHealth {
-  padding: 1rem;
-  background: rgb(81 67 73 / 0.96);
-  color: var(--ec-text-inverse);
-}
-
-.supervisorApprovalHealthLabel {
-  margin: 0;
-  font-size: 0.68rem;
-  font-weight: 400;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: rgb(255 255 255 / 0.72);
-}
-
-.supervisorApprovalHealthValue {
-  display: block;
-  margin-top: 0.55rem;
-  font-size: 1.4rem;
-  font-weight: 800;
-}
-
-.supervisorMonitorBoard {
-  display: grid;
-}
-
-.supervisorMonitorGrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 215px;
-  gap: 1rem;
-}
-
-.supervisorMonitorMain,
-.supervisorMonitorRail {
-  border-radius: var(--ec-radius-frame);
-  
-  background: var(--ec-surface);
-  box-shadow: none;
-}
-
-.supervisorMonitorMain {
-  padding: 1rem;
-}
-
 .supervisorMonitorTop {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 150px 130px;
   gap: 0.8rem;
   align-items: start;
-}
-
-.supervisorMonitorTitle {
-  margin: 0;
-  font-size: 2rem;
-  line-height: 1.05;
-  letter-spacing: -0.05em;
-  color: var(--ec-primary-dark);
-}
-
-.supervisorMonitorLead {
-  margin: 0.35rem 0 0;
-  font-size: 0.86rem;
-  color: var(--ec-primary-light);
-}
-
-.supervisorMonitorMetric {
-  padding: 1rem;
-  border-radius: 1rem;
-  background: var(--ec-bg-soft);
-  
-}
-
-.supervisorMonitorMetricLabel {
-  display: block;
-  font-size: 0.62rem;
-  font-weight: 400;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: var(--ec-primary-light);
-}
-
-.supervisorMonitorMetricValue {
-  display: inline-block;
-  margin-top: 0.6rem;
-  font-size: 2rem;
-  font-weight: 800;
-  color: var(--ec-primary-dark);
-}
-
-.supervisorMonitorMetricUnit {
-  margin-left: 0.25rem;
-  font-size: 0.82rem;
-  color: var(--ec-muted);
-}
-
-.supervisorMonitorCard {
-  margin-top: 1rem;
-  padding: 1rem;
-  border-radius: 1.2rem;
-  background: var(--ec-bg-soft);
-  
-}
-
-.supervisorMonitorCardHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.supervisorMonitorCardTitle {
-  margin: 0;
-  font-size: 1.1rem;
-  font-weight: 800;
-  color: var(--ec-primary);
-}
-
-.supervisorMonitorFilters {
-  display: inline-flex;
-  gap: 0.6rem;
-  flex-wrap: wrap;
-}
-
-.supervisorMonitorChip {
-  
-  background: var(--ec-surface);
-  color: var(--ec-primary-light);
-  padding: 0.55rem 0.8rem;
-  border-radius: 0.75rem;
-  font-size: 0.76rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.supervisorMonitorClerkList {
-  display: grid;
-  gap: 0.8rem;
-  margin-top: 1rem;
-}
-
-.supervisorMonitorClerkRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) 0.8fr 0.7fr minmax(5.5rem, auto);
-  gap: 0.8rem;
-  align-items: center;
-  padding: 0.95rem 1rem;
-  border-radius: 1rem;
-  background: var(--ec-surface);
-  
-}
-
-.supervisorMonitorClerkIdentity {
-  min-width: 0;
-}
-
-.supervisorMonitorClerkName {
-  margin: 0;
-  font-size: 0.94rem;
-  font-weight: 800;
-  color: var(--ec-primary-dark);
-}
-
-.supervisorMonitorClerkRole {
-  margin: 0.25rem 0 0;
-  font-size: 0.74rem;
-  color: var(--ec-muted);
-}
-
-.supervisorMonitorStatCell {
-  display: grid;
-  gap: 0.25rem;
-}
-
-.supervisorMonitorMiniLabel {
-  font-size: 0.6rem;
-  font-weight: 400;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: rgb(131 115 122 / 0.78);
-}
-
-.supervisorMonitorStatCell strong {
-  font-size: 0.95rem;
-  color: var(--ec-primary-dark);
 }
 
 .supervisorMonitorStatusWrap {
@@ -2965,113 +1513,6 @@ select.supervisorApprovalInput {
   cursor: pointer;
 }
 
-.supervisorMonitorViewBtn {
-  justify-self: end;
-  border: 1px solid rgb(120 11 35 / 0.35);
-  background: var(--ec-bg-soft);
-  color: var(--ec-primary-dark);
-  font-size: 0.78rem;
-  font-weight: 700;
-  padding: 0.45rem 0.85rem;
-  border-radius: 0.65rem;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.supervisorMonitorViewBtn:hover {
-  filter: brightness(0.97);
-}
-
-.supervisorMonitorDetailSectionTitle {
-  margin: 1.25rem 0 0.5rem;
-  font-size: 0.72rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--ec-muted);
-}
-
-.supervisorMonitorDetailList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 0.5rem;
-}
-
-.supervisorMonitorDetailItem {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.65rem 0.75rem;
-  border-radius: 0.65rem;
-  background: var(--ec-bg-soft);
-  border: 1px solid rgb(120 11 35 / 0.12);
-}
-
-.supervisorMonitorDetailItemMain {
-  display: grid;
-  gap: 0.2rem;
-  min-width: 0;
-  font-size: 0.84rem;
-}
-
-.supervisorMonitorDetailItemMain strong {
-  font-weight: 700;
-  color: var(--ec-primary-dark);
-}
-
-.supervisorMonitorDetailItemAction {
-  font-size: 0.78rem;
-  color: var(--ec-muted);
-}
-
-.supervisorMonitorDetailItemMeta {
-  font-size: 0.74rem;
-  color: var(--ec-muted);
-}
-
-.supervisorMonitorDetailItemDate {
-  flex: 0 0 auto;
-  font-size: 0.72rem;
-  color: var(--ec-muted);
-  white-space: nowrap;
-}
-
-.supervisorMonitorDetailEmpty {
-  margin: 0;
-  font-size: 0.82rem;
-  color: var(--ec-muted);
-}
-
-.supervisorMonitorRail {
-  padding: 1rem;
-}
-
-.supervisorMonitorRailHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.supervisorMonitorRailTitle {
-  margin: 0;
-  font-size: 1.15rem;
-  font-weight: 800;
-  color: var(--ec-primary-dark);
-}
-
-.supervisorMonitorRailIcon {
-  border: none;
-  background: transparent;
-  color: var(--ec-primary-light);
-  font-size: 1rem;
-  font-weight: 800;
-  cursor: pointer;
-}
-
 .supervisorMonitorLogList {
   display: grid;
   gap: 1rem;
@@ -3085,94 +1526,6 @@ select.supervisorApprovalInput {
   overflow-x: auto;
   overflow-y: visible;
   -webkit-overflow-scrolling: touch;
-}
-
-.supervisorMonitorLogTableHead,
-.supervisorMonitorLogTableRow {
-  display: grid;
-  grid-template-columns: minmax(130px, 1fr) minmax(120px, 1fr) minmax(140px, 1.15fr) minmax(110px, 0.85fr) minmax(80px, auto);
-  gap: 0.65rem;
-  padding: 0.7rem 0.8rem;
-  align-items: center;
-}
-
-.supervisorMonitorLogTableHeadAction {
-  text-align: right;
-}
-
-.supervisorMonitorLogTableCellAction {
-  display: flex;
-  justify-content: flex-end;
-}
-
-.supervisorMonitorLogViewBtn {
-  border: 1px solid rgb(120 11 35 / 0.35);
-  background: var(--ec-bg-soft);
-  color: var(--ec-primary-dark);
-  font-size: 0.68rem;
-  font-weight: 700;
-  padding: 0.32rem 0.55rem;
-  border-radius: 0.5rem;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.supervisorMonitorLogViewBtn:hover {
-  filter: brightness(0.97);
-}
-
-.supervisorMonitorLogDetailDl {
-  margin: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 7.5rem) 1fr;
-  gap: 0.35rem 0.75rem;
-  font-size: 0.84rem;
-}
-
-.supervisorMonitorLogDetailDl dt {
-  margin: 0;
-  font-size: 0.72rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--ec-muted);
-}
-
-.supervisorMonitorLogDetailDl dd {
-  margin: 0;
-  color: var(--ec-text);
-  word-break: break-word;
-}
-
-.supervisorMonitorLogDetailCode {
-  font-size: 0.78rem;
-  word-break: break-all;
-}
-
-.supervisorMonitorLogDetailRelated {
-  padding: 0.75rem;
-  border-radius: 0.65rem;
-  background: var(--ec-bg-soft);
-  border: 1px solid rgb(120 11 35 / 0.12);
-}
-
-.supervisorMonitorLogTableHead {
-  font-size: 0.62rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: rgb(131 115 122 / 0.8);
-  background: var(--ec-bg-soft);
-}
-
-.supervisorMonitorLogTableBody {
-  display: grid;
-}
-
-.supervisorMonitorLogTableRow {
-  font-size: 0.76rem;
-  color: var(--ec-text);
-  border-top: 1px solid var(--ec-border);
 }
 
 .supervisorMonitorLogRow {
@@ -3224,120 +1577,10 @@ select.supervisorApprovalInput {
   color: var(--ec-muted);
 }
 
-.supervisorMonitorHistoryBtn {
-  width: 100%;
-  margin-top: 2rem;
-  padding: 0.86rem 0.95rem;
-  
-  border-radius: 0.9rem;
-  background: var(--ec-surface);
-  color: var(--ec-primary-light);
-  font-size: 0.8rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.supervisorReportBoard {
-  display: grid;
-  gap: 1rem;
-}
-
-.supervisorReportTop {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.supervisorReportTitle {
-  margin: 0;
-  font-size: 2rem;
-  font-weight: 800;
-  letter-spacing: -0.05em;
-  color: var(--ec-primary-dark);
-}
-
 .supervisorReportLead {
   margin: 0.3rem 0 0;
   font-size: 0.86rem;
   color: var(--ec-primary-light);
-}
-
-.supervisorReportPeriod {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.25rem;
-  border-radius: 0.9rem;
-  background: var(--ec-bg-soft);
-  border: 1px solid var(--ec-border);
-}
-
-.supervisorReportPeriodBtn {
-  border: 1.5px solid transparent;
-  background: transparent;
-  color: var(--ec-muted);
-  padding: 0.48rem 0.9rem;
-  border-radius: 0.68rem;
-  font-size: 0.74rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
-  white-space: nowrap;
-}
-
-.supervisorReportPeriodBtn:hover:not(.supervisorReportPeriodBtnActive) {
-  color: var(--ec-primary);
-  background: color-mix(in srgb, var(--ec-primary) 6%, transparent);
-}
-
-.supervisorReportPeriodBtnActive {
-  background: var(--ec-primary);
-  color: var(--ec-on-primary, #fff);
-  border-color: var(--ec-primary);
-  box-shadow: 0 2px 8px rgb(120 11 35 / 0.18);
-}
-
-.supervisorReportGrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
-  gap: 1.25rem;
-}
-
-@media (max-width: 1200px) {
-  .supervisorReportGrid {
-    grid-template-columns: 1fr;
-  }
-}
-
-.supervisorReportTrendCard,
-.supervisorReportCategoryCard,
-.supervisorReportWasteCard,
-.supervisorReportExportCard,
-.supervisorReportStatCard {
-  border-radius: var(--ec-radius-frame);
-  
-  background: var(--ec-surface);
-  box-shadow: none;
-}
-
-.supervisorReportTrendCard,
-.supervisorReportWasteCard {
-  padding: 1rem;
-}
-
-.supervisorReportCardHead {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.supervisorReportCardTitle {
-  margin: 0;
-  font-size: 1.05rem;
-  font-weight: 800;
-  color: var(--ec-primary-dark);
 }
 
 .supervisorReportCardMeta {
@@ -3346,81 +1589,11 @@ select.supervisorApprovalInput {
   color: var(--ec-primary-light);
 }
 
-.supervisorReportValueBlock {
-  display: grid;
-  justify-items: end;
-  gap: 0.28rem;
-}
-
-.supervisorReportValueBlock strong {
-  font-size: 1.8rem;
-  color: var(--ec-primary);
-}
-
-.supervisorReportValueBlock span {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.2rem 0.52rem;
-  border-radius: 999px;
-  background: rgb(215 244 182 / 0.9);
-  color: #518237;
-  font-size: 0.68rem;
-  font-weight: 800;
-}
-
 .supervisorReportTrendSvg {
   width: 100%;
   height: 180px;
   margin-top: 0.8rem;
   color: var(--ec-primary);
-}
-
-.supervisorReportMonthRow {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  margin-top: 0.5rem;
-  font-size: 0.68rem;
-  font-weight: 600;
-  font-family: var(--ec-font-sans);
-  color: var(--ec-primary-light);
-}
-
-.supervisorReportMonthRow > span {
-  display: block;
-  text-align: center;
-  min-width: 0;
-  overflow: visible;
-  text-overflow: unset;
-  white-space: nowrap;
-  transform: rotate(-42deg);
-  transform-origin: center top;
-  justify-self: center;
-  padding-top: 0.1rem;
-}
-
-.supervisorReportCategoryCard {
-  padding: 1rem;
-}
-
-.supervisorReportDonutPair {
-  grid-column: 1;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 1.25rem;
-  align-items: stretch;
-  min-width: 0;
-}
-
-@media (max-width: 768px) {
-  .supervisorReportDonutPair {
-    grid-template-columns: 1fr;
-  }
-}
-
-.supervisorReportDonutPair > .supervisorReportCategoryCard,
-.supervisorReportDonutPair > .supervisorReportWasteCard {
-  min-width: 0;
 }
 
 .supervisorReportRingWrap {
@@ -3534,47 +1707,6 @@ select.supervisorApprovalInput {
   text-transform: uppercase;
 }
 
-.supervisorReportDetailBtn {
-  border: none;
-  background: transparent;
-  color: var(--ec-primary);
-  font-size: 0.76rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.supervisorReportExportCard {
-  grid-row: span 2;
-  padding: 1rem;
-  background: var(--ec-primary);
-  color: var(--ec-text-inverse);
-}
-
-.supervisorReportExportTitle {
-  margin: 0;
-  font-size: 1.3rem;
-  font-weight: 800;
-}
-
-.supervisorReportExportMeta {
-  margin: 0.28rem 0 0;
-  font-size: 0.78rem;
-  color: rgb(255 255 255 / 0.78);
-}
-
-.supervisorReportExportActions {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.65rem;
-  margin-top: 1rem;
-  align-items: stretch;
-}
-
-.supervisorReportExportCols {
-  display: grid;
-  gap: 0.8rem;
-}
-
 .supervisorReportInsightPane {
   border-radius: 0.85rem;
   border: none;
@@ -3586,20 +1718,6 @@ select.supervisorApprovalInput {
   margin-top: 0.5rem;
   font-size: 0.75rem;
   color: rgb(255 255 255 / 0.92);
-}
-
-.supervisorReportActionBtn {
-  width: 100%;
-  min-width: 0;
-  padding: 0.82rem 0.65rem;
-  border-radius: 0.82rem;
-  border: 1px solid rgb(255 255 255 / 0.12);
-  background: rgb(255 255 255 / 0.12);
-  color: var(--ec-text-inverse);
-  font-size: 0.8rem;
-  font-weight: 700;
-  text-align: center;
-  cursor: pointer;
 }
 
 .supervisorReportInsight {
@@ -3619,16 +1737,6 @@ select.supervisorApprovalInput {
   color: rgb(255 255 255 / 0.7);
 }
 
-@media (max-width: 900px) {
-  .supervisorReportExportActions {
-    grid-template-columns: 1fr;
-  }
-
-  .supervisorReportDonutPair {
-    grid-template-columns: 1fr;
-  }
-}
-
 .supervisorReportStats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -3645,33 +1753,6 @@ select.supervisorApprovalInput {
 @media (max-width: 480px) {
   .supervisorReportStats {
     grid-template-columns: 1fr;
-  }
-}
-
-.supervisorReportStatCard {
-  padding: 0.9rem 1rem;
-}
-
-.supervisorReportStatCard span {
-  display: block;
-  font-size: 0.68rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--ec-primary-light);
-}
-
-.supervisorReportStatCard strong {
-  display: block;
-  margin-top: 0.45rem;
-  font-size: 1.9rem;
-  font-weight: 800;
-  color: var(--ec-primary-dark);
-}
-
-@media (max-width: 640px) {
-  .supervisorReportStatCard strong {
-    font-size: 1.4rem;
   }
 }
 
@@ -11347,20 +9428,6 @@ button.adminSettingsProfileCard {
   border-color: rgb(120 11 35 / 0.35);
 }
 
-.reportsFilterToolbar {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  scrollbar-width: thin;
-  -webkit-overflow-scrolling: touch;
-}
-
-@media (max-width: 900px) {
-  .reportsFilterToolbar {
-    flex-wrap: wrap;
-    overflow-x: visible;
-  }
-}
-
 .inventoryTableCard {
   border-radius: 1.1rem;
   
@@ -11466,8 +9533,6 @@ button.adminSettingsProfileCard {
 }
 
 /* Grid “tables”: keep every column title on a single line; parent uses overflow-x: auto */
-.supervisorInventoryTh,
-.supervisorMonitorLogTableHead > *,
 .accountantApprovalTableHead > *,
 .accountantInvoiceTableHead > *,
 .accountantVendorTableHead > *,
@@ -12142,16 +10207,6 @@ button.adminSettingsProfileCard {
   margin-bottom: 0.1rem;
 }
 
-.movementChipIn {
-  color: #16a34a;
-  font-weight: 600;
-}
-
-.movementChipOut {
-  color: #dc2626;
-  font-weight: 600;
-}
-
 .movementChipUnit {
   color: var(--ec-muted);
   font-size: 0.7rem;
@@ -12233,12 +10288,6 @@ button.adminSettingsProfileCard {
   color: #dc2626;
 }
 
-.movementSubtype {
-  font-size: 0.68rem;
-  color: var(--ec-muted);
-  margin-left: 0.3rem;
-}
-
 .movementQtyIn {
   font-weight: 700;
   color: #16a34a;
@@ -12273,26 +10322,6 @@ button.adminSettingsProfileCard {
 }
 
 /* ── Summary net-movement table ────────────────────────────────── */
-.movementSummaryWrap {
-  margin-top: 1.25rem;
-}
-
-.movementSummaryTitle {
-  margin: 0 0 0.5rem;
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--ec-text);
-}
-
-.movementNetPos {
-  color: #16a34a;
-  font-weight: 700;
-}
-
-.movementNetNeg {
-  color: #dc2626;
-  font-weight: 700;
-}
 
 :global(:root[data-ec-theme='dark']) .movementChip {
   background: var(--ec-surface);
@@ -12357,11 +10386,6 @@ button.adminSettingsProfileCard {
 }
 
 /* Supervisor usage chart: no separator lines around it. */
-.supervisorUsageChartGridClean {
-  border-top: none;
-  border-bottom: none;
-  background: transparent;
-}
 
 .analyticsChartSvg {
   width: 100%;
@@ -14064,11 +12088,6 @@ button.adminSettingsProfileCard {
 .analyticsBoard,
 .usageBoard,
 .billingBoard,
-.supervisorDash,
-.supervisorInventoryBoard,
-.supervisorApprovalBoard,
-.supervisorMonitorBoard,
-.supervisorReportBoard,
 .accountantDash,
 .accountantApprovalBoard,
 .accountantInvoiceBoard,
@@ -16766,7 +14785,6 @@ button.adminSettingsProfileCard {
   gap: 0.6rem;
 }
 
-.clerkStatIcon,
 .clerkStatAction {
   width: 1.5rem;
   height: 1.5rem;
@@ -17040,8 +15058,7 @@ button.adminSettingsProfileCard {
 :global(:root[data-ec-theme='dark']) .stockFormBoard,
 :global(:root[data-ec-theme='dark']) .usageBoard,
 :global(:root[data-ec-theme='dark']) .billingBoard,
-:global(:root[data-ec-theme='dark']) .commsBoard,
-:global(:root[data-ec-theme='dark']) .supervisorUsageToolbar {
+:global(:root[data-ec-theme='dark']) .commsBoard {
   background: rgb(30 41 59 / 0.45);
   border-color: rgb(58 74 90 / 0.72);
 }
@@ -17049,19 +15066,6 @@ button.adminSettingsProfileCard {
 :global(:root[data-ec-theme='dark']) .supervisorUsageKpiChip {
   background: rgb(30 41 59 / 0.55);
   border-color: rgb(58 74 90 / 0.65);
-}
-
-:global(:root[data-ec-theme='dark']) .supervisorUsageRangeBtn {
-  background: rgb(30 41 59 / 0.4);
-  border-color: rgb(58 74 90 / 0.55);
-}
-
-:global(:root[data-ec-theme='dark']) .supervisorDash,
-:global(:root[data-ec-theme='dark']) .supervisorApprovalBoard,
-:global(:root[data-ec-theme='dark']) .supervisorMonitorBoard,
-:global(:root[data-ec-theme='dark']) .supervisorReportBoard,
-:global(:root[data-ec-theme='dark']) .supervisorInventoryBoard {
-  --ec-primary-dark: var(--ec-text);
 }
 
 /* Cream outer shells (#fffdfd) stayed light in dark mode while copy used light tokens — fix contrast. */
@@ -17231,12 +15235,6 @@ button.adminSettingsProfileCard {
   color: rgb(226 232 240 / 0.88);
 }
 
-:global(:root[data-ec-theme='dark']) .supervisorInventoryBoard {
-  background: var(--ec-surface);
-  border-color: rgb(58 74 90 / 0.95);
-  box-shadow: none;
-}
-
 :global(:root[data-ec-theme='dark']) .clerkStatCard,
 :global(:root[data-ec-theme='dark']) .clerkChartCard,
 :global(:root[data-ec-theme='dark']) .clerkMovementItem,
@@ -17303,30 +15301,11 @@ button.adminSettingsProfileCard {
 :global(:root[data-ec-theme='dark']) .commsMessageCard,
 :global(:root[data-ec-theme='dark']) .commsAlertItem,
 :global(:root[data-ec-theme='dark']) .supervisorSummaryCard,
-:global(:root[data-ec-theme='dark']) .supervisorUsageCard,
-:global(:root[data-ec-theme='dark']) .supervisorActivityCard,
 :global(:root[data-ec-theme='dark']) .supervisorFinanceCard,
-:global(:root[data-ec-theme='dark']) .supervisorAlertCard,
-:global(:root[data-ec-theme='dark']) .supervisorClerkCard,
-:global(:root[data-ec-theme='dark']) .supervisorMonitorMain,
-:global(:root[data-ec-theme='dark']) .supervisorMonitorRail,
-:global(:root[data-ec-theme='dark']) .supervisorMonitorCard,
-:global(:root[data-ec-theme='dark']) .supervisorMonitorMetric,
-:global(:root[data-ec-theme='dark']) .supervisorMonitorClerkRow,
-:global(:root[data-ec-theme='dark']) .supervisorMonitorDetailItem,
 :global(:root[data-ec-theme='dark']) .accountantSummaryCard,
 :global(:root[data-ec-theme='dark']) .accountantChartCard,
 :global(:root[data-ec-theme='dark']) .accountantLedgerCard,
-:global(:root[data-ec-theme='dark']) .supervisorReportTrendCard,
-:global(:root[data-ec-theme='dark']) .supervisorReportCategoryCard,
-:global(:root[data-ec-theme='dark']) .supervisorReportWasteCard,
-:global(:root[data-ec-theme='dark']) .supervisorReportStatCard,
-:global(:root[data-ec-theme='dark']) .supervisorApprovalCard,
-:global(:root[data-ec-theme='dark']) .supervisorApprovalStat,
-:global(:root[data-ec-theme='dark']) .supervisorApprovalHistory,
-:global(:root[data-ec-theme='dark']) .supervisorApprovalHealth,
-:global(:root[data-ec-theme='dark']) .supervisorInventoryTable,
-:global(:root[data-ec-theme='dark']) .supervisorActivityRail {
+:global(:root[data-ec-theme='dark']) .supervisorInventoryTable {
   background: var(--ec-surface-soft);
   border-color: rgb(58 74 90 / 0.82);
 }
@@ -17344,12 +15323,7 @@ button.adminSettingsProfileCard {
 :global(:root[data-ec-theme='dark']) .materialsGuideHigh,
 :global(:root[data-ec-theme='dark']) .materialsGuideUrgent,
 :global(:root[data-ec-theme='dark']) .commsSummaryWarn,
-
-:global(:root[data-ec-theme='dark']) .supervisorInventoryFilters,
-:global(:root[data-ec-theme='dark']) .supervisorInventoryTd,
-:global(:root[data-ec-theme='dark']) .supervisorClerkSummary,
-:global(:root[data-ec-theme='dark']) .supervisorFinanceRow,
-:global(:root[data-ec-theme='dark']) .supervisorAlertRow {
+:global(:root[data-ec-theme='dark']) .supervisorFinanceRow {
   border-color: rgb(58 74 90 / 0.82);
 }
 
@@ -17392,127 +15366,30 @@ button.adminSettingsProfileCard {
 }
 
 :global(:root[data-ec-theme='dark']) .supervisorInventorySelect,
-:global(:root[data-ec-theme='dark']) .supervisorInventoryActionBtn,
-:global(:root[data-ec-theme='dark']) .supervisorApprovalInput,
-:global(:root[data-ec-theme='dark']) .supervisorMonitorChip,
-:global(:root[data-ec-theme='dark']) .supervisorMonitorHistoryBtn,
-:global(:root[data-ec-theme='dark']) .supervisorReportPeriod,
-:global(:root[data-ec-theme='dark']) .supervisorReportPeriodBtnActive,
 :global(:root[data-ec-theme='dark']) .supervisorReportWasteTrack {
   background: rgb(9 17 28 / 0.75);
   border-color: rgb(58 74 90 / 0.9);
   color: var(--ec-text);
 }
 
-:global(:root[data-ec-theme='dark']) .supervisorInventoryTh,
-:global(:root[data-ec-theme='dark']) .supervisorInventoryFilterLabel,
-:global(:root[data-ec-theme='dark']) .supervisorActivityRailLabel,
-:global(:root[data-ec-theme='dark']) .supervisorApprovalStatLabel,
-:global(:root[data-ec-theme='dark']) .supervisorApprovalEyebrow,
-:global(:root[data-ec-theme='dark']) .supervisorMonitorMiniLabel,
-:global(:root[data-ec-theme='dark']) .supervisorReportStatCard span,
 :global(:root[data-ec-theme='dark']) .supervisorReportCardMeta,
 :global(:root[data-ec-theme='dark']) .supervisorReportLead,
-:global(:root[data-ec-theme='dark']) .supervisorReportMonthRow,
 :global(:root[data-ec-theme='dark']) .supervisorReportWasteCol span {
   color: rgb(239 244 255 / 0.7);
 }
 
-:global(:root[data-ec-theme='dark']) .supervisorReportTitle,
-:global(:root[data-ec-theme='dark']) .supervisorReportCardTitle,
 :global(:root[data-ec-theme='dark']) .supervisorReportRing span,
 :global(:root[data-ec-theme='dark']) .supervisorReportLegendRow strong,
-:global(:root[data-ec-theme='dark']) .supervisorReportStatCard strong,
-:global(:root[data-ec-theme='dark']) .supervisorApprovalTitle,
-:global(:root[data-ec-theme='dark']) .supervisorApprovalCardTitle,
-:global(:root[data-ec-theme='dark']) .supervisorApprovalHistoryTitle,
-:global(:root[data-ec-theme='dark']) .supervisorDashTitle,
-:global(:root[data-ec-theme='dark']) .supervisorDashInstitution,
-:global(:root[data-ec-theme='dark']) .supervisorDashInstitution strong,
 :global(:root[data-ec-theme='dark']) .supervisorDashHeading {
   color: var(--ec-text);
 }
 
 :global(:root[data-ec-theme='dark']) .supervisorReportLegendRow,
-:global(:root[data-ec-theme='dark']) .supervisorReportRing small,
-:global(:root[data-ec-theme='dark']) .supervisorApprovalMeta,
-:global(:root[data-ec-theme='dark']) .supervisorReviewedNote,
-:global(:root[data-ec-theme='dark']) .supervisorApprovalHistoryMeta,
-:global(:root[data-ec-theme='dark']) .supervisorApprovalQuoteLabel {
+:global(:root[data-ec-theme='dark']) .supervisorReportRing small {
   color: rgb(239 244 255 / 0.82);
 }
 
-:global(:root[data-ec-theme='dark']) .supervisorApprovalQuote {
-  background: rgb(0 0 0 / 0.22);
-  border-color: rgb(58 74 90 / 0.72);
-}
-
-:global(:root[data-ec-theme='dark']) .supervisorApprovalRequestId {
-  background: rgb(9 17 28 / 0.72);
-  border-color: rgb(58 74 90 / 0.82);
-  color: rgb(203 213 225 / 0.9);
-}
-
-:global(:root[data-ec-theme='dark']) .supervisorApprovalRequestIdBtn:hover {
-  background: rgb(120 11 35 / 0.22);
-  border-color: rgb(244 114 182 / 0.35);
-  color: rgb(248 250 252 / 0.95);
-}
-
-:global(:root[data-ec-theme='dark']) .supervisorApprovalHistoryBar {
-  background: var(--ec-primary);
-}
-
-:global(:root[data-ec-theme='dark']) .supervisorApproveBtn {
-  background: rgb(120 11 35 / 0.96);
-  color: #f8fafc;
-  border-color: transparent;
-}
-
-:global(:root[data-ec-theme='dark']) .supervisorApproveBtn:hover:not(:disabled) {
-  background: rgb(105 39 81 / 0.98);
-}
-
-:global(:root[data-ec-theme='dark']) .supervisorRejectBtn {
-  background: transparent;
-  border-color: rgb(213 193 201 / 0.65);
-  color: rgb(248 250 252 / 0.92);
-}
-
-:global(:root[data-ec-theme='dark']) .supervisorRejectBtn:hover:not(:disabled) {
-  background: rgb(120 11 35 / 0.2);
-  border-color: rgb(244 114 182 / 0.45);
-  color: #f8fafc;
-}
-
-:global(:root[data-ec-theme='dark']) .supervisorApprovalFieldError {
-  color: rgb(252 165 165 / 0.96);
-}
-
-:global(:root[data-ec-theme='dark']) .supervisorApprovalRejectedBox {
-  background: rgb(127 29 29 / 0.22);
-  border-color: rgb(252 165 165 / 0.35);
-}
-
-:global(:root[data-ec-theme='dark']) .supervisorApprovalRejectedLabel {
-  color: rgb(254 202 202 / 0.95);
-}
-
-:global(:root[data-ec-theme='dark']) .supervisorApprovalRejectedReason {
-  color: rgb(248 250 252 / 0.92);
-}
-
 /* Approvals rail: dark theme --ec-primary is a tint, not a hero plum — restore contrast like light mode */
-:global(:root[data-ec-theme='dark']) .supervisorApprovalInsight {
-  background: linear-gradient(145deg, rgb(120 11 35 / 0.96) 0%, rgb(32 20 38 / 0.98) 100%);
-  color: #f8fafc;
-  border: 1px solid rgb(214 168 196 / 0.25);
-  box-shadow: none;
-}
-
-:global(:root[data-ec-theme='dark']) .supervisorApprovalRailTitle {
-  color: #ffffff;
-}
 
 :global(:root[data-ec-theme='dark']) .supervisorApprovalInsightCard {
   background: rgb(0 0 0 / 0.22);
@@ -17523,18 +15400,6 @@ button.adminSettingsProfileCard {
 :global(:root[data-ec-theme='dark']) .supervisorApprovalInsightCard strong {
   color: #ffffff;
   font-weight: 800;
-}
-
-:global(:root[data-ec-theme='dark']) .supervisorApprovalInsightBtn {
-  background: #f8fafc;
-  color: rgb(15 23 42 / 0.96);
-  font-weight: 800;
-}
-
-:global(:root[data-ec-theme='dark']) .supervisorApprovalInsightBtn:hover {
-  background: #ffffff;
-  color: rgb(15 23 42 / 1);
-  filter: none;
 }
 
 :global(:root[data-ec-theme='dark']) .supervisorMonitorLogDot {
@@ -17551,11 +15416,6 @@ button.adminSettingsProfileCard {
 
 :global(:root[data-ec-theme='dark']) .supervisorMonitorLogRed {
   background: #ff6a6a;
-}
-
-:global(:root[data-ec-theme='dark']) .supervisorReportExportCard {
-  background: var(--ec-surface-strong);
-  border-color: rgb(58 74 90 / 0.95);
 }
 
 :global(:root[data-ec-theme='dark']) .accountantInsightCard {
@@ -18187,11 +16047,6 @@ button.adminSettingsProfileCard {
   color: rgb(239 244 255 / 0.74);
 }
 
-:global(:root[data-ec-theme='dark']) .supervisorReportActionBtn {
-  background: rgb(255 255 255 / 0.06);
-  border-color: rgb(255 255 255 / 0.1);
-}
-
 :global(:root[data-ec-theme='dark']) .supervisorReportRing {
   border-color: var(--ec-primary);
   border-right-color: var(--ec-primary-light);
@@ -18411,12 +16266,6 @@ button.adminSettingsProfileCard {
 :global(:root[data-ec-theme='dark']) .analyticsLinkBtn:hover {
   background: rgb(124 58 237 / 0.14);
   border-color: rgb(192 132 252 / 0.7);
-}
-
-:global(:root[data-ec-theme='dark']) .supervisorReportPeriodBtnActive {
-  background: var(--ec-primary);
-  color: #fff;
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
 }
 
 :global(:root[data-ec-theme='dark']) .reportCustomDateInput {
@@ -18787,17 +16636,6 @@ button.adminSettingsProfileCard {
   cursor: pointer;
 }
 
-.iconTile {
-  width: 2.25rem;
-  height: 2.25rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--ec-radius);
-  background: rgb(120 11 35 / 0.08);
-  color: var(--ec-primary);
-}
-
 .bulletList {
   margin: 0;
   padding-left: 1rem;
@@ -18817,12 +16655,6 @@ button.adminSettingsProfileCard {
   .heroStatGrid,
   .queueGrid,
   .docGrid,
-  .supervisorMainGrid,
-  .supervisorClerkGrid,
-  .supervisorInventoryBottom,
-  .supervisorApprovalGrid,
-  .supervisorMonitorGrid,
-  .supervisorReportGrid,
   .accountantMainGrid,
   .accountantApprovalGrid,
   .accountantPaymentGrid,
@@ -18846,10 +16678,6 @@ button.adminSettingsProfileCard {
 
   .supervisorMonitorTop > :first-child {
     grid-column: 1 / -1;
-  }
-
-  .supervisorMonitorTop .supervisorMonitorMetric {
-    min-width: 0;
   }
 
   /* adminReportsMetricsTrio stays in a row — override only at mobile */
@@ -18881,7 +16709,6 @@ button.adminSettingsProfileCard {
 
   /* KPI / stat strips: 2×2 on tablet & phone (reference: dense mobile dashboards) */
   .clerkStatRow,
-.supervisorSummaryGrid,
 .supervisorReportStats,
 .accountantSummaryGrid,
 .adminSummaryGrid,
@@ -18904,19 +16731,8 @@ button.adminSettingsProfileCard {
   .usageSubmitRow,
   .stockFormFooter,
   .stockFormMetaBar,
-  .supervisorDashTop,
   .supervisorSectionHead,
   .supervisorClerkRow,
-  .supervisorInventoryHeader,
-  .supervisorInventoryActions,
-  .supervisorInventoryPager,
-  .supervisorApprovalTop,
-  .supervisorApprovalHead,
-  .supervisorApprovalActions,
-  .supervisorMonitorCardHead,
-  .supervisorMonitorRailHead,
-  .supervisorReportTop,
-  .supervisorReportCardHead,
   .accountantCardHead,
   .accountantApprovalTop,
   .accountantInvoiceTop,
@@ -19070,19 +16886,8 @@ button.adminSettingsProfileCard {
   .usageSubmitRow,
   .stockFormFooter,
   .stockFormMetaBar,
-  .supervisorDashTop,
   .supervisorSectionHead,
   .supervisorClerkRow,
-  .supervisorInventoryHeader,
-  .supervisorInventoryActions,
-  .supervisorInventoryPager,
-  .supervisorApprovalTop,
-  .supervisorApprovalHead,
-  .supervisorApprovalActions,
-  .supervisorMonitorCardHead,
-  .supervisorMonitorRailHead,
-  .supervisorReportTop,
-  .supervisorReportCardHead,
   .accountantCardHead,
   .accountantApprovalTop,
   .accountantInvoiceTop,
@@ -19215,7 +17020,6 @@ button.adminSettingsProfileCard {
 .expirySummaryRow,
 .supervisorReportWasteBars,
 .supervisorReportStats,
-.supervisorSummaryGrid,
 .clerkStatRow {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.85rem;
@@ -19249,7 +17053,6 @@ button.adminSettingsProfileCard {
 .expirySummaryRow,
 .supervisorReportWasteBars,
 .supervisorReportStats,
-.supervisorSummaryGrid,
 .clerkStatRow {
     grid-template-columns: repeat(2, 1fr);
     gap: 0.6rem;
@@ -21980,74 +19783,6 @@ select.usageInput option:checked {
 }
 
 /* --- Supervisor Inventory Actions --- */
-.supervisorInventoryActionCell {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  justify-content: flex-end;
-  padding-right: 0.5rem;
-}
-
-.supervisorInventoryActionBtn {
-  background: var(--ec-primary);
-  color: white;
-  border: none;
-  padding: 0.6rem 1.1rem;
-  border-radius: 10px;
-  font-size: 0.75rem;
-  font-weight: 800;
-  cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  white-space: nowrap;
-  box-shadow: none;
-}
-
-.supervisorInventoryActionBtn:hover {
-  filter: brightness(1.15);
-  transform: translateY(-1.5px);
-  box-shadow: none;
-}
-
-.supervisorInventoryActionBtnGhost {
-  background: white;
-  color: var(--ec-text);
-  border: 1.5px solid var(--ec-border);
-  padding: 0.55rem 1.1rem;
-  border-radius: 10px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.supervisorInventoryActionBtnGhost:hover {
-  background: var(--ec-surface-soft);
-  border-color: var(--ec-primary-light);
-  color: var(--ec-primary);
-  transform: translateY(-1px);
-}
-
-.supervisorInventoryActionBtnIcon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 10px;
-  border: 1.5px solid var(--ec-border);
-  background: white;
-  color: var(--ec-muted);
-  font-size: 1.1rem;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.supervisorInventoryActionBtnIcon:hover {
-  border-color: var(--ec-primary-light);
-  color: var(--ec-primary);
-  background: var(--ec-surface-soft);
-  transform: translateY(-1px);
-}
 
 /* Pending registrations table: override later duplicate .adminUsersRow / .adminUsersTableHead rules */
 .pendingRegPage {

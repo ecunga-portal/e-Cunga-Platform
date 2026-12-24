@@ -3,14 +3,16 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useFlash } from '../../../context/FlashContext.tsx';
 import { createPdf } from '../../../utils/buildPdf.ts';
 import { buildExcelHeader, downloadAoAAsXlsx } from '../../../utils/downloadXlsx.ts';
-import { ActionButton, Delta, EmptyState, Pagination, RowActions, usePaged, FilterSelect, Icon, PageHeader, Pill, Tabs, cx, styles as s, type IconName } from './ui.tsx';
+import { ActionButton, Delta, EmptyState, Pagination, RowActions, usePaged, FilterSelect, Icon, PageHeader, Pill, Tabs, cx, toneClass, styles as s } from '../workspace/ui.tsx';
 import {
+  EXPIRY_WARNING_DAYS,
   MOVEMENT_META,
   PAYMENT_META,
   PERIOD_OPTIONS,
   STAGE_META,
   compactMoney,
   dateTime,
+  daysToExpiry,
   fillBuckets,
   inRange,
   makeBuckets,
@@ -18,23 +20,26 @@ import {
   periodRange,
   previousRange,
   shortDate,
+  stockLevel,
   toInputDate,
   ts,
   type PaymentState,
   type PeriodKey,
   type SupplierOrder,
 } from './supplierModel.ts';
+import { useMovementWindow } from './SupplierInventory.tsx';
+import { useOrderWindow } from './SupplierOrders.tsx';
 import { useSupplierWorkspace } from './useSupplierWorkspace.ts';
 
 const BASE = '/app/supplier';
 
-/** Opens an order or stock movement on its own page from a report row. */
-function useOpeners() {
-  const navigate = useNavigate();
-  return {
-    order: (id: string) => navigate(`${BASE}/orders?stage=all&order=${encodeURIComponent(id)}`),
-    movement: (id: string) => navigate(`${BASE}/inventory?movement=${encodeURIComponent(id)}`),
-  };
+function plural(n: number, one: string, many = `${one}s`) {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+function listNames(names: string[], max = 1) {
+  if (names.length <= max) return names.join(' and ');
+  return `${names.slice(0, max).join(', ')} and ${names.length - max} more`;
 }
 
 function ViewAction({ onClick }: { onClick: () => void }) {
@@ -59,7 +64,6 @@ interface Kpi {
   value: string;
   sub?: ReactNode;
   subText?: string;
-  icon: IconName;
 }
 
 interface ExportTable {
@@ -80,7 +84,9 @@ export default function SupplierReports() {
   const { orders, movements, currency, user, state } = useSupplierWorkspace();
   const { showFlash } = useFlash();
   const [params, setParams] = useSearchParams();
-  const open = useOpeners();
+  const { openOrder, orderWindow } = useOrderWindow();
+  const { openMovement, movementWindow } = useMovementWindow();
+  const open = { order: openOrder, movement: openMovement };
   const tabParam = params.get('tab');
   const tab: ReportTab = isReportTab(tabParam) ? tabParam : 'orders';
   const [period, setPeriod] = useState<PeriodKey>('month');
@@ -140,11 +146,10 @@ export default function SupplierReports() {
             value: String(periodOrders.length),
             sub: <Delta current={periodOrders.length} previous={prevOrderCount} />,
             subText: `${prevOrderCount} in the previous period`,
-            icon: 'inbox',
           },
-          { label: 'Quotations sent', value: String(quoted.length), subText: `${periodOrders.length - quoted.length} still to quote`, icon: 'file' },
-          { label: 'Approved value', value: compactMoney(sum(approved, (o) => o.amount), currency), subText: `${approved.length} approved`, icon: 'checkCircle' },
-          { label: 'Completed', value: String(completed.length), subText: 'Delivered and closed', icon: 'box' },
+          { label: 'Quotations sent', value: String(quoted.length), subText: `${periodOrders.length - quoted.length} still to quote` },
+          { label: 'Approved value', value: compactMoney(sum(approved, (o) => o.amount), currency), subText: `${approved.length} approved` },
+          { label: 'Completed', value: String(completed.length) },
         ],
         tables: [
           {
@@ -156,7 +161,7 @@ export default function SupplierReports() {
               o.ref,
               o.lines.length,
               STAGE_META[o.stage].short,
-              o.invoice ? money(o.amount, o.currency) : '—',
+              o.invoice ? money(o.amount, o.currency) : 'Not quoted',
             ]),
             widths: [24, 44, 40, 14, 28, 32],
           },
@@ -166,27 +171,26 @@ export default function SupplierReports() {
     if (tab === 'cancellations') {
       return {
         kpis: [
-          { label: 'Cancelled orders', value: String(cancelledOrders.length), subText: 'Withdrawn by facilities', icon: 'ban' },
-          { label: 'Declined quotations', value: String(declinedQuotes.length), subText: 'Not accepted', icon: 'file' },
-          { label: 'Value declined', value: compactMoney(sum(declinedQuotes, (o) => o.amount), currency), subText: 'Potential revenue lost', icon: 'wallet' },
+          { label: 'Cancelled orders', value: String(cancelledOrders.length), subText: 'By the facility' },
+          { label: 'Declined quotations', value: String(declinedQuotes.length) },
+          { label: 'Value declined', value: compactMoney(sum(declinedQuotes, (o) => o.amount), currency), },
           {
             label: 'Cancellation rate',
             value: periodOrders.length ? `${Math.round((cancelled.length / periodOrders.length) * 100)}%` : '0%',
             subText: `${cancelled.length} of ${periodOrders.length} orders`,
-            icon: 'chart',
           },
         ],
         tables: [
           {
             title: 'Cancelled purchase orders',
             headers: ['Date', 'Health facility', 'Order', 'Reason'],
-            rows: cancelledOrders.map((o) => [shortDate(cancelDate(o)), o.facility, o.ref, o.cancelReason || '—']),
+            rows: cancelledOrders.map((o) => [shortDate(cancelDate(o)), o.facility, o.ref, o.cancelReason || 'No reason given']),
             widths: [24, 50, 40, 68],
           },
           {
             title: 'Declined quotations',
             headers: ['Date', 'Health facility', 'Quotation', 'Amount', 'Reason'],
-            rows: declinedQuotes.map((o) => [shortDate(cancelDate(o)), o.facility, o.invoice?.reference || o.ref, money(o.amount, o.currency), o.cancelReason || '—']),
+            rows: declinedQuotes.map((o) => [shortDate(cancelDate(o)), o.facility, o.invoice?.reference || o.ref, money(o.amount, o.currency), o.cancelReason || 'No reason given']),
             widths: [24, 44, 40, 30, 44],
           },
         ],
@@ -198,10 +202,10 @@ export default function SupplierReports() {
       const created = periodMovements.filter((m) => m.kind === 'created');
       return {
         kpis: [
-          { label: 'Stock in', value: String(ins.length), subText: `${ins.reduce((a, m) => a + m.delta, 0).toLocaleString()} units received`, icon: 'arrowDown' },
-          { label: 'Stock out', value: String(outs.length), subText: `${Math.abs(outs.reduce((a, m) => a + m.delta, 0)).toLocaleString()} units issued`, icon: 'arrowUp' },
-          { label: 'New products', value: String(created.length), subText: 'Registered', icon: 'box' },
-          { label: 'All movements', value: String(periodMovements.length), subText: 'Incl. detail changes', icon: 'layers' },
+          { label: 'Stock in', value: String(ins.length), subText: `Across ${plural(new Set(ins.map((m) => m.listingId || m.name)).size, 'product')}` },
+          { label: 'Stock out', value: String(outs.length), subText: `Across ${plural(new Set(outs.map((m) => m.listingId || m.name)).size, 'product')}` },
+          { label: 'New products', value: String(created.length) },
+          { label: 'All movements', value: String(periodMovements.length), subText: 'With detail changes' },
         ],
         tables: [
           {
@@ -211,10 +215,10 @@ export default function SupplierReports() {
               dateTime(m.at),
               m.name,
               MOVEMENT_META[m.kind].label,
-              m.delta ? `${m.delta > 0 ? '+' : '-'}${Math.abs(m.delta)} ${m.unit}` : '—',
-              m.quantityAfter != null ? `${m.quantityAfter} ${m.unit}` : '—',
-              m.reason || '—',
-              m.actor || '—',
+              m.delta ? `${m.delta > 0 ? '+' : '-'}${Math.abs(m.delta)} ${m.unit}` : 'No change',
+              m.quantityAfter != null ? `${m.quantityAfter} ${m.unit}` : 'Not recorded',
+              m.reason || MOVEMENT_META[m.kind].label,
+              m.actor || 'Not recorded',
             ]),
             widths: [28, 38, 24, 22, 22, 30, 18],
           },
@@ -223,15 +227,24 @@ export default function SupplierReports() {
     }
     return {
       kpis: [
-        { label: 'Paid', value: compactMoney(sum(payGroups.paid, (o) => o.amount), currency), subText: `${payGroups.paid.length} fully paid`, icon: 'checkCircle' },
+        {
+          label: 'Paid',
+          value: compactMoney(sum(payGroups.paid, (o) => o.amount), currency),
+          subText: payGroups.paid.length ? `${plural(payGroups.paid.length, 'quotation')} paid in full` : 'None paid in full yet',
+        },
         {
           label: 'Partially paid',
           value: compactMoney(sum(payGroups.partial, (o) => o.amountPaid), currency),
-          subText: `${payGroups.partial.length} · ${compactMoney(sum(payGroups.partial, (o) => o.balance), currency)} due`,
-          icon: 'clock',
+          subText: payGroups.partial.length
+            ? `${compactMoney(sum(payGroups.partial, (o) => o.balance), currency)} still due on ${plural(payGroups.partial.length, 'quotation')}`
+            : 'None part paid',
         },
-        { label: 'Unpaid', value: compactMoney(sum(payGroups.unpaid, (o) => o.balance || o.amount), currency), subText: `${payGroups.unpaid.length} quotations`, icon: 'alert' },
-        { label: 'Outstanding', value: compactMoney(sum(payable, (o) => o.balance), currency), subText: 'Still to collect', icon: 'wallet' },
+        {
+          label: 'Unpaid',
+          value: compactMoney(sum(payGroups.unpaid, (o) => o.balance || o.amount), currency),
+          subText: payGroups.unpaid.length ? plural(payGroups.unpaid.length, 'quotation') : 'None unpaid',
+        },
+        { label: 'Still to collect', value: compactMoney(sum(payable, (o) => o.balance), currency), subText: plural(payable.filter((o) => o.balance > 0).length, 'quotation') },
       ],
       tables: [
         {
@@ -284,10 +297,10 @@ export default function SupplierReports() {
   }
 
   const maxBucket = Math.max(1, ...buckets.map((b) => b.count));
-  /* The bar that matters gets the accent: the current bucket, or the latest one with orders. */
   const nowTs = Date.now();
   const currentIdx = buckets.findIndex((b) => nowTs >= b.start && nowTs <= b.end);
-  const focusIdx = currentIdx >= 0 ? currentIdx : buckets.map((b) => b.count > 0).lastIndexOf(true);
+  /* The accent goes on a bar with data: the current one if it has any, else the latest busy one. */
+  const focusIdx = currentIdx >= 0 && buckets[currentIdx].count > 0 ? currentIdx : buckets.map((b) => b.count > 0).lastIndexOf(true);
 
   return (
     <div className={s.page}>
@@ -306,6 +319,8 @@ export default function SupplierReports() {
         }
       />
 
+      <Attention onOpenOrder={openOrder} />
+
       <div className={s.rptBar}>
         <Tabs<ReportTab> items={TABS} value={tab} onChange={setTab} label="Report type" />
         <div className={s.rptPeriod}>
@@ -320,20 +335,15 @@ export default function SupplierReports() {
         </div>
       </div>
 
-      <section className={s.figRow} aria-label={`${tabTitle} summary`}>
-        {report.kpis.map((k, i) => (
-          <div key={k.label} className={cx(s.fig, i % 2 === 0 && s.figDark)}>
-            <span className={s.figTop}>
-              <span className={s.figLabel}>{k.label}</span>
-              <span className={s.figIcon}>
-                <Icon name={k.icon} size={18} />
-              </span>
-            </span>
-            <span className={s.figValue}>{k.value}</span>
-            <span className={s.figSub}>{k.sub ?? k.subText}</span>
+      <dl className={s.rptStats} aria-label={`${tabTitle} summary`}>
+        {report.kpis.map((k) => (
+          <div key={k.label} className={s.rptStat}>
+            <dt className={s.rptStatLabel}>{k.label}</dt>
+            <dd className={s.rptStatValue}>{k.value}</dd>
+            {k.sub || k.subText ? <dd className={s.rptStatSub}>{k.sub ?? k.subText}</dd> : null}
           </div>
         ))}
-      </section>
+      </dl>
 
       {tab === 'orders' ? (
         <>
@@ -360,7 +370,7 @@ export default function SupplierReports() {
               <EmptyState icon="chart" title="No orders in this period" body="Try a longer period" />
             )}
           </ReportPanel>
-          <OrdersTable rows={periodOrders} />
+          <OrdersTable rows={periodOrders} onOpen={openOrder} />
         </>
       ) : null}
 
@@ -368,14 +378,14 @@ export default function SupplierReports() {
         <>
           <SimpleTable
             title="Cancelled orders"
-            empty="No cancelled orders in this period."
+            empty="No cancelled orders in this period"
             headers={['Date', 'Health facility', 'Order', 'Reason']}
             rows={cancelledOrders.map((o) => [shortDate(cancelDate(o)), <Strong key="f">{o.facility}</Strong>, <Ref key="r">{o.ref}</Ref>, o.cancelReason || <Muted key="r">No reason given</Muted>])}
             actions={cancelledOrders.map((o) => <ViewAction key={o.id} onClick={() => open.order(o.id)} />)}
           />
           <SimpleTable
             title="Declined quotations"
-            empty="No declined quotations in this period."
+            empty="No declined quotations in this period"
             headers={['Date', 'Health facility', 'Quotation', 'Amount', 'Reason']}
             alignRight={[3]}
             rows={declinedQuotes.map((o) => [
@@ -393,19 +403,20 @@ export default function SupplierReports() {
       {tab === 'movements' ? (
         <SimpleTable
           title="Stock movements"
-          empty="No stock movements in this period."
-          headers={['Date & time', 'Product', 'Movement', 'Quantity', 'Balance after', 'Reason', 'By']}
+          empty="No stock movements in this period"
+          headers={['Date & time', 'Product', 'Movement', 'Quantity', 'Balance after']}
           alignRight={[3, 4]}
           rows={periodMovements.map((m) => [
             dateTime(m.at),
-            <Strong key="n">{m.name}</Strong>,
+            <div key="n">
+              <div className={s.cellTitle}>{m.name}</div>
+              <div className={s.cellSub}>{[m.reason, m.actor].filter(Boolean).join(' · ') || MOVEMENT_META[m.kind].label}</div>
+            </div>,
             <Pill key="k" tone={MOVEMENT_META[m.kind].tone}>
               {MOVEMENT_META[m.kind].label}
             </Pill>,
-            m.delta ? `${m.delta > 0 ? '+' : '−'}${Math.abs(m.delta).toLocaleString()} ${m.unit}` : '—',
-            m.quantityAfter != null ? `${m.quantityAfter.toLocaleString()} ${m.unit}` : '—',
-            m.reason || '—',
-            m.actor || '—',
+            m.delta ? `${m.delta > 0 ? '+' : '−'}${Math.abs(m.delta).toLocaleString()} ${m.unit}` : <Muted key="q">No change</Muted>,
+            m.quantityAfter != null ? `${m.quantityAfter.toLocaleString()} ${m.unit}` : <Muted key="b">Not recorded</Muted>,
           ])}
           actions={periodMovements.map((m) => <ViewAction key={m.id} onClick={() => open.movement(m.id)} />)}
         />
@@ -477,7 +488,74 @@ export default function SupplierReports() {
           )}
         </ReportPanel>
       ) : null}
+
+      {orderWindow}
+      {movementWindow}
     </div>
+  );
+}
+
+/** What needs doing now, moved here from the dashboard: an invoice to attach, low stock, lots about to expire. */
+function Attention({ onOpenOrder }: { onOpenOrder: (id: string) => void }) {
+  const { orders, catalog } = useSupplierWorkspace();
+  const navigate = useNavigate();
+  const invoiceDue = orders.filter((o) => o.stage === 'approved');
+  const low = catalog.filter((c) => stockLevel(c) !== 'ok');
+  const expiring = catalog.filter((c) => {
+    const days = daysToExpiry(c);
+    return days != null && days <= EXPIRY_WARNING_DAYS;
+  });
+
+  const cards: { key: string; tone: 'bad' | 'warn'; icon: 'receipt' | 'box' | 'calendar'; title: string; text: string; action: string; onClick: () => void }[] = [];
+  if (invoiceDue.length)
+    cards.push({
+      key: 'invoice',
+      tone: 'warn',
+      icon: 'receipt',
+      title: `${plural(invoiceDue.length, 'invoice')} to attach`,
+      text: `${invoiceDue[0].facility}, ${compactMoney(invoiceDue[0].amount, invoiceDue[0].currency)}`,
+      action: 'Attach it',
+      onClick: () => onOpenOrder(invoiceDue[0].id),
+    });
+  if (low.length)
+    cards.push({
+      key: 'low',
+      tone: 'bad',
+      icon: 'box',
+      title: `${plural(low.length, 'product')} low or out`,
+      text: listNames(low.map((c) => c.name)),
+      action: 'See stock',
+      onClick: () => navigate(`${BASE}/inventory`),
+    });
+  if (expiring.length)
+    cards.push({
+      key: 'exp',
+      tone: 'warn',
+      icon: 'calendar',
+      title: `${plural(expiring.length, 'lot')} expiring soon`,
+      text: listNames(expiring.map((c) => c.name)),
+      action: 'See dates',
+      onClick: () => navigate(`${BASE}/inventory`),
+    });
+
+  if (!cards.length) return null;
+  return (
+    <section className={s.rptAttn} aria-label="Needs your attention">
+      {cards.map((c) => (
+        <div key={c.key} className={cx(s.rptAttnCard, toneClass[c.tone])}>
+          <span className={s.attnIcon}>
+            <Icon name={c.icon} size={18} />
+          </span>
+          <span className={s.rptAttnBody}>
+            <span className={s.attnTitle}>{c.title}</span>
+            <span className={s.rptAttnText}>{c.text}</span>
+          </span>
+          <button type="button" className={s.rvLink} onClick={c.onClick}>
+            {c.action}
+          </button>
+        </div>
+      ))}
+    </section>
   );
 }
 
@@ -524,6 +602,17 @@ function SimpleTable({
   /* Page over row indexes so the Actions cells stay aligned with their rows. */
   const indexes = useMemo(() => rows.map((_, i) => i), [rows]);
   const paged = usePaged(indexes, 10, [title, rows.length]);
+  /* Nothing in the period: one line with the title and a note, no empty box. */
+  if (!rows.length) {
+    return (
+      <section className={cx(s.ordPanel, s.rptPanel)}>
+        <div className={cx(s.prdPanelHead, s.panelLine)}>
+          <h2 className={s.panelTitle}>{title}</h2>
+          <span className={s.panelLineNote}>{empty}</span>
+        </div>
+      </section>
+    );
+  }
   return (
     <ReportPanel title={title} meta={`${rows.length} record${rows.length === 1 ? '' : 's'}`}>
       {rows.length ? (
@@ -563,12 +652,11 @@ function SimpleTable({
   );
 }
 
-function OrdersTable({ rows }: { rows: SupplierOrder[] }) {
-  const open = useOpeners();
+function OrdersTable({ rows, onOpen }: { rows: SupplierOrder[]; onOpen: (id: string) => void }) {
   return (
     <SimpleTable
       title="Purchase orders"
-      empty="No purchase orders in this period."
+      empty="No purchase orders in this period"
       headers={['Received', 'Health facility', 'Order', 'Items', 'Stage', 'Quotation']}
       alignRight={[3, 5]}
       rows={rows.map((o) => [
@@ -579,9 +667,9 @@ function OrdersTable({ rows }: { rows: SupplierOrder[] }) {
         <Pill key="s" tone={STAGE_META[o.stage].tone}>
           {STAGE_META[o.stage].short}
         </Pill>,
-        o.invoice ? money(o.amount, o.currency) : '—',
+        o.invoice ? money(o.amount, o.currency) : <Muted key="q">Not quoted</Muted>,
       ])}
-      actions={rows.map((o) => <ViewAction key={o.id} onClick={() => open.order(o.id)} />)}
+      actions={rows.map((o) => <ViewAction key={o.id} onClick={() => onOpen(o.id)} />)}
     />
   );
 }

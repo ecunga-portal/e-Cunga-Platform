@@ -21,6 +21,7 @@ import { getPlanAllowedPermissions, getDefaultPermissions, planSeatLimit } from 
 import { isBlank } from '../utils/validation.js';
 import { safeMember } from '../services/user.service.js';
 import { sessionCompanyId } from '../utils/request.js';
+import { departmentKey, resolveDepartmentName } from '../services/department.service.js';
 
 /** Match a user by string id or legacy ObjectId; non-admins are also limited to their company. */
 interface UserIdQuery {
@@ -118,7 +119,13 @@ export async function inviteUser(req: Request, res: Response) {
     const inviteJobTitle = String(b.jobTitle ?? b.team ?? '').trim();
     const invitePhone = String(b.phone ?? '').trim();
     const inviteLocation = String(b.location ?? '').trim();
-    const inviteDepartment = String(b.department ?? '').trim();
+    let inviteDepartment = String(b.department ?? '').trim();
+    /* Staff join one of the company's departments, so work can be followed per department. */
+    if (inviteDepartment && ['clerk', 'accountant', 'supervisor'].includes(role) && !isPlatformNewTenant) {
+      const known = await resolveDepartmentName(targetCompanyId, inviteDepartment);
+      if (!known) return res.status(400).json({ error: 'Choose one of your departments.' });
+      inviteDepartment = known;
+    }
     if (
       req.user.role === 'supervisor' &&
       ['clerk', 'accountant'].includes(role) &&
@@ -368,7 +375,17 @@ export async function updateUser(req: Request, res: Response) {
     if (b.jobTitle !== undefined) user.jobTitle = String(b.jobTitle).trim();
     if (b.phone !== undefined) user.phone = String(b.phone).trim();
     if (b.location !== undefined) user.location = String(b.location);
-    if (b.department !== undefined) user.department = String(b.department).trim();
+    if (b.department !== undefined) {
+      const nextDepartment = String(b.department).trim();
+      /* Existing people keep their department as is; a change must be to one of the company's departments. */
+      if (nextDepartment && departmentKey(nextDepartment) !== departmentKey(user.department)) {
+        const known = await resolveDepartmentName(String(user.companyId), nextDepartment);
+        if (!known) return res.status(400).json({ error: 'Choose one of your departments.' });
+        user.department = known;
+      } else if (!nextDepartment || departmentKey(nextDepartment) !== departmentKey(user.department)) {
+        user.department = nextDepartment;
+      }
+    }
     if (b.role !== undefined) {
       const allowedPatch =
         req.user.role === 'supervisor'

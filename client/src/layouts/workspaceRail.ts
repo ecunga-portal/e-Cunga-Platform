@@ -1,4 +1,4 @@
-import { isValidRole, NAV_BY_ROLE, ROLE_LABELS } from '../constants/rbac.ts';
+import { flattenNav, isValidRole, NAV_BY_ROLE, ROLE_LABELS } from '../constants/rbac.ts';
 import type { PortalWorkspaceState } from '../context/PortalStateContext.tsx';
 import type { Translate } from '../i18n/I18nContext.tsx';
 import type { Invoice, PortalUser, Requisition, StockItem } from '../types/portal.ts';
@@ -59,7 +59,7 @@ function daysUntilExpiry(iso: string | null | undefined) {
 }
 
 function navSegments(role: string) {
-  const set = new Set((isValidRole(role) ? NAV_BY_ROLE[role] : []).map((item) => item.segment));
+  const set = new Set(flattenNav(isValidRole(role) ? NAV_BY_ROLE[role] : []).map((item) => item.segment));
   /* Messages hub is opened from the top bar, not the sidebar; keep rail shortcuts working. */
   set.add('messages');
   return set;
@@ -828,7 +828,7 @@ export function getWorkspaceRail({
     notify: null,
     shortcuts: pickShortcuts(
       role,
-      (isValidRole(role) ? NAV_BY_ROLE[role] : []).map((i) => i.segment).filter((s) => s !== 'dashboard')
+      flattenNav(isValidRole(role) ? NAV_BY_ROLE[role] : []).map((i) => i.segment).filter((s) => s !== 'dashboard')
     ).slice(0, 5),
     actions: [],
     tip: k

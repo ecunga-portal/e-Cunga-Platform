@@ -1,9 +1,9 @@
-/* Supplier workspace — shared presentational building blocks. */
+/* Workspace pages (supplier, supervisor) — shared presentational building blocks. */
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import s from './supplier.module.css';
-import type { Tone } from './supplierModel.ts';
-import { initials } from './supplierModel.ts';
+import s from './workspace.module.css';
+import type { Tone } from './format.ts';
+import { initials } from './format.ts';
 
 export function cx(...names: (string | false | null | undefined)[]): string {
   return names.filter(Boolean).join(' ');
@@ -58,6 +58,7 @@ const ICON_PATHS = {
   user: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
   printer: 'M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z',
   external: 'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3',
+  mail: 'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM22 7l-10 6L2 7',
   refresh: 'M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15',
 } as const;
 
@@ -245,6 +246,32 @@ export function usePaged<T>(rows: T[], pageSize = 10, resetKey: unknown = '') {
   const setPage = useCallback((p: number) => setState({ key, page: p }), [key]);
   const start = (page - 1) * pageSize;
   return { page, pages, setPage, pageSize, total: rows.length, items: rows.slice(start, start + pageSize) };
+}
+
+/**
+ * A list that shows `size` rows at a time with page buttons under it, so nothing is cut off.
+ * `children` renders the rows of the current page.
+ */
+export function Paged<T>({
+  rows,
+  size = 8,
+  noun,
+  resetKey = '',
+  children,
+}: {
+  rows: T[];
+  size?: number;
+  noun: string;
+  resetKey?: unknown;
+  children: (items: T[]) => ReactNode;
+}) {
+  const paged = usePaged(rows, size, resetKey);
+  return (
+    <>
+      {children(paged.items)}
+      <Pagination {...paged} noun={noun} />
+    </>
+  );
 }
 
 /** Page numbers with gaps: 1 … 4 5 6 … 12 */
