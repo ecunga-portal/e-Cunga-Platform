@@ -3,7 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useFlash } from '../../../context/FlashContext.tsx';
 import { useShellSearchQuery } from '../../../hooks/useShellSearchQuery.ts';
 import type { StockEditRequest, StockItem } from '../../../types/portal.ts';
-import { Avatar, EmptyState, FilterSelect, Icon, PageHeader, Pagination, Tabs, cx, styles as s, usePaged } from '../workspace/ui.tsx';
+import { Paged, Avatar, EmptyState, FilterSelect, Icon, PageHeader, Pagination, Tabs, cx, styles as s, usePaged } from '../workspace/ui.tsx';
 import { PRIORITY_RANK, plural, relativeTime, shortDate, ts, type Purchase } from './supervisorModel.ts';
 import PurchaseDetail from './PurchaseDetail.tsx';
 import { PurchaseListHead, PurchaseRow } from './PurchaseRow.tsx';
@@ -86,13 +86,9 @@ export default function SupervisorApprovals() {
   const paged = usePaged(visible, 10, [show, query, shellQuery]);
   const searching = Boolean(query.trim() || shellQuery.trim());
 
-  if (selected) {
-    return <PurchaseDetail key={selected.id} purchase={selected} backLabel="Approvals" onBack={closeRequest} />;
-  }
-
   return (
     <div className={s.page}>
-      <PageHeader title="Approvals" subtitle="Requests from your clerks that need your decision" />
+      <PageHeader title="Approvals" subtitle="Requests that need your decision" />
 
       <Tabs
         label="Approval type"
@@ -153,6 +149,8 @@ export default function SupervisorApprovals() {
           )}
         </section>
       )}
+
+      {selected ? <PurchaseDetail key={selected.id} purchase={selected} onBack={closeRequest} /> : null}
     </div>
   );
 }
@@ -190,11 +188,15 @@ function StockChanges() {
     );
   }
   return (
-    <div className={s.stack}>
-      {editRequests.map((r) => (
-        <StockChangeCard key={r.id} request={r} item={stock.find((i) => i.id === r.stockItemId)} />
-      ))}
-    </div>
+    <Paged rows={editRequests} size={10} noun="stock change">
+      {(page) => (
+        <div className={s.stack}>
+          {page.map((r) => (
+            <StockChangeCard key={r.id} request={r} item={stock.find((i) => i.id === r.stockItemId)} />
+          ))}
+        </div>
+      )}
+    </Paged>
   );
 }
 

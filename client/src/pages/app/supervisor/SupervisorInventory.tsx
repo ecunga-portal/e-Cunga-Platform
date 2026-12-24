@@ -170,22 +170,6 @@ export default function SupervisorInventory() {
   }
 
   const open = itemId ? stock.find((i) => i.id === itemId) : null;
-  if (open) {
-    return (
-      <>
-        <InventoryItemDetail
-          item={open}
-          categoryLabel={label(open.category)}
-          onBack={() => openItem(null)}
-          onEdit={() => setEditing(open)}
-          onRemove={() => setDeleting(open)}
-        />
-        {editing ? <StockItemModal item={editing === 'new' ? null : editing} onClose={() => setEditing(null)} /> : null}
-        {deleting ? <DeleteModal item={deleting} onClose={() => setDeleting(null)} onRemoved={() => openItem(null)} /> : null}
-      </>
-    );
-  }
-
   return (
     <div className={s.page}>
       <PageHeader
@@ -332,7 +316,17 @@ export default function SupervisorInventory() {
         )}
       </section>
 
+      {open ? (
+        <InventoryItemDetail
+          item={open}
+          categoryLabel={label(open.category)}
+          onBack={() => openItem(null)}
+          onEdit={() => setEditing(open)}
+          onRemove={() => setDeleting(open)}
+        />
+      ) : null}
       {editing ? <StockItemModal item={editing === 'new' ? null : editing} onClose={() => setEditing(null)} /> : null}
+      {deleting ? <DeleteModal item={deleting} onClose={() => setDeleting(null)} onRemoved={() => openItem(null)} /> : null}
     </div>
   );
 }

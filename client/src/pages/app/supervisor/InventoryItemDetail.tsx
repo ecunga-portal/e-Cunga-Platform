@@ -1,9 +1,9 @@
 /* One stock item: its level, where it went, the purchases that brought it in, and the actions on it. */
 import { useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { buildInventoryMovement, type MovementEvent } from '../../../utils/inventoryMovement.ts';
 import type { StockItem } from '../../../types/portal.ts';
-import { Icon, Pill, cx, styles as s } from '../workspace/ui.tsx';
+import { Paged, Icon, Pill, cx, styles as s } from '../workspace/ui.tsx';
 import { PurchaseRow } from './PurchaseRow.tsx';
 import { DetailHeader, DetailList, DetailPage, Panel } from './detailParts.tsx';
 import {
@@ -18,9 +18,9 @@ import {
   shortDate,
   stockLevel,
   ts,
-  type Purchase,
 } from './supervisorModel.ts';
 import { BASE, useSupervisorWorkspace } from './useSupervisorWorkspace.ts';
+import { usePurchaseWindow } from './usePurchaseWindow.tsx';
 
 const DAY = 86_400_000;
 
@@ -51,7 +51,6 @@ export default function InventoryItemDetail({
   onRemove: () => void;
 }) {
   const { state, purchases, staff, departments } = useSupervisorWorkspace();
-  const navigate = useNavigate();
   const name = item.name.trim().toLowerCase();
   const level = stockLevel(item);
   const lv = STOCK_LEVEL_META[level];
@@ -88,7 +87,7 @@ export default function InventoryItemDetail({
 
   const holder = staff.find((u) => u.id === item.ownerId);
   const department = departments.find((d) => departmentKey(d.name) === departmentKey(item.department));
-  const openPurchase = (p: Purchase) => navigate(`${BASE}/purchases?stage=all&request=${encodeURIComponent(p.id)}`);
+  const { openPurchase, purchaseWindow } = usePurchaseWindow();
   const holderName = (id: string) => staff.find((u) => u.id === id)?.fullName || '';
 
   return (
@@ -150,21 +149,29 @@ export default function InventoryItemDetail({
         <div className={s.stack}>
           <Panel title="Movement history" meta={plural(events.length, 'movement')} empty={events.length ? undefined : 'No movements recorded yet'}>
             {events.length ? (
-              <ul className={s.actList}>
-                {events.slice(0, 12).map((e) => (
-                  <MovementRow key={e.id} event={e} who={holderName(e.clerkId)} />
-                ))}
-              </ul>
+              <Paged rows={events} size={8} noun="movement">
+                {(page) => (
+                  <ul className={s.actList}>
+                    {page.map((e) => (
+                      <MovementRow key={e.id} event={e} who={holderName(e.clerkId)} />
+                    ))}
+                  </ul>
+                )}
+              </Paged>
             ) : null}
           </Panel>
 
           <Panel title="Purchase requests" meta={plural(requests.length, 'request')} empty={requests.length ? undefined : 'Not in any request yet'}>
             {requests.length ? (
-              <div className={s.ordList}>
-                {requests.slice(0, 6).map((p) => (
-                  <PurchaseRow key={p.id} purchase={p} who="clerk" compact onOpen={() => openPurchase(p)} />
-                ))}
-              </div>
+              <Paged rows={requests} size={8} noun="request">
+                {(page) => (
+                  <div className={s.ordList}>
+                    {page.map((p) => (
+                      <PurchaseRow key={p.id} purchase={p} who="clerk" compact onOpen={() => openPurchase(p)} />
+                    ))}
+                  </div>
+                )}
+              </Paged>
             ) : null}
           </Panel>
         </div>
@@ -203,6 +210,7 @@ export default function InventoryItemDetail({
           </Panel>
         </div>
       </div>
+      {purchaseWindow}
     </DetailPage>
   );
 }

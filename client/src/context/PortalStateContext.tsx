@@ -147,7 +147,14 @@ export interface PortalActions {
   deleteStockItem: (itemId: string) => Promise<void>;
   consumeStockItem: (input: ConsumeStockInput, actorId?: string) => Promise<void>;
   createRequisition: (payload: RequisitionInput) => Promise<void>;
-  reviewRequisition: (requisitionId: string, decision: string, note?: string, supplierId?: string) => Promise<void>;
+  reviewRequisition: (
+    requisitionId: string,
+    decision: string,
+    note?: string,
+    supplierId?: string,
+    /** Approving with these replaces the clerk's lines; quantity 0 removes an item. */
+    lines?: RequisitionLineInput[]
+  ) => Promise<void>;
   clerkProformaReview: (requisitionId: string, decision: string, note?: string) => Promise<void>;
   clerkUploadExternalProforma: (requisitionId: string, payload: JsonPatch) => Promise<void>;
   approveStockEditRequest: (requestId: string, reviewerNote?: string) => Promise<void>;
@@ -543,11 +550,12 @@ export function PortalStateProvider({ children }: { children: ReactNode }) {
   );
 
   const reviewRequisition = useCallback<PortalActions['reviewRequisition']>(
-    async (requisitionId, decision, note, supplierId) => {
+    async (requisitionId, decision, note, supplierId, lines) => {
       requireApiWorkspace(portalUsesLive);
       const apiDecision = decision === 'rejected' ? 'rejected' : 'approved';
-      const body: { decision: string; note: string; supplierId?: string } = { decision: apiDecision, note: note || '' };
+      const body: { decision: string; note: string; supplierId?: string; lines?: RequisitionLineInput[] } = { decision: apiDecision, note: note || '' };
       if (apiDecision === 'approved' && supplierId) body.supplierId = supplierId;
+      if (apiDecision === 'approved' && lines) body.lines = lines;
       await apiFetch(`/requisitions/${encodeURIComponent(requisitionId)}/review`, {
         method: 'PATCH',
         body: JSON.stringify(body),

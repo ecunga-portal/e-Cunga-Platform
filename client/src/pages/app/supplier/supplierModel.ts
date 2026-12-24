@@ -27,13 +27,13 @@ export const STAGE_META: Record<OrderStage, { label: string; short: string; tone
     hint: 'Your quotation was sent and the facility is reviewing it.',
   },
   approved: {
-    label: 'Quotation approved — invoice due',
+    label: 'Approved, invoice due',
     short: 'Invoice due',
     tone: 'warn',
     hint: 'Attach the official tax invoice for the approved items.',
   },
   invoiced: {
-    label: 'Invoiced — awaiting delivery',
+    label: 'Invoiced, awaiting delivery',
     short: 'Invoiced',
     tone: 'info',
     hint: 'Deliver the items with your delivery note. The facility confirms receipt.',

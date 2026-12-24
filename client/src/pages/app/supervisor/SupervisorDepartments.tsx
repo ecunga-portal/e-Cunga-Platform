@@ -4,7 +4,7 @@ import { ApiError, apiFetch } from '../../../api/client.ts';
 import { useFlash } from '../../../context/FlashContext.tsx';
 import { useShellSearchQuery } from '../../../hooks/useShellSearchQuery.ts';
 import type { Department, PortalUser } from '../../../types/portal.ts';
-import { Avatar, Callout, EmptyState, Field, Icon, Modal, PageHeader, Pill, Select, cx, styles as s } from '../workspace/ui.tsx';
+import { Paged, Avatar, Callout, EmptyState, Field, Icon, Modal, PageHeader, Pill, Select, cx, styles as s } from '../workspace/ui.tsx';
 import { PurchaseRow } from './PurchaseRow.tsx';
 import { DetailHeader, DetailList, DetailPage, Figure, Panel } from './detailParts.tsx';
 import { AddStaffModal } from './staffForms.tsx';
@@ -20,9 +20,9 @@ import {
   shortDate,
   stockLevel,
   ts,
-  type Purchase,
 } from './supervisorModel.ts';
 import { BASE, useSupervisorWorkspace } from './useSupervisorWorkspace.ts';
+import { usePurchaseWindow } from './usePurchaseWindow.tsx';
 
 function errorText(err: unknown, fallback: string): string {
   return (err instanceof ApiError && err.body?.error) || (err instanceof Error && err.message) || fallback;
@@ -94,8 +94,6 @@ export default function SupervisorDepartments() {
   const needles = [query, shellQuery].map((q) => q.trim().toLowerCase()).filter(Boolean);
   const rows = departments.filter((d) => !needles.length || needles.every((n) => [d.name, d.description, d.location].join(' ').toLowerCase().includes(n)));
 
-  if (open) return <DepartmentDetail department={open} onBack={() => setOpen(null)} />;
-
   return (
     <div className={s.page}>
       <PageHeader
@@ -126,48 +124,52 @@ export default function SupervisorDepartments() {
       ) : null}
 
       {rows.length ? (
-        <div className={s.deptGrid}>
-          {rows.map((d) => {
-            const x = dataOf(d);
-            return (
-              <button key={d.id} type="button" className={s.deptCard} onClick={() => setOpen(d.id)}>
-                <span className={s.deptCardHead}>
-                  <span className={s.deptName}>{d.name}</span>
-                  <Icon name="chevronRight" size={18} />
-                </span>
-                {d.description || d.location ? <span className={s.deptDesc}>{d.description || d.location}</span> : null}
-                <span className={s.deptHead}>
-                  {x.head ? (
-                    <>
-                      <Avatar name={x.head.fullName} className={s.deptHeadAvatar} />
+        <Paged rows={rows} size={12} noun="department">
+          {(page) => (
+            <div className={s.deptGrid}>
+              {page.map((d) => {
+                const x = dataOf(d);
+                return (
+                  <button key={d.id} type="button" className={s.deptCard} onClick={() => setOpen(d.id)}>
+                    <span className={s.deptCardHead}>
+                      <span className={s.deptName}>{d.name}</span>
+                      <Icon name="chevronRight" size={18} />
+                    </span>
+                    {d.description || d.location ? <span className={s.deptDesc}>{d.description || d.location}</span> : null}
+                    <span className={s.deptHead}>
+                      {x.head ? (
+                        <>
+                          <Avatar name={x.head.fullName} className={s.deptHeadAvatar} />
+                          <span>
+                            {x.head.fullName}
+                            <span className={s.prdDim}> · Head</span>
+                          </span>
+                        </>
+                      ) : (
+                        <span className={s.prdDim}>No head yet</span>
+                      )}
+                    </span>
+                    <span className={s.deptStats}>
                       <span>
-                        {x.head.fullName}
-                        <span className={s.prdDim}> · Head</span>
+                        <strong>{x.members.length}</strong> {x.members.length === 1 ? 'person' : 'people'}
                       </span>
-                    </>
-                  ) : (
-                    <span className={s.prdDim}>No head yet</span>
-                  )}
-                </span>
-                <span className={s.deptStats}>
-                  <span>
-                    <strong>{x.members.length}</strong> {x.members.length === 1 ? 'person' : 'people'}
-                  </span>
-                  <span>
-                    <strong>{x.open.length}</strong> open {x.open.length === 1 ? 'request' : 'requests'}
-                  </span>
-                  <span className={x.low.length ? s.deptWarn : undefined}>
-                    <strong>{x.low.length}</strong> low stock
-                  </span>
-                </span>
-                <span className={s.deptFoot}>
-                  <span className={s.prdDim}>Spent this month</span>
-                  <span className={s.num}>{compactMoney(x.spentThisMonth, currency)}</span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
+                      <span>
+                        <strong>{x.open.length}</strong> open {x.open.length === 1 ? 'request' : 'requests'}
+                      </span>
+                      <span className={x.low.length ? s.deptWarn : undefined}>
+                        <strong>{x.low.length}</strong> low stock
+                      </span>
+                    </span>
+                    <span className={s.deptFoot}>
+                      <span className={s.prdDim}>Spent this month</span>
+                      <span className={s.num}>{compactMoney(x.spentThisMonth, currency)}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </Paged>
       ) : (
         <section className={s.ordPanel}>
           <EmptyState
@@ -186,6 +188,7 @@ export default function SupervisorDepartments() {
       )}
 
       {creating ? <DepartmentModal onClose={() => setCreating(false)} onSaved={(d) => setOpen(d.id)} /> : null}
+      {open ? <DepartmentDetail department={open} onBack={() => setOpen(null)} /> : null}
     </div>
   );
 }
@@ -210,7 +213,7 @@ function DepartmentDetail({ department: d, onBack }: { department: Department; o
     });
     return [...m.values()].sort((a, b) => b.qty - a.qty);
   }, [x.usageThisMonth]);
-  const openPurchase = (p: Purchase) => navigate(`${BASE}/purchases?stage=all&request=${encodeURIComponent(p.id)}`);
+  const { openPurchase, purchaseWindow } = usePurchaseWindow();
   const openPerson = (u: PortalUser) => navigate(`${BASE}/staff?member=${encodeURIComponent(u.id)}`);
 
   return (
@@ -243,35 +246,43 @@ function DepartmentDetail({ department: d, onBack }: { department: Department; o
         <div className={s.stack}>
           <Panel title="People" meta={plural(x.members.length, 'person', 'people')} empty={x.members.length ? undefined : 'Nobody in this department yet'}>
             {x.members.length ? (
-              <ul className={s.memberList}>
-                {x.members.map((u) => (
-                  <li key={u.id}>
-                    <button type="button" className={cx(s.memberRow, !u.isActive && s.teamRowOff)} onClick={() => openPerson(u)}>
-                      <Avatar name={u.fullName || u.email} className={s.ordAvatar} />
-                      <span className={s.memberMain}>
-                        <span className={s.ordFacility}>
-                          {u.fullName || u.email}
-                          {u.id === uid ? <span className={s.prdDim}> (you)</span> : null}
-                          {d.headUserId === u.id ? <span className={s.prdDim}> · Head</span> : null}
-                        </span>
-                        <span className={s.ordMeta}>{u.jobTitle || u.team || u.email}</span>
-                      </span>
-                      <span className={s.roleText}>{(ROLE_META[u.role] || ROLE_META.clerk).label}</span>
-                      <Icon name="chevronRight" size={16} />
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <Paged rows={x.members} size={8} noun="member">
+                {(page) => (
+                  <ul className={s.memberList}>
+                    {page.map((u) => (
+                      <li key={u.id}>
+                        <button type="button" className={cx(s.memberRow, !u.isActive && s.teamRowOff)} onClick={() => openPerson(u)}>
+                          <Avatar name={u.fullName || u.email} className={s.ordAvatar} />
+                          <span className={s.memberMain}>
+                            <span className={s.ordFacility}>
+                              {u.fullName || u.email}
+                              {u.id === uid ? <span className={s.prdDim}> (you)</span> : null}
+                              {d.headUserId === u.id ? <span className={s.prdDim}> · Head</span> : null}
+                            </span>
+                            <span className={s.ordMeta}>{u.jobTitle || u.team || u.email}</span>
+                          </span>
+                          <span className={s.roleText}>{(ROLE_META[u.role] || ROLE_META.clerk).label}</span>
+                          <Icon name="chevronRight" size={16} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Paged>
             ) : null}
           </Panel>
 
           <Panel title="Purchase requests" meta={plural(x.requests.length, 'request')} empty={recent.length ? undefined : 'No purchase requests yet'}>
             {recent.length ? (
-              <div className={s.ordList}>
-                {recent.slice(0, 8).map((p) => (
-                  <PurchaseRow key={p.id} purchase={p} who="clerk" compact onOpen={() => openPurchase(p)} />
-                ))}
-              </div>
+              <Paged rows={recent} size={8} noun="request">
+                {(page) => (
+                  <div className={s.ordList}>
+                    {page.map((p) => (
+                      <PurchaseRow key={p.id} purchase={p} who="clerk" compact onOpen={() => openPurchase(p)} />
+                    ))}
+                  </div>
+                )}
+              </Paged>
             ) : null}
           </Panel>
 
@@ -281,23 +292,27 @@ function DepartmentDetail({ department: d, onBack }: { department: Department; o
             empty={x.low.length ? undefined : x.items.length ? 'Every item is above its minimum' : 'No stock recorded yet'}
           >
             {x.low.length ? (
-              <ul className={s.memberList}>
-                {x.low.map((i) => {
-                  const lv = STOCK_LEVEL_META[stockLevel(i)];
-                  return (
-                    <li key={i.id}>
-                      <button type="button" className={cx(s.memberRow, s.stockWatchRow)} onClick={() => navigate(`${BASE}/inventory?item=${encodeURIComponent(i.id)}`)}>
-                        <span className={s.memberMain}>
-                          <span className={s.ordFacility}>{i.name}</span>
-                          <span className={s.ordMeta}>Minimum {quantityLabel(i.minThreshold, i.unit)}</span>
-                        </span>
-                        <span className={s.num}>{quantityLabel(i.quantity, i.unit)}</span>
-                        <Pill tone={lv.tone}>{lv.label}</Pill>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
+              <Paged rows={x.low} size={8} noun="item">
+                {(page) => (
+                  <ul className={s.memberList}>
+                    {page.map((i) => {
+                      const lv = STOCK_LEVEL_META[stockLevel(i)];
+                      return (
+                        <li key={i.id}>
+                          <button type="button" className={cx(s.memberRow, s.stockWatchRow)} onClick={() => navigate(`${BASE}/inventory?item=${encodeURIComponent(i.id)}`)}>
+                            <span className={s.memberMain}>
+                              <span className={s.ordFacility}>{i.name}</span>
+                              <span className={s.ordMeta}>Minimum {quantityLabel(i.minThreshold, i.unit)}</span>
+                            </span>
+                            <span className={s.num}>{quantityLabel(i.quantity, i.unit)}</span>
+                            <Pill tone={lv.tone}>{lv.label}</Pill>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </Paged>
             ) : null}
           </Panel>
         </div>
@@ -346,6 +361,7 @@ function DepartmentDetail({ department: d, onBack }: { department: Department; o
       {editing ? <DepartmentModal department={d} onClose={() => setEditing(false)} /> : null}
       {deleting ? <DeleteDepartmentModal department={d} onClose={() => setDeleting(false)} onDeleted={onBack} /> : null}
       {adding ? <AddStaffModal department={d.name} lockDepartment onClose={() => setAdding(false)} /> : null}
+      {purchaseWindow}
     </DetailPage>
   );
 }

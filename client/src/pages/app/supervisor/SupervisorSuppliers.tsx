@@ -3,11 +3,12 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError, apiFetch } from '../../../api/client.ts';
 import { useFlash } from '../../../context/FlashContext.tsx';
 import { useShellSearchQuery } from '../../../hooks/useShellSearchQuery.ts';
-import { ActionButton, Avatar, Callout, EmptyState, Icon, Modal, PageHeader, Pill, RowActions, Tabs, cx, styles as s } from '../workspace/ui.tsx';
+import { Paged, ActionButton, Avatar, Callout, EmptyState, Icon, Modal, PageHeader, Pill, RowActions, Tabs, cx, styles as s } from '../workspace/ui.tsx';
 import { PurchaseRow } from './PurchaseRow.tsx';
 import { DetailHeader, DetailList, DetailPage, Figure, Panel } from './detailParts.tsx';
 import { OPEN_STAGES, compactMoney, money, plural, relativeTime, ts, type Purchase } from './supervisorModel.ts';
 import { BASE, useSupervisorWorkspace } from './useSupervisorWorkspace.ts';
+import { usePurchaseWindow } from './usePurchaseWindow.tsx';
 
 /** A supplier company as `/api/supplier-directory` returns it. */
 interface DirectorySupplier {
@@ -125,47 +126,27 @@ export default function SupervisorSuppliers() {
 
   const openYours = openId ? yours.find((r) => r.companyId === openId) : undefined;
   const openOther = openId && !openYours ? directory.find((d) => d.id === openId) : undefined;
-  if (openYours || openOther) {
-    const view: SupplierView = openYours
-      ? { ...openYours, industry: directory.find((d) => d.id === openYours.companyId)?.industry || '', linked: true }
-      : {
-          key: openOther!.id,
-          companyId: openOther!.id,
-          name: openOther!.companyName,
-          contact: openOther!.contactPerson,
-          email: openOther!.contactEmail,
-          phone: openOther!.contactPhone,
-          location: openOther!.location,
-          industry: openOther!.industry,
-          catalogSize: openOther!.catalogSize,
+  const view: SupplierView | null = openYours
+    ? { ...openYours, industry: directory.find((d) => d.id === openYours.companyId)?.industry || '', linked: true }
+    : openOther
+      ? {
+          key: openOther.id,
+          companyId: openOther.id,
+          name: openOther.companyName,
+          contact: openOther.contactPerson,
+          email: openOther.contactEmail,
+          phone: openOther.contactPhone,
+          location: openOther.location,
+          industry: openOther.industry,
+          catalogSize: openOther.catalogSize,
           linked: false,
           purchases: [],
           orders: 0,
           open: 0,
           paid: 0,
           owed: 0,
-        };
-    return (
-      <>
-        <SupplierDetail
-          supplier={view}
-          onBack={() => openSupplier(null)}
-          onConnect={openOther ? () => setConnecting(openOther) : undefined}
-        />
-        {connecting ? (
-          <ConnectModal
-            supplier={connecting}
-            onClose={() => setConnecting(null)}
-            onConnected={async () => {
-              await refreshPortalState();
-              await load();
-              setConnecting(null);
-            }}
-          />
-        ) : null}
-      </>
-    );
-  }
+        }
+      : null;
 
   return (
     <div className={s.page}>
@@ -198,50 +179,54 @@ export default function SupervisorSuppliers() {
 
         {tab === 'yours' ? (
           yourRows.length ? (
-            <div className={s.ordList}>
-              <div className={cx(s.ordRow, s.ordRowStatic, s.supRow, s.ordHead)} aria-hidden="true">
-                <span />
-                <span>Supplier</span>
-                <span className={s.ordItems}>Contact</span>
-                <span className={s.ordHeadRight}>Purchases</span>
-                <span className={s.ordHeadRight}>Paid</span>
-                <span className={s.ordHeadRight}>Actions</span>
-              </div>
-              {yourRows.map((r) => (
-                <div key={r.key} className={cx(s.ordRow, s.ordRowStatic, s.supRow)}>
-                  <span className={s.ordAvatarWrap}>
-                    <Avatar name={r.name} className={s.ordAvatar} />
-                  </span>
-                  <button type="button" className={s.ordMain} onClick={() => openSupplier(r.companyId)}>
-                    <span className={s.ordFacility}>{r.name}</span>
-                    <span className={s.ordMeta}>
-                      {r.location || 'Location not given'}
-                      {r.catalogSize != null ? ` · ${plural(r.catalogSize, 'product')}` : ''}
-                    </span>
-                  </button>
-                  <span className={s.ordItems}>
-                    <span className={s.supContact}>
-                      <span>{r.contact}</span>
-                      <span className={s.prdDim}>{r.phone || r.email}</span>
-                    </span>
-                  </span>
-                  <span className={s.ordTags}>
-                    {r.orders ? (
-                      <>
-                        <span className={s.num}>{r.orders}</span>
-                        {r.open ? <span className={s.prdDim}>· {r.open} open</span> : null}
-                      </>
-                    ) : (
-                      <span className={s.prdDim}>None yet</span>
-                    )}
-                  </span>
-                  <span className={cx(s.ordWhen, s.num)}>{r.paid ? compactMoney(r.paid, currency) : <span className={s.prdDim}>Nothing yet</span>}</span>
-                  <RowActions>
-                    <ActionButton icon="eye" label="View" onClick={() => openSupplier(r.companyId)} />
-                  </RowActions>
+            <Paged rows={yourRows} size={10} noun="supplier">
+              {(page) => (
+                <div className={s.ordList}>
+                  <div className={cx(s.ordRow, s.ordRowStatic, s.supRow, s.ordHead)} aria-hidden="true">
+                    <span />
+                    <span>Supplier</span>
+                    <span className={s.ordItems}>Contact</span>
+                    <span className={s.ordHeadRight}>Purchases</span>
+                    <span className={s.ordHeadRight}>Paid</span>
+                    <span className={s.ordHeadRight}>Actions</span>
+                  </div>
+                  {page.map((r) => (
+                    <div key={r.key} className={cx(s.ordRow, s.ordRowStatic, s.supRow)}>
+                      <span className={s.ordAvatarWrap}>
+                        <Avatar name={r.name} className={s.ordAvatar} />
+                      </span>
+                      <button type="button" className={s.ordMain} onClick={() => openSupplier(r.companyId)}>
+                        <span className={s.ordFacility}>{r.name}</span>
+                        <span className={s.ordMeta}>
+                          {r.location || 'Location not given'}
+                          {r.catalogSize != null ? ` · ${plural(r.catalogSize, 'product')}` : ''}
+                        </span>
+                      </button>
+                      <span className={s.ordItems}>
+                        <span className={s.supContact}>
+                          <span>{r.contact}</span>
+                          <span className={s.prdDim}>{r.phone || r.email}</span>
+                        </span>
+                      </span>
+                      <span className={s.ordTags}>
+                        {r.orders ? (
+                          <>
+                            <span className={s.num}>{r.orders}</span>
+                            {r.open ? <span className={s.prdDim}>· {r.open} open</span> : null}
+                          </>
+                        ) : (
+                          <span className={s.prdDim}>None yet</span>
+                        )}
+                      </span>
+                      <span className={cx(s.ordWhen, s.num)}>{r.paid ? compactMoney(r.paid, currency) : <span className={s.prdDim}>Nothing yet</span>}</span>
+                      <RowActions>
+                        <ActionButton icon="eye" label="View" onClick={() => openSupplier(r.companyId)} />
+                      </RowActions>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              )}
+            </Paged>
           ) : (
             <EmptyState
               icon="truck"
@@ -266,41 +251,45 @@ export default function SupervisorSuppliers() {
             </Callout>
           </div>
         ) : findRows.length ? (
-          <div className={s.ordList}>
-            <div className={cx(s.ordRow, s.ordRowStatic, s.supRow, s.ordHead)} aria-hidden="true">
-              <span />
-              <span>Supplier</span>
-              <span className={s.ordItems}>Contact</span>
-              <span className={s.ordHeadRight}>Products</span>
-              <span className={s.ordHeadRight}>From</span>
-              <span className={s.ordHeadRight}>Actions</span>
-            </div>
-            {findRows.map((d) => (
-              <div key={d.id} className={cx(s.ordRow, s.ordRowStatic, s.supRow)}>
-                <span className={s.ordAvatarWrap}>
-                  <Avatar name={d.companyName} className={s.ordAvatar} />
-                </span>
-                <button type="button" className={s.ordMain} onClick={() => openSupplier(d.id)}>
-                  <span className={s.ordFacility}>{d.companyName}</span>
-                  {d.industry || d.location ? <span className={s.ordMeta}>{[d.industry, d.location].filter(Boolean).join(' · ')}</span> : null}
-                </button>
-                <span className={s.ordItems}>
-                  <span className={s.supContact}>
-                    <span>{d.contactPerson || <span className={s.prdDim}>No contact named</span>}</span>
-                    <span className={s.prdDim}>{d.contactPhone || d.contactEmail}</span>
-                  </span>
-                </span>
-                <span className={cx(s.ordTags, s.num)}>{(d.catalogSize ?? 0).toLocaleString()}</span>
-                <span className={cx(s.ordWhen, s.num)}>{d.lowestPrice ? compactMoney(d.lowestPrice, currency) : <span className={s.prdDim}>No prices yet</span>}</span>
-                <RowActions>
-                  <ActionButton icon="eye" label={`View ${d.companyName}`} iconOnly onClick={() => openSupplier(d.id)} />
-                  <button type="button" className={s.btnSm} onClick={() => setConnecting(d)} disabled={!portalUsesLive}>
-                    <Icon name="plus" size={15} /> Connect
-                  </button>
-                </RowActions>
+          <Paged rows={findRows} size={10} noun="supplier">
+            {(page) => (
+              <div className={s.ordList}>
+                <div className={cx(s.ordRow, s.ordRowStatic, s.supRow, s.ordHead)} aria-hidden="true">
+                  <span />
+                  <span>Supplier</span>
+                  <span className={s.ordItems}>Contact</span>
+                  <span className={s.ordHeadRight}>Products</span>
+                  <span className={s.ordHeadRight}>From</span>
+                  <span className={s.ordHeadRight}>Actions</span>
+                </div>
+                {page.map((d) => (
+                  <div key={d.id} className={cx(s.ordRow, s.ordRowStatic, s.supRow)}>
+                    <span className={s.ordAvatarWrap}>
+                      <Avatar name={d.companyName} className={s.ordAvatar} />
+                    </span>
+                    <button type="button" className={s.ordMain} onClick={() => openSupplier(d.id)}>
+                      <span className={s.ordFacility}>{d.companyName}</span>
+                      {d.industry || d.location ? <span className={s.ordMeta}>{[d.industry, d.location].filter(Boolean).join(' · ')}</span> : null}
+                    </button>
+                    <span className={s.ordItems}>
+                      <span className={s.supContact}>
+                        <span>{d.contactPerson || <span className={s.prdDim}>No contact named</span>}</span>
+                        <span className={s.prdDim}>{d.contactPhone || d.contactEmail}</span>
+                      </span>
+                    </span>
+                    <span className={cx(s.ordTags, s.num)}>{(d.catalogSize ?? 0).toLocaleString()}</span>
+                    <span className={cx(s.ordWhen, s.num)}>{d.lowestPrice ? compactMoney(d.lowestPrice, currency) : <span className={s.prdDim}>No prices yet</span>}</span>
+                    <RowActions>
+                      <ActionButton icon="eye" label={`View ${d.companyName}`} iconOnly onClick={() => openSupplier(d.id)} />
+                      <button type="button" className={s.btnSm} onClick={() => setConnecting(d)} disabled={!portalUsesLive}>
+                        <Icon name="plus" size={15} /> Connect
+                      </button>
+                    </RowActions>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            )}
+          </Paged>
         ) : (
           <EmptyState icon="search" title={needles.length ? 'No suppliers match your search' : 'You are connected to every listed supplier'} body={needles.length ? 'Try another name or location.' : 'New suppliers in your sector appear here when they join.'} />
         )}
@@ -318,6 +307,7 @@ export default function SupervisorSuppliers() {
           }}
         />
       ) : null}
+      {view ? <SupplierDetail supplier={view} onBack={() => openSupplier(null)} onConnect={openOther ? () => setConnecting(openOther) : undefined} /> : null}
     </div>
   );
 }
@@ -345,7 +335,7 @@ function SupplierDetail({ supplier: v, onBack, onConnect }: { supplier: Supplier
   const navigate = useNavigate();
   const recent = [...v.purchases].sort((a, b) => ts(b.updatedAt) - ts(a.updatedAt));
   const last = recent[0]?.updatedAt;
-  const openPurchase = (p: Purchase) => navigate(`${BASE}/purchases?stage=all&request=${encodeURIComponent(p.id)}`);
+  const { openPurchase, purchaseWindow } = usePurchaseWindow();
 
   return (
     <DetailPage backLabel="Suppliers" onBack={onBack} scrollKey={v.companyId}>
@@ -390,11 +380,15 @@ function SupplierDetail({ supplier: v, onBack, onConnect }: { supplier: Supplier
           {v.linked ? (
             <Panel title="Purchases" meta={plural(v.orders, 'purchase')} empty={recent.length ? undefined : 'No purchases yet'}>
               {recent.length ? (
-                <div className={s.ordList}>
-                  {recent.slice(0, 8).map((p) => (
-                    <PurchaseRow key={p.id} purchase={p} who="clerk" compact onOpen={() => openPurchase(p)} />
-                  ))}
-                </div>
+                <Paged rows={recent} size={8} noun="purchase">
+                  {(page) => (
+                    <div className={s.ordList}>
+                      {page.map((p) => (
+                        <PurchaseRow key={p.id} purchase={p} who="clerk" compact onOpen={() => openPurchase(p)} />
+                      ))}
+                    </div>
+                  )}
+                </Paged>
               ) : null}
             </Panel>
           ) : null}
@@ -419,6 +413,7 @@ function SupplierDetail({ supplier: v, onBack, onConnect }: { supplier: Supplier
           ) : null}
         </div>
       </div>
+      {purchaseWindow}
     </DetailPage>
   );
 }
@@ -452,39 +447,43 @@ function CatalogueCard({ supplierId }: { supplierId: string }) {
           <p className={s.muted}>Loading…</p>
         </div>
       ) : items.length ? (
-        <div className={s.tableWrap}>
-          <table className={s.table}>
-            <thead>
-              <tr>
-                <th>Product</th>
-                <th className={s.alignRight}>Unit price</th>
-                <th className={s.alignRight}>Available</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((it, i) => (
-                <tr key={it.id || it._id || `${it.name}-${i}`}>
-                  <td className={s.cellTitle}>
-                    {it.name}
-                    {it.category ? <div className={s.cellSub}>{it.category}</div> : null}
-                  </td>
-                  <td className={cx(s.alignRight, s.num)}>{Number(it.price) > 0 ? money(Number(it.price), currency) : <span className={s.prdDim}>On request</span>}</td>
-                  <td className={cx(s.alignRight, s.num)}>
-                    {it.quantity != null ? (
-                      Number(it.quantity) > 0 ? (
-                        `${Number(it.quantity).toLocaleString()} ${it.unit || ''}`
-                      ) : (
-                        <Pill tone="bad">Out of stock</Pill>
-                      )
-                    ) : (
-                      <span className={s.prdDim}>Not listed</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Paged rows={items} size={10} noun="product">
+          {(page) => (
+            <div className={s.tableWrap}>
+              <table className={s.table}>
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th className={s.alignRight}>Unit price</th>
+                    <th className={s.alignRight}>Available</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {page.map((it, i) => (
+                    <tr key={it.id || it._id || `${it.name}-${i}`}>
+                      <td className={s.cellTitle}>
+                        {it.name}
+                        {it.category ? <div className={s.cellSub}>{it.category}</div> : null}
+                      </td>
+                      <td className={cx(s.alignRight, s.num)}>{Number(it.price) > 0 ? money(Number(it.price), currency) : <span className={s.prdDim}>On request</span>}</td>
+                      <td className={cx(s.alignRight, s.num)}>
+                        {it.quantity != null ? (
+                          Number(it.quantity) > 0 ? (
+                            `${Number(it.quantity).toLocaleString()} ${it.unit || ''}`
+                          ) : (
+                            <Pill tone="bad">Out of stock</Pill>
+                          )
+                        ) : (
+                          <span className={s.prdDim}>Not listed</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Paged>
       ) : null}
     </Panel>
   );

@@ -22,9 +22,11 @@ import SupplierCatalogItem from '../../src/models/SupplierCatalogItem.js';
 import Requisition from '../../src/models/Requisition.js';
 import Invoice from '../../src/models/Invoice.js';
 import ActivityLog from '../../src/models/ActivityLog.js';
+import Consumption from '../../src/models/Consumption.js';
 import MasterStockItem from '../../src/models/MasterStockItem.js';
 import { seedDemoWorkspace } from '../../src/database/seeders/demoWorkspace.seeder.js';
 import { getDemoPassword } from '../../src/config/demoEnv.js';
+import { demoStockMovement } from './demoStockMovement.js';
 
 const uri = (process.env.MONGO_URI || process.env.MONGODB_URI)?.trim();
 if (!uri) {
@@ -108,6 +110,7 @@ try {
     Requisition.deleteMany({ _id: /^(demo_req_|Req-HopeValley-)/ }),
     Invoice.deleteMany({ _id: /^demo_/ }),
     ActivityLog.deleteMany({ companyId: { $in: [HOSPITAL, SUPPLIER_CO] } }),
+    Consumption.deleteMany({ _id: /^demo_con_/ }),
   ]);
 
   /* Companies */
@@ -180,6 +183,10 @@ try {
     }))
   );
 
+  /* Stock movement in the hospital, so the supervisor's movement report has a history */
+  const hospitalMoves = demoStockMovement({ stock, companyId: HOSPITAL, clerkId: U.clerk, location: LOCATION, department: DEPARTMENT, daysAgo });
+  await insertDated(Consumption, hospitalMoves);
+
   /* Supplier catalogue */
   const catalog: [string, string, string, number, number, number, boolean, number | null][] = [
     // name, category, unit, price, qty, min, listed, expiry offset
@@ -216,16 +223,6 @@ try {
   await insertDated(SupplierCatalogItem, catalogDocs);
 
   /* Supplier stock movements (drives the inventory movement report) */
-  const movements: Record<string, unknown>[] = [];
-  catalogDocs.forEach((c, i) => {
-    movements.push({
-      companyId: SUPPLIER_CO,
-      userId: U.supplier,
-      action: 'supplier.catalog.created',
-      payload: { meta: { listingId: c._id, name: c.name, unit: c.unit, delta: 0, quantityAfter: c.quantity, reason: 'Product registered' } },
-      createdAt: daysAgo(80 - i * 2),
-    });
-  });
   const moves: [number, 'received' | 'issued', number, string, number][] = [
     // catalog index, direction, qty, reason, days ago
     [0, 'received', 500, 'New delivery from manufacturer', 40],
@@ -238,16 +235,34 @@ try {
     [6, 'issued', 10, 'Expired — disposed', 3],
     [3, 'issued', 40, 'Supplied to facility', 1],
   ];
-  for (const [idx, dir, qty, reason, ago] of moves) {
-    const c = catalogDocs[idx];
+  /*
+   * Each movement records the balance it left behind, like the API does. Today's quantity is the
+   * balance after the latest movement, so walk each product's movements newest first to get the
+   * earlier balances; what is left is the quantity it was registered with.
+   */
+  const movements: Record<string, unknown>[] = [];
+  catalogDocs.forEach((c, i) => {
+    const own = moves.filter(([idx]) => idx === i).sort((x, y) => x[4] - y[4]);
+    let balance = c.quantity;
+    for (const [, dir, qty, reason, ago] of own) {
+      const delta = dir === 'received' ? qty : -qty;
+      movements.push({
+        companyId: SUPPLIER_CO,
+        userId: U.supplier,
+        action: dir === 'received' ? 'supplier.stock.received' : 'supplier.stock.issued',
+        payload: { meta: { listingId: c._id, name: c.name, unit: c.unit, delta, quantityAfter: balance, reason } },
+        createdAt: daysAgo(ago, 14),
+      });
+      balance -= delta;
+    }
     movements.push({
       companyId: SUPPLIER_CO,
       userId: U.supplier,
-      action: dir === 'received' ? 'supplier.stock.received' : 'supplier.stock.issued',
-      payload: { meta: { listingId: c._id, name: c.name, unit: c.unit, delta: dir === 'received' ? qty : -qty, quantityAfter: c.quantity, reason } },
-      createdAt: daysAgo(ago, 14),
+      action: 'supplier.catalog.created',
+      payload: { meta: { listingId: c._id, name: c.name, unit: c.unit, delta: balance, quantityAfter: balance, reason: 'Product registered' } },
+      createdAt: daysAgo(80 - i * 2),
     });
-  }
+  });
   await insertDated(ActivityLog, movements);
 
   /* Purchase orders across every stage */
@@ -379,7 +394,7 @@ try {
     { role: 'supplier', email: 'supplier@medisupply.test', password },
   ]);
   console.log(
-    `[seed-local] ${stock.length} hospital stock items · ${catalog.length} supplier products · ${moves.length} stock movements · ${orders.length} purchase orders · ${invDocs.length} quotations/invoices`
+    `[seed-local] ${stock.length} hospital stock items · ${hospitalMoves.length} hospital stock records · ${catalog.length} supplier products · ${moves.length} stock movements · ${orders.length} purchase orders · ${invDocs.length} quotations/invoices`
   );
 } finally {
   await mongoose.disconnect();

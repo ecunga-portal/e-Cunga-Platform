@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useShellSearchQuery } from '../../../hooks/useShellSearchQuery.ts';
 import { downloadAoAAsXlsx, buildExcelHeader, type XlsxCell } from '../../../utils/downloadXlsx.ts';
-import { EmptyState, FilterSelect, Icon, PageHeader, Pagination, cx, styles as s, usePaged } from '../workspace/ui.tsx';
+import { EmptyState, FilterSelect, Icon, PageHeader, Pagination, styles as s, usePaged } from '../workspace/ui.tsx';
 import { STAGE_META, plural, shortDate, ts, type Purchase, type PurchaseStage } from './supervisorModel.ts';
 import PurchaseDetail from './PurchaseDetail.tsx';
 import { PurchaseListHead, PurchaseRow } from './PurchaseRow.tsx';
@@ -23,13 +23,6 @@ const STAGE_FILTERS: { value: StageFilter; label: string }[] = [
 ];
 
 const OPEN: PurchaseStage[] = ['quoting', 'quoted', 'invoicing', 'payment'];
-
-const CARDS: { key: StageFilter; label: string; hint: string; dark?: boolean }[] = [
-  { key: 'quoting', label: 'Waiting for a quotation', hint: 'With the supplier or clerk' },
-  { key: 'invoicing', label: 'Waiting for the invoice', hint: 'Quotation accepted' },
-  { key: 'payment', label: 'Waiting for payment', hint: 'With the accountant', dark: true },
-  { key: 'done', label: 'Completed', hint: 'Paid and closed' },
-];
 
 function isStageFilter(v: string | null): v is StageFilter {
   return !!v && STAGE_FILTERS.some((f) => f.value === v);
@@ -127,42 +120,17 @@ export default function SupervisorPurchases() {
     downloadAoAAsXlsx(`purchases-${new Date().toISOString().slice(0, 10)}`, aoa, 'Purchases');
   }
 
-  if (selected) {
-    return <PurchaseDetail key={selected.id} purchase={selected} backLabel="Purchases" onBack={closePurchase} />;
-  }
-
   return (
     <div className={s.page}>
       <PageHeader
         title="Purchases"
-        subtitle="Approved requests, from quotation to payment"
+        subtitle="From quotation to payment"
         actions={
           <button type="button" className={s.btn} onClick={exportList} disabled={!visible.length}>
             <Icon name="download" size={17} /> Export to Excel
           </button>
         }
       />
-
-      <section className={s.figRow} aria-label="Purchases by stage">
-        {CARDS.map((c) => {
-          const active = stage === c.key;
-          return (
-            <button
-              key={c.key}
-              type="button"
-              aria-pressed={active}
-              className={cx(s.fig, c.dark && s.figDark, active && s.figActive)}
-              onClick={() => setStage(active ? 'open' : c.key)}
-            >
-              <span className={s.figTop}>
-                <span className={s.figLabel}>{c.label}</span>
-              </span>
-              <span className={s.figValue}>{counts[c.key] ?? 0}</span>
-              <span className={s.figSub}>{c.hint}</span>
-            </button>
-          );
-        })}
-      </section>
 
       <section className={s.ordPanel}>
         <div className={s.ordFilters} role="search">
@@ -219,6 +187,8 @@ export default function SupervisorPurchases() {
           />
         )}
       </section>
+
+      {selected ? <PurchaseDetail key={selected.id} purchase={selected} onBack={closePurchase} /> : null}
     </div>
   );
 }

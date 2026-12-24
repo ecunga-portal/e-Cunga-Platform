@@ -248,6 +248,32 @@ export function usePaged<T>(rows: T[], pageSize = 10, resetKey: unknown = '') {
   return { page, pages, setPage, pageSize, total: rows.length, items: rows.slice(start, start + pageSize) };
 }
 
+/**
+ * A list that shows `size` rows at a time with page buttons under it, so nothing is cut off.
+ * `children` renders the rows of the current page.
+ */
+export function Paged<T>({
+  rows,
+  size = 8,
+  noun,
+  resetKey = '',
+  children,
+}: {
+  rows: T[];
+  size?: number;
+  noun: string;
+  resetKey?: unknown;
+  children: (items: T[]) => ReactNode;
+}) {
+  const paged = usePaged(rows, size, resetKey);
+  return (
+    <>
+      {children(paged.items)}
+      <Pagination {...paged} noun={noun} />
+    </>
+  );
+}
+
 /** Page numbers with gaps: 1 … 4 5 6 … 12 */
 function pageList(page: number, pages: number): (number | '…')[] {
   if (pages <= 7) return Array.from({ length: pages }, (_, i) => i + 1);

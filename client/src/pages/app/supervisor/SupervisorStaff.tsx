@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useShellSearchQuery } from '../../../hooks/useShellSearchQuery.ts';
 import { countTeamSeats, planSeatLimit } from '../../../utils/teamSeats.ts';
 import type { PortalUser } from '../../../types/portal.ts';
-import { ActionButton, Avatar, EmptyState, FilterSelect, Icon, PageHeader, Pagination, Pill, RowActions, Tabs, cx, styles as s, usePaged } from '../workspace/ui.tsx';
+import { Paged, ActionButton, Avatar, EmptyState, FilterSelect, Icon, PageHeader, Pagination, Pill, RowActions, Tabs, cx, styles as s, usePaged } from '../workspace/ui.tsx';
 import { PurchaseRow } from './PurchaseRow.tsx';
 import { DetailHeader, DetailList, DetailPage, Figure, Panel } from './detailParts.tsx';
 import { AddStaffModal, EditStaffModal, RemoveStaffModal, canManage, downloadClerkSummary, useToggleActive } from './staffForms.tsx';
 import { ROLE_META, activityLabel, dateTime, departmentKey, needsDepartment, plural, relativeTime, shortDate, ts } from './supervisorModel.ts';
 import { BASE, useSupervisorWorkspace } from './useSupervisorWorkspace.ts';
+import { usePurchaseWindow } from './usePurchaseWindow.tsx';
 
 type RoleTab = 'all' | 'clerk' | 'accountant' | 'supervisor';
 type Status = 'all' | 'active' | 'inactive';
@@ -94,10 +95,6 @@ export default function SupervisorStaff() {
   const unassigned = staff.filter((u) => needsDepartment(u) && !knownKeys.has(departmentKey(u.department))).length;
 
   const member = memberId ? staff.find((u) => u.id === memberId) : null;
-  if (member) {
-    return <StaffDetail person={member} onBack={() => patchParams({ member: null })} />;
-  }
-
   return (
     <div className={s.page}>
       <PageHeader
@@ -173,6 +170,7 @@ export default function SupervisorStaff() {
       </section>
 
       {adding ? <AddStaffModal onClose={() => setAdding(false)} department={dept !== 'all' && dept !== NO_DEPARTMENT ? dept : ''} /> : null}
+      {member ? <StaffDetail person={member} onBack={() => patchParams({ member: null })} /> : null}
     </div>
   );
 }
@@ -210,7 +208,6 @@ function StaffRow({ person: u, isSelf, requests, onOpen }: { person: PortalUser;
 
 function StaffDetail({ person: u, onBack }: { person: PortalUser; onBack: () => void }) {
   const { state, uid, purchases, departments } = useSupervisorWorkspace();
-  const navigate = useNavigate();
   const { toggle, busyId } = useToggleActive();
   const [editing, setEditing] = useState(false);
   const [removing, setRemoving] = useState(false);
@@ -229,7 +226,7 @@ function StaffDetail({ person: u, onBack }: { person: PortalUser; onBack: () => 
   const usageThisMonth = (state.consumptions || []).filter((c) => c.clerkId === u.id && ts(c.createdAt) >= start);
   const activity = useMemo(() => (state.activity || []).filter((a) => a.actorId === u.id).sort((a, b) => ts(b.createdAt) - ts(a.createdAt)), [state.activity, u.id]);
   const lastActive = activity[0]?.createdAt;
-  const openRequest = (id: string) => navigate(`${BASE}/purchases?stage=all&request=${encodeURIComponent(id)}`);
+  const { openPurchase: openRequest, purchaseWindow } = usePurchaseWindow();
 
   return (
     <DetailPage backLabel="Staff" onBack={onBack} scrollKey={u.id}>
@@ -259,54 +256,49 @@ function StaffDetail({ person: u, onBack }: { person: PortalUser; onBack: () => 
         }
       />
 
-      <section className={s.figRow} aria-label="Summary">
-        {isClerk ? (
-          <>
-            <Figure dark label="Purchase requests" value={requests.length} sub={`${requests.filter((p) => ts(p.requestedAt) >= start).length} this month`} />
-            <Figure label="Approved" value={decided.length ? `${Math.round((approved.length / decided.length) * 100)}%` : <span className={s.figNone}>None yet</span>} sub={decided.length ? `${approved.length} of ${decided.length} decided` : 'Nothing decided yet'} />
-            <Figure label="Stock they hold" value={stockHeld.length} sub={plural(stockHeld.reduce((a, i) => a + (Number(i.quantity) || 0), 0), 'unit')} />
-            <Figure label="Usage this month" value={usageThisMonth.length} sub={usageThisMonth.length ? 'Records since the 1st' : 'Nothing recorded yet'} />
-          </>
-        ) : (
-          <>
-            <Figure dark label="Actions recorded" value={activity.length} sub="In recent activity" />
-            <Figure label="Last active" value={lastActive ? relativeTime(lastActive) : <span className={s.figNone}>Never</span>} sub={lastActive ? dateTime(lastActive) : 'No activity yet'} />
-            <Figure
-              label="Department"
-              value={u.department || <span className={s.figNone}>{needsDepartment(u) ? 'Not set' : 'All'}</span>}
-              sub={!u.department && !needsDepartment(u) ? 'Oversees every department' : department?.location || u.location || 'No location'}
-            />
-            <Figure label="Joined" value={u.createdAt ? shortDate(u.createdAt) : <span className={s.figNone}>Not recorded</span>} sub={u.createdAt ? relativeTime(u.createdAt) : ''} />
-          </>
-        )}
-      </section>
+      {isClerk ? (
+        <section className={s.figRow} aria-label="Summary">
+          <Figure dark label="Purchase requests" value={requests.length} sub={`${requests.filter((p) => ts(p.requestedAt) >= start).length} this month`} />
+          <Figure label="Approved" value={decided.length ? `${Math.round((approved.length / decided.length) * 100)}%` : <span className={s.figNone}>None yet</span>} sub={decided.length ? `${approved.length} of ${decided.length} decided` : 'Nothing decided yet'} />
+          <Figure label="Stock they hold" value={stockHeld.length} sub={plural(stockHeld.reduce((a, i) => a + (Number(i.quantity) || 0), 0), 'unit')} />
+          <Figure label="Usage this month" value={usageThisMonth.length} sub={usageThisMonth.length ? 'Records since the 1st' : 'Nothing recorded yet'} />
+        </section>
+      ) : null}
 
       <div className={s.mainGrid}>
         <div className={s.stack}>
           {isClerk ? (
             <Panel title="Purchase requests" meta={plural(requests.length, 'request')} empty={requests.length ? undefined : 'No purchase requests yet'}>
               {requests.length ? (
-                <div className={s.ordList}>
-                  {requests.slice(0, 8).map((p) => (
-                    <PurchaseRow key={p.id} purchase={p} who="clerk" compact onOpen={() => openRequest(p.id)} />
-                  ))}
-                </div>
+                <Paged rows={requests} size={8} noun="request">
+                  {(page) => (
+                    <div className={s.ordList}>
+                      {page.map((p) => (
+                        <PurchaseRow key={p.id} purchase={p} who="clerk" compact onOpen={() => openRequest(p.id)} />
+                      ))}
+                    </div>
+                  )}
+                </Paged>
               ) : null}
             </Panel>
           ) : null}
 
           <Panel title="Recent activity" meta={plural(activity.length, 'entry', 'entries')} empty={activity.length ? undefined : 'No activity recorded yet'}>
             {activity.length ? (
-              <ul className={s.actList}>
-                {activity.slice(0, 10).map((a) => (
-                  <li key={a.id} className={s.actRow}>
-                    <span className={s.actWhat}>{activityLabel(a.action)}</span>
-                    <span className={s.actWhen} title={dateTime(a.createdAt)}>
-                      {relativeTime(a.createdAt)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <Paged rows={activity} size={10} noun="entry">
+                {(page) => (
+                  <ul className={s.actList}>
+                    {page.map((a) => (
+                      <li key={a.id} className={s.actRow}>
+                        <span className={s.actWhat}>{activityLabel(a.action)}</span>
+                        <span className={s.actWhen} title={dateTime(a.createdAt)}>
+                          {relativeTime(a.createdAt)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Paged>
             ) : null}
           </Panel>
         </div>
@@ -329,6 +321,7 @@ function StaffDetail({ person: u, onBack }: { person: PortalUser; onBack: () => 
                 },
                 { label: 'Location', value: u.location || '—' },
                 { label: 'Joined', value: u.createdAt ? shortDate(u.createdAt) : '—' },
+                { label: 'Last active', value: lastActive ? relativeTime(lastActive) : 'Never' },
               ]}
             />
           </Panel>
@@ -355,6 +348,7 @@ function StaffDetail({ person: u, onBack }: { person: PortalUser; onBack: () => 
 
       {editing ? <EditStaffModal person={u} onClose={() => setEditing(false)} /> : null}
       {removing ? <RemoveStaffModal person={u} onClose={() => setRemoving(false)} onRemoved={onBack} /> : null}
+      {purchaseWindow}
     </DetailPage>
   );
 }

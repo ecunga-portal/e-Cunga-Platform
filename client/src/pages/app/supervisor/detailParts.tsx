@@ -1,21 +1,8 @@
-/* Building blocks shared by the detail pages (staff member, department, supplier). Same look as a purchase. */
-import { useEffect, useRef, type ReactNode } from 'react';
-import { Avatar, Icon, styles as s } from '../workspace/ui.tsx';
+/* Building blocks shared by the detail windows (staff member, department, supplier, item, purchase). */
+import { type ReactNode } from 'react';
+import { Avatar, styles as s } from '../workspace/ui.tsx';
 
-export function DetailPage({ backLabel, onBack, children, scrollKey }: { backLabel: string; onBack: () => void; children: ReactNode; scrollKey: string }) {
-  const topRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    topRef.current?.scrollIntoView({ block: 'start' });
-  }, [scrollKey]);
-  return (
-    <div className={`${s.page} ${s.odPage}`} ref={topRef}>
-      <button type="button" className={s.pdBack} onClick={onBack}>
-        <Icon name="chevronRight" size={16} className={s.pdBackIcon} /> {backLabel}
-      </button>
-      {children}
-    </div>
-  );
-}
+export { DetailPage } from '../workspace/DetailWindow.tsx';
 
 export function DetailHeader({
   name,
