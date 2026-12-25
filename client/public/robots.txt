@@ -7,3 +7,39 @@ Disallow: /reset-password
 Disallow: /activate-account
 
 Sitemap: https://ecunga.com/sitemap.xml
+
+# AI search / assistant crawlers
+User-agent: GPTBot
+Allow: /
+Disallow: /app/
+Disallow: /auth/
+Disallow: /reset-password
+Disallow: /activate-account
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /app/
+Disallow: /auth/
+Disallow: /reset-password
+Disallow: /activate-account
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /app/
+Disallow: /auth/
+Disallow: /reset-password
+Disallow: /activate-account
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /app/
+Disallow: /auth/
+Disallow: /reset-password
+Disallow: /activate-account
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /app/
+Disallow: /auth/
+Disallow: /reset-password
+Disallow: /activate-account
