@@ -12,16 +12,13 @@ import {
   ClerkMessages,
 } from './clerkPages.tsx';
 import PortalMessagingHub from './messaging/PortalMessagingHub.tsx';
-import SupplierDirectoryPage from './SupplierDirectoryPage.tsx';
-import { SupervisorTeam, SupervisorCompanyRegistrations } from './supervisorWorkspacePages.tsx';
-import {
-  AccountantDashboard,
-  AccountantApprovals,
-  AccountantInvoices,
-  AccountantPayments,
-  AccountantReports,
-  AccountantMessages,
-} from './accountantPages.tsx';
+import { SupervisorCompanyRegistrations } from './supervisorWorkspacePages.tsx';
+import AccountantOverview from './accountant/AccountantOverview.tsx';
+import AccountantApprovals from './accountant/AccountantApprovals.tsx';
+import AccountantPayments from './accountant/AccountantPayments.tsx';
+import AccountantSuppliers from './accountant/AccountantSuppliers.tsx';
+import AccountantReports from './accountant/AccountantReports.tsx';
+import AccountantSettings from './accountant/AccountantSettings.tsx';
 import SupplierOverview from './supplier/SupplierOverview.tsx';
 import SupplierOrders from './supplier/SupplierOrders.tsx';
 import SupplierInventory from './supplier/SupplierInventory.tsx';
@@ -107,15 +104,13 @@ export default function RoleDashboard() {
   }
 
   if (role === 'accountant') {
-    if (segment === 'dashboard') return <AccountantDashboard />;
+    if (segment === 'dashboard') return <AccountantOverview />;
     if (segment === 'approvals') return <AccountantApprovals />;
-    if (segment === 'invoices') return <AccountantInvoices />;
     if (segment === 'payments') return <AccountantPayments />;
-    if (segment === 'suppliers') return <SupervisorTeam manageFocus="supplier" />;
-    if (segment === 'supplier-directory') return <SupplierDirectoryPage />;
+    if (segment === 'suppliers') return <AccountantSuppliers />;
     if (segment === 'reports') return <AccountantReports />;
-    if (segment === 'settings') return <PortalStaffSettings />;
-    if (segment === 'messages') return <AccountantMessages />;
+    if (segment === 'settings') return <AccountantSettings />;
+    if (segment === 'messages') return <PortalMessagingHub role="accountant" />;
   }
 
   if (role === 'supplier') {

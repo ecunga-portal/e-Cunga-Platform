@@ -6,6 +6,8 @@ import { validatePdfUpload } from '../../../utils/uploadValidation.ts';
 import { resolvePortalDocumentUrl } from '../../../components/InvoiceDocumentActions.tsx';
 import { useShellSearchQuery } from '../../../hooks/useShellSearchQuery.ts';
 import { DetailPage } from '../workspace/DetailWindow.tsx';
+import { Ring } from '../workspace/charts.tsx';
+import rc from '../workspace/charts.module.css';
 import { Paged, ActionButton, Avatar, Callout, DocLink, EmptyState, Field, FilterSelect, Icon, Modal, PageHeader, Pagination, PdfDropzone, Pill, RowActions, Segmented, Select, Switch, UploadProgress, cx, usePaged, styles as s,  } from '../workspace/ui.tsx';
 import {
   PAYMENT_META,
@@ -759,9 +761,12 @@ function PaymentCard({ order }: { order: SupplierOrder }) {
       </dl>
       <div className={cx(s.cardBody, s.stack, s.odGap16)}>
         <div className={s.odPaid}>
-          <span className={s.odPaidLabel}>{pct}% paid</span>
-          <div className={s.progress} role="img" aria-label={`${pct}% paid`}>
-            <div className={cx(s.progressBar, s.progressOk)} style={{ width: `${pct}%` }} />
+          <Ring parts={[order.amountPaid]} total={order.amount} size="sm" done={pct >= 100} label={`${pct}% paid`}>
+            <span className={rc.ringValue}>{pct}%</span>
+          </Ring>
+          <div className={s.odPaidText}>
+            <span className={s.odPaidLabel}>{pct >= 100 ? 'Paid in full' : `${money(order.amountPaid, order.currency)} received`}</span>
+            <span className={s.odPaidSub}>{pct >= 100 ? money(order.amount, order.currency) : `${money(order.balance, order.currency)} still due`}</span>
           </div>
         </div>
         {inv.status === 'creditPurchase' ? (

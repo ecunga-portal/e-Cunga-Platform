@@ -56,11 +56,9 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
   ],
   accountant: [
     { segment: 'dashboard', label: 'Dashboard' },
-    { segment: 'approvals', label: 'Proforma invoices' },
-    { segment: 'invoices', label: 'Invoice management' },
-    { segment: 'payments', label: 'Payment processing' },
+    { segment: 'approvals', label: 'Approvals' },
+    { segment: 'payments', label: 'Payments' },
     { segment: 'suppliers', label: 'Suppliers' },
-    { segment: 'supplier-directory', label: 'Marketplace' },
     { segment: 'reports', label: 'Reports' },
     { segment: 'settings', label: 'Settings' },
   ],
@@ -95,7 +93,8 @@ const EXTRA_SEGMENTS_BY_ROLE: Record<Role, string[]> = {
   clerk: ['messages', 'profile', 'account-settings', 'notifications'],
   /** Messages and notifications live in the top bar; profile and password are tabs of Settings. */
   supervisor: ['messages', 'notifications'],
-  accountant: ['messages', 'profile', 'account-settings', 'notifications'],
+  /** Messages and notifications live in the top bar; profile and password are tabs of Settings. */
+  accountant: ['messages', 'notifications'],
   admin: ['messages', 'profile', 'account-settings', 'notifications'],
   /** Top-bar bell only; everything else lives in the five main supplier pages. */
   supplier: ['notifications'],
@@ -117,6 +116,13 @@ const LEGACY_SEGMENT_REDIRECTS: Partial<Record<Role, Record<string, string>>> = 
     invoices: 'purchases',
     preferences: 'settings?tab=account',
     profile: 'settings?tab=account',
+    'account-settings': 'settings?tab=security',
+  },
+  accountant: {
+    invoices: 'payments?tab=all',
+    'supplier-directory': 'suppliers',
+    profile: 'settings',
+    preferences: 'settings',
     'account-settings': 'settings?tab=security',
   },
   supplier: {
