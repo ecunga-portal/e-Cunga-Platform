@@ -330,7 +330,6 @@ const eng = {
     "footerNewsletterOk": "You're subscribed.",
     "footerNewsletterError": "Could not subscribe. Please try again.",
     "footerWhatsapp": "Chat on WhatsApp",
-    "footerDeveloper": "Site developer",
     "help": {
       "title": "Help center",
       "subtitle": "Quick answers, or talk to our team.",
