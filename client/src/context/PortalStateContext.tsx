@@ -85,6 +85,15 @@ interface InvoicePaymentInput {
   paymentDeadline?: string;
 }
 
+/** One payment towards an approved bill; the server marks the bill paid once the total is reached. */
+interface PartialPaymentInput {
+  amount: number;
+  paymentChannel?: string;
+  paymentProofUrl?: string;
+  /** When the next payment is due (the server reminds 7 days and 1 day before). */
+  paymentDeadline?: string;
+}
+
 interface SupplierProformaInput {
   reference?: string;
   amount?: number | string;
@@ -162,7 +171,9 @@ export interface PortalActions {
   accountantReviewInvoice: (invoiceId: string, decision: string, notes?: string) => Promise<void>;
   markInvoicePaid: (invoiceId: string, payload?: InvoicePaymentInput) => Promise<void>;
   markInvoiceCreditPurchase: (invoiceId: string, payload?: InvoicePaymentInput) => Promise<void>;
-  attachPaymentProof: (invoiceId: string, paymentProofUrl: string) => Promise<void>;
+  recordPartialPayment: (invoiceId: string, payload: PartialPaymentInput) => Promise<void>;
+  /** With installmentId the proof goes on that part payment only. */
+  attachPaymentProof: (invoiceId: string, paymentProofUrl: string, installmentId?: string) => Promise<void>;
   submitSupplierProforma: (requisitionId: string, payload: SupplierProformaInput) => Promise<void>;
   submitAutoDraft: (requisitionId: string) => Promise<void>;
   updateAutoDraftLines: (requisitionId: string, payload: JsonPatch) => Promise<void>;
@@ -662,12 +673,21 @@ export function PortalStateProvider({ children }: { children: ReactNode }) {
     [portalUsesLive, refreshPortalState]
   );
 
-  const recordPartialPayment = useCallback(
-    async (invoiceId: string, amountPaid: number | string) => {
+  const recordPartialPayment = useCallback<PortalActions['recordPartialPayment']>(
+    async (invoiceId, payload) => {
       requireApiWorkspace(portalUsesLive);
+      const amount = Number(payload.amount) || 0;
+      const proof = String(payload.paymentProofUrl || '');
       await apiFetch(`/invoices/${encodeURIComponent(invoiceId)}/partial-payment`, {
         method: 'POST',
-        body: JSON.stringify({ amountPaid: Number(amountPaid) }),
+        body: JSON.stringify({
+          amountPaid: amount,
+          paymentChannel: String(payload.paymentChannel || ''),
+          paymentProofUrl: proof || undefined,
+          paymentDeadline: payload.paymentDeadline || undefined,
+          /* Kept as an instalment so the bill shows when each payment went out. */
+          installment: { amount, paymentProofUrl: proof },
+        }),
       });
       await refreshPortalState({ force: true });
     },
@@ -675,11 +695,11 @@ export function PortalStateProvider({ children }: { children: ReactNode }) {
   );
 
   const attachPaymentProof = useCallback<PortalActions['attachPaymentProof']>(
-    async (invoiceId, paymentProofUrl) => {
+    async (invoiceId, paymentProofUrl, installmentId) => {
       requireApiWorkspace(portalUsesLive);
       await apiFetch(`/invoices/${encodeURIComponent(invoiceId)}/attach-payment-proof`, {
         method: 'PATCH',
-        body: JSON.stringify({ paymentProofUrl: String(paymentProofUrl) }),
+        body: JSON.stringify({ paymentProofUrl: String(paymentProofUrl), installmentId: installmentId || undefined }),
       });
       await refreshPortalState({ force: true });
     },
@@ -1024,6 +1044,7 @@ export function PortalStateProvider({ children }: { children: ReactNode }) {
       accountantReviewInvoice,
       markInvoicePaid,
       markInvoiceCreditPurchase,
+      recordPartialPayment,
       attachPaymentProof,
       submitSupplierProforma,
       submitAutoDraft,

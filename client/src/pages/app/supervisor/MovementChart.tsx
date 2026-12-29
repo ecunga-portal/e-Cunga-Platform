@@ -56,7 +56,7 @@ export default function MovementChart({ points, unit }: { points: MovementPoint[
 
   /* Label every step when they fit, else an even spread of about eight. */
   const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(plotW / 56))));
-  const fmt = (v: number) => (v >= 10000 ? `${Math.round(v / 1000)}k` : Math.round(v).toLocaleString());
+  const fmt = (v: number) => Math.round(v).toLocaleString();
 
   function onMove(e: React.MouseEvent<SVGSVGElement>) {
     if (!n || !plotW) return;

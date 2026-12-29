@@ -1,0 +1,397 @@
+/*
+ * Accountant workspace: the few pieces the shared workspace styles do not have
+ * (the bill list, the payment form, due dates). Tokens come from workspace.module.css
+ * (--sp-*), which every accountant page sits inside.
+ */
+
+/* ── Bill list ───────────────────────────────────────────────────────────── */
+
+.bills {
+  display: grid;
+}
+
+.billRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.2fr) 8.5em 10.5em 7.5em 6.5em;
+  align-items: center;
+  gap: 1em;
+  padding: 0.75em 1.25em;
+  border-top: 1px solid var(--sp-line);
+}
+
+.billRow:not(.billHead):hover {
+  background: color-mix(in srgb, var(--ec-text) 2.5%, transparent);
+}
+
+.billHead {
+  padding-top: 0.5em;
+  padding-bottom: 0.5em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  font-weight: 500;
+  color: var(--ec-muted);
+  background: var(--sp-soft);
+}
+
+.billsCompact .billRow {
+  grid-template-columns: minmax(0, 1fr) 8em 9.5em 6.5em;
+}
+
+.billsCompact .billFor {
+  display: none;
+}
+
+.right {
+  justify-self: end;
+  text-align: right;
+}
+
+.billMain {
+  display: grid;
+  gap: 0.125em;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.billMain:focus-visible {
+  outline: none;
+  border-radius: 6px;
+  box-shadow: var(--ec-focus-ring);
+}
+
+.billName,
+.billForTitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--ec-text);
+}
+
+.billForTitle {
+  font-weight: 500;
+}
+
+.billMain:hover .billName {
+  color: var(--sp-brand);
+}
+
+.billMeta,
+.billSub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  color: var(--ec-muted);
+}
+
+.billFor,
+.billWhen,
+.billAmount {
+  display: grid;
+  gap: 0.125em;
+  min-width: 0;
+}
+
+.billWhen {
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.amt {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.billStatus {
+  display: flex;
+}
+
+.billAct {
+  justify-self: end;
+}
+
+.late,
+.billSub.late {
+  color: var(--sp-bad);
+  font-weight: 600;
+}
+
+.soon,
+.billSub.soon {
+  color: var(--sp-warn);
+  font-weight: 600;
+}
+
+@media (max-width: 760px) {
+  .billHead {
+    display: none;
+  }
+
+  .billRow,
+  .billsCompact .billRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'main amount'
+      'for status'
+      'when act';
+    gap: 0.375em 0.75em;
+    padding: 0.875em 1em;
+  }
+
+  .billMain {
+    grid-area: main;
+  }
+
+  .billFor {
+    grid-area: for;
+  }
+
+  .billsCompact .billFor {
+    display: grid;
+  }
+
+  .billWhen {
+    grid-area: when;
+  }
+
+  .billAmount {
+    grid-area: amount;
+  }
+
+  .billStatus {
+    grid-area: status;
+    justify-self: end;
+    align-self: start;
+  }
+
+  .billAct {
+    grid-area: act;
+  }
+}
+
+/* ── Bill window ─────────────────────────────────────────────────────────── */
+
+/* Four steps instead of the five of a purchase. Doubled class to outrank `.stepper`. */
+.steps4.steps4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 700px) {
+  .steps4.steps4 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.gapValue {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5em;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.gapNote {
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  color: var(--ec-muted);
+}
+
+.payDue {
+  display: grid;
+  gap: 0.125em;
+  padding: 0.875em 1em;
+  border-radius: var(--sp-radius-sm);
+  background: var(--sp-soft);
+}
+
+.payDueLabel,
+.payDueSub {
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  color: var(--ec-muted);
+}
+
+.payDueValue {
+  font-size: var(--ec-fs-2xl);
+  line-height: var(--ec-lh-2xl);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.fullLink {
+  justify-self: start;
+  margin-top: 0.25em;
+}
+
+.fileText {
+  flex: 1;
+  min-width: 0;
+}
+
+.fileText > div {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.docMissing {
+  border-style: dashed;
+  background: transparent;
+}
+
+.docMissing .fileText > div:first-child {
+  color: var(--ec-muted);
+}
+
+/* Share of the bill paid */
+.payGauge {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--sp-line);
+}
+
+.payGaugeText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.payGaugeValue {
+  font-size: var(--ec-fs-lg);
+  line-height: var(--ec-lh-lg);
+  font-weight: 600;
+  color: var(--ec-text);
+}
+
+.payGaugeSub {
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  color: var(--ec-muted);
+}
+
+.history {
+  display: grid;
+  gap: 0.5em;
+  padding: 0.75em 1.25em 1.25em;
+  border-top: 1px solid var(--sp-line);
+}
+
+.historyTitle {
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  font-weight: 600;
+  color: var(--ec-muted);
+}
+
+.historyList {
+  display: grid;
+  gap: 0.25em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.historyRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(4em, auto);
+  align-items: center;
+  gap: 0.75em;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+}
+
+.historyWhen {
+  color: var(--ec-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.historyAmt {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.historyNone {
+  color: var(--ec-muted);
+  text-align: right;
+}
+
+.historyRow > a,
+.historyAdd {
+  justify-self: end;
+}
+
+/* Sits in a compact list row, so it is shorter than a form button. */
+.historyAdd {
+  min-height: 28px;
+  padding-block: 0;
+}
+
+.historyMissing {
+  font-weight: 500;
+  color: var(--sp-warn);
+}
+
+/* ── Supplier table ──────────────────────────────────────────────────────── */
+
+.supCell {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.supCell:focus-visible {
+  outline: none;
+  border-radius: 6px;
+  box-shadow: var(--ec-focus-ring);
+}
+
+.supText {
+  display: grid;
+  min-width: 0;
+}
+
+.supName {
+  font-weight: 600;
+  color: var(--ec-text);
+}
+
+.supCell:hover .supName {
+  color: var(--sp-brand);
+}
+
+.cellLine {
+  display: block;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  color: var(--ec-muted);
+  white-space: nowrap;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+/* ── Dashboard ───────────────────────────────────────────────────────────── */
+
+.panelLink {
+  margin: 0.75em 1.25em 1em;
+}
+

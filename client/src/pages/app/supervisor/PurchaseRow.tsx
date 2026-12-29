@@ -1,6 +1,6 @@
 /* One purchase request in a list (Approvals, Purchases). Same grid as the supplier's order rows. */
 import { ActionButton, Avatar, Pill, RowActions, cx, styles as s } from '../workspace/ui.tsx';
-import { PRIORITY_META, STAGE_META, compactMoney, relativeTime, type Purchase } from './supervisorModel.ts';
+import { PRIORITY_META, STAGE_META, money, relativeTime, type Purchase } from './supervisorModel.ts';
 
 export function PurchaseListHead({ who, when }: { who: string; when: string }) {
   return (
@@ -50,7 +50,7 @@ export function PurchaseRow({
         <span className={s.ordFacility}>{p.title}</span>
         <span className={s.ordMeta}>
           <span className={s.ref}>{p.ref}</span> · {name}
-          {p.amount ? ` · ${compactMoney(p.amount, p.currency)}` : ''}
+          {p.amount ? ` · ${money(p.amount, p.currency)}` : ''}
         </span>
       </button>
       {compact ? null : (

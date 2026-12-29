@@ -21,6 +21,7 @@ import {
 } from '../pages/app/clerkPages.tsx';
 import { getToken, resolveApiUrl } from '../api/client.ts';
 import type { MasterStockItem, StockItem } from '../types/portal.ts';
+import { buildBills } from '../pages/app/accountant/accountantModel.ts';
 
 declare global {
   interface WindowEventMap {
@@ -296,6 +297,13 @@ function orderSidebarNavEmphasisLast(role: string, items: NavItem[]) {
 }
 
 /** Focused workspaces reuse the sidebar icon set under clearer names. */
+/** The name under the logo in a focused workspace. */
+const WORKSPACE_LABEL: Record<string, string> = {
+  supplier: 'Supplier workspace',
+  supervisor: 'Supervisor workspace',
+  accountant: 'Finance workspace',
+};
+
 const WORKSPACE_NAV_ICONS: Record<string, string> = {
   orders: 'inbox',
   purchases: 'invoices',
@@ -734,7 +742,7 @@ export default function AppShell() {
       else base.push(row);
     }
     /* Focused workspaces keep their menu in journey order. */
-    return role === 'supplier' || role === 'supervisor' ? base : orderSidebarNavEmphasisLast(role, base);
+    return role === 'supplier' || role === 'supervisor' || role === 'accountant' ? base : orderSidebarNavEmphasisLast(role, base);
   })();
 
   const notifications = notificationsForRole(portalState, role, user?.id).filter(n => !n.isRead);
@@ -779,10 +787,10 @@ export default function AppShell() {
   /** Supplier workspace is intentionally focused: no messages or AI insights panel. */
   const isSupplier = role === 'supplier';
   /**
-   * Focused workspaces (supplier, supervisor) share one skin: plum sidebar, warm canvas, no quick rail,
+   * Focused workspaces (supplier, supervisor, accountant) share one skin: plum sidebar, warm canvas, no quick rail,
    * footer or help bubble. Their pages are English-only, so there is no language switch either.
    */
-  const workspaceSkin = role === 'supplier' || role === 'supervisor' ? role : undefined;
+  const workspaceSkin = role === 'supplier' || role === 'supervisor' || role === 'accountant' ? role : undefined;
   const isFocused = Boolean(workspaceSkin);
   const profileTarget = isFocused ? 'settings' : 'profile';
   useEffect(() => {
@@ -792,7 +800,9 @@ export default function AppShell() {
     role === 'supervisor'
       ? (portalState.requisitions || []).filter((r) => r.status === 'submitted').length +
         (portalState.stockEditRequests || []).filter((r) => r.status === 'pending').length
-      : 0;
+      : role === 'accountant'
+        ? buildBills(portalState.invoices || [], portalState.requisitions || []).filter((b) => b.stage === 'review').length
+        : 0;
   const initials = (user?.fullName || user?.email || 'EC')
     .split(/\s+/)
     .slice(0, 2)
@@ -934,7 +944,7 @@ export default function AppShell() {
                 <span className={styles.supplierBrandTile} aria-hidden>E</span>
                 <span className={styles.supplierBrandName}>e-Cunga</span>
               </span>
-              <span className={styles.supplierBrandLabel}>{isSupplier ? 'Supplier workspace' : 'Supervisor workspace'}</span>
+              <span className={styles.supplierBrandLabel}>{WORKSPACE_LABEL[role] || 'Workspace'}</span>
             </Link>
           ) : (
             <Link to={`/app/${role}/dashboard`} style={{ textDecoration: 'none' }}>

@@ -10,7 +10,6 @@ import {
   EXPIRY_WARNING_DAYS,
   PERIOD_OPTIONS,
   STAGE_META,
-  compactMoney,
   dateTime,
   daysToExpiry,
   daysWaiting,
@@ -32,6 +31,7 @@ import {
 } from './supervisorModel.ts';
 import { usePurchaseWindow } from './usePurchaseWindow.tsx';
 import { BASE, useSupervisorWorkspace } from './useSupervisorWorkspace.ts';
+import { RunningLine, ShareRing } from '../workspace/charts.tsx';
 
 type ReportTab = 'movement' | 'purchases' | 'team' | 'suppliers';
 
@@ -267,7 +267,12 @@ export default function SupervisorReports() {
   /* ── Purchases ── */
   const periodPurchases = useMemo(() => purchases.filter((p) => inRange(p.requestedAt, range)), [purchases, range]);
   const prevCount = useMemo(() => purchases.filter((p) => inRange(p.requestedAt, prev)).length, [purchases, prev]);
-  const buckets = useMemo(() => fillBuckets(makeBuckets(range, period), periodPurchases, (p) => p.requestedAt), [range, period, periodPurchases]);
+  /* The chart counts, so each bucket's value is its count; the previous period is drawn dashed behind. */
+  const countBuckets = useMemo(() => fillBuckets(makeBuckets(range, period), periodPurchases, (x) => x.requestedAt, () => 1), [range, period, periodPurchases]);
+  const prevBuckets = useMemo(
+    () => fillBuckets(makeBuckets(prev, period), purchases.filter((x) => inRange(x.requestedAt, prev)), (x) => x.requestedAt, () => 1),
+    [prev, period, purchases]
+  );
 
   /* ── Team ── */
   const clerks = useMemo((): ClerkStat[] => {
@@ -371,8 +376,8 @@ export default function SupervisorReports() {
             subText: `${prevCount} in the previous period`,
           },
           { label: 'Approved', value: String(approved.length), subText: `${rejected.length} rejected` },
-          { label: 'Quoted value', value: compactMoney(value, currency), subText: `${invoiced.length} with a quotation` },
-          { label: 'Paid', value: compactMoney(paid, currency), subText: `${compactMoney(due, currency)} still due` },
+          { label: 'Quoted value', value: money(value, currency), subText: `${invoiced.length} with a quotation` },
+          { label: 'Paid', value: money(paid, currency), subText: `${money(due, currency)} still due` },
         ],
         tables: [
           {
@@ -420,9 +425,9 @@ export default function SupervisorReports() {
     return {
       kpis: [
         { label: 'Suppliers used', value: String(supplierStats.length), subText: 'With an approved request' },
-        { label: 'Quoted value', value: compactMoney(value, currency) },
-        { label: 'Paid', value: compactMoney(paid, currency), subText: pct(paid, value) === '—' ? 'Nothing quoted yet' : `${pct(paid, value)} of quoted` },
-        { label: 'Still due', value: compactMoney(due, currency), subText: 'On invoices received' },
+        { label: 'Quoted value', value: money(value, currency) },
+        { label: 'Paid', value: money(paid, currency), subText: pct(paid, value) === '—' ? 'Nothing quoted yet' : `${pct(paid, value)} of quoted` },
+        { label: 'Still due', value: money(due, currency), subText: 'On invoices received' },
       ],
       tables: [
         {
@@ -466,12 +471,6 @@ export default function SupervisorReports() {
     }
   }
 
-  const maxBucket = Math.max(1, ...buckets.map((b) => b.count));
-  const nowTs = Date.now();
-  const currentIdx = buckets.findIndex((b) => nowTs >= b.start && nowTs <= b.end);
-  /* The accent goes on a bar with data: the current one if it has any, else the latest busy one. */
-  const focusIdx = currentIdx >= 0 && buckets[currentIdx].count > 0 ? currentIdx : buckets.map((b) => b.count > 0).lastIndexOf(true);
-  const supplierTotal = supplierStats.reduce((a, r) => a + r.value, 0);
 
   return (
     <div className={s.page}>
@@ -581,25 +580,18 @@ export default function SupervisorReports() {
 
       {tab === 'purchases' ? (
         <>
-          <ReportPanel title="Requests over time" meta={range.label}>
+          <ReportPanel title="Requests over time" meta="Running total">
             {periodPurchases.length ? (
-              <div className={s.rptChart}>
-                <div className={s.bars} role="img" aria-label={`Requests per ${period === 'today' ? 'two hours' : period === 'year' ? 'month' : 'day'}`}>
-                  {buckets.map((b, i) => (
-                    <div
-                      key={`${b.label}-${i}`}
-                      className={cx(s.barCol, i === focusIdx && s.barFocus, b.start > nowTs && s.barFuture)}
-                      title={`${b.label}: ${b.count} request${b.count === 1 ? '' : 's'}`}
-                    >
-                      <div className={s.barTrack}>
-                        {b.count ? <span className={s.barValue}>{b.count}</span> : null}
-                        <div className={s.bar} style={{ height: `${(b.count / maxBucket) * 85}%` }} />
-                      </div>
-                      <span className={s.barLabel}>{buckets.length > 16 && i % 2 ? '\u00a0' : b.label}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <RunningLine
+                buckets={countBuckets}
+                previous={prevBuckets}
+                now={Date.now()}
+                format={(n) => plural(n, 'request')}
+                formatShort={(n) => plural(n, 'request')}
+                describe={(n) => (n ? plural(n, 'new request') : 'No new requests')}
+                totalName="So far"
+                periodName={PERIOD_OPTIONS.find((o) => o.key === period)?.label || 'This period'}
+              />
             ) : (
               <EmptyState icon="chart" title="No requests in this period" body="Try a longer period" />
             )}
@@ -652,18 +644,16 @@ export default function SupervisorReports() {
       {tab === 'suppliers' ? (
         <>
           {supplierStats.length ? (
-            <ReportPanel title="Share of spend" meta={money(supplierTotal, currency)}>
-              <ul className={s.pipeline}>
-                {supplierStats.slice(0, 8).map((r, i) => (
-                  <li key={r.name} className={cx(s.pipeRow, i === 0 && s.pipeLead)}>
-                    <span className={s.pipeLabel}>{r.name}</span>
-                    <span className={s.pipeCount}>{compactMoney(r.value, currency)}</span>
-                    <span className={s.pipeTrack}>
-                      <span className={s.pipeFill} style={{ width: `${supplierTotal ? (r.value / supplierTotal) * 100 : 0}%` }} />
-                    </span>
-                  </li>
-                ))}
-              </ul>
+            <ReportPanel title="Share of spend" meta={plural(supplierStats.length, 'supplier')}>
+              <ShareRing
+                items={supplierStats.map((r) => ({ key: r.name, name: r.name, value: r.value }))}
+                format={(n) => money(n, currency)}
+                formatShort={(n) => money(n, currency)}
+                caption="quoted"
+                unit={currency}
+                label="Share of spend"
+                limit={5}
+              />
             </ReportPanel>
           ) : null}
           <SimpleTable

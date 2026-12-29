@@ -153,15 +153,6 @@ export function money(value: number, currency = 'RWF'): string {
   return `${currency} ${n.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
 }
 
-export function compactMoney(value: number, currency = 'RWF'): string {
-  const n = Number(value) || 0;
-  const abs = Math.abs(n);
-  if (abs >= 1e9) return `${currency} ${(n / 1e9).toFixed(1).replace(/\.0$/, '')}B`;
-  if (abs >= 1e6) return `${currency} ${(n / 1e6).toFixed(1).replace(/\.0$/, '')}M`;
-  if (abs >= 1e4) return `${currency} ${(n / 1e3).toFixed(0)}K`;
-  return money(n, currency);
-}
-
 export function shortDate(value: string | undefined | null): string {
   if (!value) return '—';
   const d = new Date(value);

@@ -6,7 +6,7 @@ import { useShellSearchQuery } from '../../../hooks/useShellSearchQuery.ts';
 import { Paged, ActionButton, Avatar, Callout, EmptyState, Icon, Modal, PageHeader, Pill, RowActions, Tabs, cx, styles as s } from '../workspace/ui.tsx';
 import { PurchaseRow } from './PurchaseRow.tsx';
 import { DetailHeader, DetailList, DetailPage, Figure, Panel } from './detailParts.tsx';
-import { OPEN_STAGES, compactMoney, money, plural, relativeTime, ts, type Purchase } from './supervisorModel.ts';
+import { OPEN_STAGES, money, plural, relativeTime, ts, type Purchase } from './supervisorModel.ts';
 import { BASE, useSupervisorWorkspace } from './useSupervisorWorkspace.ts';
 import { usePurchaseWindow } from './usePurchaseWindow.tsx';
 
@@ -218,7 +218,7 @@ export default function SupervisorSuppliers() {
                           <span className={s.prdDim}>None yet</span>
                         )}
                       </span>
-                      <span className={cx(s.ordWhen, s.num)}>{r.paid ? compactMoney(r.paid, currency) : <span className={s.prdDim}>Nothing yet</span>}</span>
+                      <span className={cx(s.ordWhen, s.num)}>{r.paid ? money(r.paid, currency) : <span className={s.prdDim}>Nothing yet</span>}</span>
                       <RowActions>
                         <ActionButton icon="eye" label="View" onClick={() => openSupplier(r.companyId)} />
                       </RowActions>
@@ -278,7 +278,7 @@ export default function SupervisorSuppliers() {
                       </span>
                     </span>
                     <span className={cx(s.ordTags, s.num)}>{(d.catalogSize ?? 0).toLocaleString()}</span>
-                    <span className={cx(s.ordWhen, s.num)}>{d.lowestPrice ? compactMoney(d.lowestPrice, currency) : <span className={s.prdDim}>No prices yet</span>}</span>
+                    <span className={cx(s.ordWhen, s.num)}>{d.lowestPrice ? money(d.lowestPrice, currency) : <span className={s.prdDim}>No prices yet</span>}</span>
                     <RowActions>
                       <ActionButton icon="eye" label={`View ${d.companyName}`} iconOnly onClick={() => openSupplier(d.id)} />
                       <button type="button" className={s.btnSm} onClick={() => setConnecting(d)} disabled={!portalUsesLive}>
@@ -370,8 +370,8 @@ function SupplierDetail({ supplier: v, onBack, onConnect }: { supplier: Supplier
         <section className={s.figRow} aria-label={`${v.name} summary`}>
           <Figure dark label="Purchases" value={v.orders} sub={last ? `Latest ${relativeTime(last)}` : 'None yet'} />
           <Figure label="In progress" value={v.open} sub="Quoting, invoicing or payment" />
-          <Figure label="Paid" value={compactMoney(v.paid, currency)} sub={money(v.paid, currency)} />
-          <Figure label="Still owed" value={compactMoney(v.owed, currency)} sub={v.owed ? 'On approved invoices' : 'Nothing owed'} />
+          <Figure label="Paid" value={money(v.paid, currency)} sub={v.paid ? 'Across all purchases' : 'Nothing paid yet'} />
+          <Figure label="Still owed" value={money(v.owed, currency)} sub={v.owed ? 'On approved invoices' : 'Nothing owed'} />
         </section>
       ) : null}
 

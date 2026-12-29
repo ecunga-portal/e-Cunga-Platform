@@ -319,6 +319,8 @@ function mapInvoice(i: InvoiceRecord) {
     paidAt: i.paidAt ? new Date(i.paidAt).toISOString() : '',
     notes: i.notes || '',
     installments: (i.installments || []).map((inst) => ({
+      /* Lets finance attach a proof to this one payment later. */
+      id: String((inst as { _id?: unknown })._id || ''),
       amount: Number(inst.amount || 0),
       paid: Boolean(inst.paid),
       paidAt: inst.paidAt ? new Date(inst.paidAt).toISOString() : '',

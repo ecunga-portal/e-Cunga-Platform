@@ -30,7 +30,6 @@ import {
 import {
   EXPIRY_WARNING_DAYS,
   MOVEMENT_META,
-  compactMoney,
   STOCK_IN_REASONS,
   STOCK_LEVEL_META,
   STOCK_OUT_REASONS,
@@ -800,7 +799,7 @@ function ProductDetail({
           <span className={s.figTop}>
             <span className={s.figLabel}>Stock value</span>
           </span>
-          <span className={s.figValue}>{price > 0 ? compactMoney(qty * price, currency) : 'On request'}</span>
+          <span className={s.figValue}>{price > 0 ? money(qty * price, currency) : 'On request'}</span>
           <span className={s.figSub}>{price > 0 ? `${money(price, currency)} per unit` : 'Price on request'}</span>
         </div>
         <div className={s.fig}>
