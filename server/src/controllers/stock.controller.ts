@@ -307,6 +307,97 @@ export async function consumeStockItem(req: Request, res: Response) {
   }
 }
 
+/**
+ * Clerk restock: add received quantity to an existing item without editing the item
+ * or uploading supporting documents (GitHub issue #2).
+ * Body: { quantity (> 0, required), note?, batchNumber?, expiryDate? }.
+ */
+export async function restockStockItem(req: Request, res: Response) {
+  try {
+    const companyId = sessionCompanyId(req);
+    const item = await StockItem.findOne({ _id: req.params.id, companyId }).lean();
+    if (!item) return res.status(404).json({ error: 'Stock item not found.' });
+
+    if (req.user.role === 'clerk' && !clerkCanAccessStockItem(req.user, item)) {
+      return res.status(403).json({
+        error: 'You can only restock stock in your assigned department and location.',
+      });
+    }
+
+    const rawQty = req.body?.quantity;
+    const qty =
+      typeof rawQty === 'number' || (typeof rawQty === 'string' && rawQty.trim() !== '')
+        ? Number(rawQty)
+        : NaN;
+    if (!Number.isFinite(qty) || qty <= 0) {
+      return res.status(400).json({ error: 'Received quantity must be greater than zero.' });
+    }
+
+    const note = String(req.body?.note || '').trim().slice(0, 500);
+    const batchNumber = String(req.body?.batchNumber || '').trim();
+    const expiryDate = String(req.body?.expiryDate || '').trim();
+    if (expiryDate && Number.isNaN(new Date(expiryDate).getTime())) {
+      return res.status(400).json({ error: 'Expiry date is not valid.' });
+    }
+
+    // Atomic increment so two restocks at the same time cannot overwrite each other.
+    const setFields: Record<string, string> = {};
+    if (batchNumber) setFields.batchNumber = batchNumber;
+    if (expiryDate) setFields.expiryDate = expiryDate;
+    const updated = await StockItem.findOneAndUpdate(
+      { _id: item._id, companyId },
+      { $inc: { quantity: qty }, ...(Object.keys(setFields).length ? { $set: setFields } : {}) },
+      { new: true }
+    );
+    if (!updated) return res.status(404).json({ error: 'Stock item not found.' });
+
+    const previousQuantity = Math.max(0, Number(updated.quantity || 0) - qty);
+
+    // Positive general movement, so inventory movement views count it as a restock (IN).
+    const conId = 'con_restock_' + Date.now() + '_' + crypto.randomBytes(2).toString('hex');
+    await Consumption.create({
+      _id: conId,
+      companyId,
+      itemId: updated._id,
+      itemName: updated.name,
+      quantity: qty,
+      unit: updated.unit,
+      location: updated.location,
+      department: updated.department,
+      clerkId: req.user.id,
+      purpose: note ? 'Clerk restock: ' + note : 'Clerk restock',
+      consumptionKind: 'general',
+    });
+
+    await logActivity(companyId, req.user.id, 'stock.item.restocked', {
+      meta: {
+        stockId: updated._id,
+        name: updated.name,
+        quantity: qty,
+        previousQuantity,
+        newQuantity: Number(updated.quantity || 0),
+        note,
+        batchNumber: updated.batchNumber || '',
+        expiryDate: updated.expiryDate || '',
+      },
+    });
+
+    await notifyRole(
+      companyId,
+      'supervisor',
+      'Stock restocked',
+      (req.user.fullName || 'A clerk') + ' added ' + qty + ' ' + updated.unit + ' of ' + updated.name + '. New quantity: ' + updated.quantity + ' ' + updated.unit + '.',
+      'neutral',
+      compactNotifyScope(stockItemNotifyScope(updated))
+    );
+
+    res.json({ stockItem: updated, added: qty, previousQuantity, movementId: conId });
+  } catch (error) {
+    console.error(error);
+    res.status(400).json({ error: 'Unable to restock item.' });
+  }
+}
+
 export async function updateStockItem(req: Request, res: Response) {
   try {
     const item = await StockItem.findOne({ _id: req.params.id, companyId: sessionCompanyId(req) });
