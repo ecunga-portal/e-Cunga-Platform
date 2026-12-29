@@ -440,7 +440,22 @@ const eng = {
     "ctaBody": "Tell us about your organization and we'll walk you through the portal.",
     "ctaPrimary": "Book a demo",
     "ctaSecondary": "Get started",
-    "location": "Kigali, Rwanda"
+    "location": "Kigali, Rwanda",
+    "team": {
+      "title": "Meet the team",
+      "lead": "The people building eCunga.",
+      "linkedinLabel": "{name} on LinkedIn",
+      "fistonRole": "CEO and Founder",
+      "fistonBio": "Fiston is the Founder and CEO of eCunga. He leads the company's vision and oversees its direction as it builds a platform to simplify supply management for healthcare facilities and organizations.",
+      "josephRole": "Software Development Lead",
+      "josephBio": "Joseph leads software development at eCunga, focusing on backend development and the systems that power the platform. He also has an interest in DevOps and building reliable software infrastructure.",
+      "telesphoreRole": "Software Developer",
+      "telesphoreBio": "Telesphore is a full-stack developer and Software Engineering graduate from African Leadership University. He has experience building booking websites and staff dashboards for businesses in Kigali, and contributes to the development of eCunga's platform.",
+      "shinaRole": "Software Developer",
+      "shinaBio": "Shina works on eCunga's frontend development, building the interfaces and features that users interact with. Her focus is on making the platform clear, practical and easy to navigate.",
+      "remyRole": "Graphics and Business Branding Lead",
+      "remyBio": "Remy leads graphics and business branding at eCunga. He works on the company's visual identity and branding, helping shape how eCunga presents itself across its platforms."
+    }
   },
   "seo": {
     "home": {
