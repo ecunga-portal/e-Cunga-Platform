@@ -10,7 +10,6 @@ import {
   PAYMENT_META,
   PERIOD_OPTIONS,
   STAGE_META,
-  compactMoney,
   dateTime,
   daysToExpiry,
   fillBuckets,
@@ -154,7 +153,7 @@ export default function SupplierReports() {
             subText: `${prevOrderCount} in the previous period`,
           },
           { label: 'Quotations sent', value: String(quoted.length), subText: `${periodOrders.length - quoted.length} still to quote` },
-          { label: 'Approved value', value: compactMoney(sum(approved, (o) => o.amount), currency), subText: `${approved.length} approved` },
+          { label: 'Approved value', value: money(sum(approved, (o) => o.amount), currency), subText: `${approved.length} approved` },
           { label: 'Completed', value: String(completed.length) },
         ],
         tables: [
@@ -179,7 +178,7 @@ export default function SupplierReports() {
         kpis: [
           { label: 'Cancelled orders', value: String(cancelledOrders.length), subText: 'By the facility' },
           { label: 'Declined quotations', value: String(declinedQuotes.length) },
-          { label: 'Value declined', value: compactMoney(sum(declinedQuotes, (o) => o.amount), currency), },
+          { label: 'Value declined', value: money(sum(declinedQuotes, (o) => o.amount), currency), },
           {
             label: 'Cancellation rate',
             value: periodOrders.length ? `${Math.round((cancelled.length / periodOrders.length) * 100)}%` : '0%',
@@ -235,22 +234,22 @@ export default function SupplierReports() {
       kpis: [
         {
           label: 'Paid',
-          value: compactMoney(sum(payGroups.paid, (o) => o.amount), currency),
+          value: money(sum(payGroups.paid, (o) => o.amount), currency),
           subText: payGroups.paid.length ? `${plural(payGroups.paid.length, 'quotation')} paid in full` : 'None paid in full yet',
         },
         {
           label: 'Partially paid',
-          value: compactMoney(sum(payGroups.partial, (o) => o.amountPaid), currency),
+          value: money(sum(payGroups.partial, (o) => o.amountPaid), currency),
           subText: payGroups.partial.length
-            ? `${compactMoney(sum(payGroups.partial, (o) => o.balance), currency)} still due on ${plural(payGroups.partial.length, 'quotation')}`
+            ? `${money(sum(payGroups.partial, (o) => o.balance), currency)} still due on ${plural(payGroups.partial.length, 'quotation')}`
             : 'None part paid',
         },
         {
           label: 'Unpaid',
-          value: compactMoney(sum(payGroups.unpaid, (o) => o.balance || o.amount), currency),
+          value: money(sum(payGroups.unpaid, (o) => o.balance || o.amount), currency),
           subText: payGroups.unpaid.length ? plural(payGroups.unpaid.length, 'quotation') : 'None unpaid',
         },
-        { label: 'Still to collect', value: compactMoney(sum(payable, (o) => o.balance), currency), subText: plural(payable.filter((o) => o.balance > 0).length, 'quotation') },
+        { label: 'Still to collect', value: money(sum(payable, (o) => o.balance), currency), subText: plural(payable.filter((o) => o.balance > 0).length, 'quotation') },
       ],
       tables: [
         {
@@ -507,7 +506,7 @@ function Attention({ onOpenOrder }: { onOpenOrder: (id: string) => void }) {
       tone: 'warn',
       icon: 'receipt',
       title: `${plural(invoiceDue.length, 'invoice')} to attach`,
-      text: `${invoiceDue[0].facility}, ${compactMoney(invoiceDue[0].amount, invoiceDue[0].currency)}`,
+      text: `${invoiceDue[0].facility}, ${money(invoiceDue[0].amount, invoiceDue[0].currency)}`,
       action: 'Attach it',
       onClick: () => onOpenOrder(invoiceDue[0].id),
     });

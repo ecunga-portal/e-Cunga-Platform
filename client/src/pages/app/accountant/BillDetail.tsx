@@ -17,6 +17,7 @@ import {
   OWED_STAGES,
   PAYMENT_METHODS,
   STAGE_META,
+  buildPayments,
   dateTime,
   dueState,
   dueText,
@@ -28,6 +29,7 @@ import {
   stepOf,
   toInputDate,
   type Bill,
+  type PaymentEntry,
   type PaymentMethod,
 } from './accountantModel.ts';
 import { useAccountantWorkspace } from './useAccountantWorkspace.ts';
@@ -59,6 +61,8 @@ export default function BillDetail({ bill: b, onBack }: { bill: Bill; onBack: ()
   const owed = OWED_STAGES.includes(b.stage);
   const due = dueState(b);
   const quotation = resolvePortalDocumentUrl(b.docs.quotation);
+  /* Oldest first, so the list reads like a statement. */
+  const payments = buildPayments([b]).reverse();
 
   return (
     <DetailPage backLabel={`Bill ${b.ref}`} onBack={onBack} scrollKey={b.id}>
@@ -124,10 +128,11 @@ export default function BillDetail({ bill: b, onBack }: { bill: Bill; onBack: ()
           {b.stage === 'review' ? <ReviewPanel bill={b} onDone={onBack} /> : null}
           {owed ? <PayPanel key={`${b.id}-${b.stage}-${b.amountPaid}`} bill={b} /> : null}
           {/* Nothing paid yet: the pay panel already shows the total. Credit still shows its pay-by date. */}
-          {b.amountPaid > 0 || b.stage === 'credit' || b.stage === 'paid' ? <PaymentSummary bill={b} /> : null}
-          {b.amountPaid > 0 && !b.docs.proof ? <ProofPanel bill={b} /> : null}
+          {b.amountPaid > 0 || b.stage === 'credit' || b.stage === 'paid' ? <PaymentSummary bill={b} payments={payments} /> : null}
+          {/* One payment: a full drop zone. Several: each row of the payment list has its own upload. */}
+          {payments.length === 1 && !payments[0].proof ? <ProofPanel bill={b} payment={payments[0]} /> : null}
           {/* While in review the decision panel already links the quotation. */}
-          {b.stage === 'review' ? null : <DocumentsCard bill={b} />}
+          {b.stage === 'review' ? null : <DocumentsCard bill={b} payments={payments} />}
         </div>
       </div>
     </DetailPage>
@@ -511,8 +516,9 @@ function PayPanel({ bill: b }: { bill: Bill }) {
 
 /* ── What has been paid so far ───────────────────────────────────────────── */
 
-function PaymentSummary({ bill: b }: { bill: Bill }) {
+function PaymentSummary({ bill: b, payments }: { bill: Bill; payments: PaymentEntry[] }) {
   const parts = b.installments.filter((i) => i.paid && Number(i.amount) > 0);
+  const withoutProof = payments.filter((p) => !p.proof).length;
   const pct = b.amount > 0 ? Math.min(100, Math.round((b.amountPaid / b.amount) * 100)) : 0;
   const rows: { label: string; value: ReactNode }[] = [
     ...(b.balance ? [{ label: 'Still to pay', value: <span className={s.strong}>{money(b.balance, b.currency)}</span> }] : []),
@@ -544,18 +550,23 @@ function PaymentSummary({ bill: b }: { bill: Bill }) {
       </dl>
       {parts.length ? (
         <div className={a.history}>
-          <h3 className={a.historyTitle}>{plural(parts.length, 'payment')}</h3>
+          <h3 className={a.historyTitle}>
+            {plural(payments.length, 'payment')}
+            {payments.length > 1 && withoutProof ? <span className={a.historyMissing}> · {withoutProof} without proof</span> : null}
+          </h3>
           <ul className={a.historyList}>
-            {parts.map((p, i) => {
-              const href = resolvePortalDocumentUrl(p.paymentProofUrl);
+            {payments.map((p, i) => {
+              const href = resolvePortalDocumentUrl(p.proof);
               return (
-                <li key={i} className={a.historyRow}>
-                  <span className={a.historyWhen}>{p.paidAt ? dateTime(p.paidAt) : `Payment ${i + 1}`}</span>
-                  <span className={a.historyAmt}>{money(Number(p.amount) || 0, b.currency)}</span>
+                <li key={p.id} className={a.historyRow}>
+                  <span className={a.historyWhen}>{p.at ? dateTime(p.at) : `Payment ${i + 1}`}</span>
+                  <span className={a.historyAmt}>{money(p.amount, b.currency)}</span>
                   {href ? (
                     <a className={s.rvLink} href={href} target="_blank" rel="noreferrer">
                       Proof
                     </a>
+                  ) : payments.length > 1 ? (
+                    <AddProofButton bill={b} payment={p} />
                   ) : (
                     <span className={a.historyNone}>No proof</span>
                   )}
@@ -571,27 +582,66 @@ function PaymentSummary({ bill: b }: { bill: Bill }) {
 
 /* ── Proof of payment after the fact ─────────────────────────────────────── */
 
-function ProofPanel({ bill: b }: { bill: Bill }) {
+/** Uploads a file and attaches it to one payment: the part payment when it has an id, else the bill. */
+function useAttachProof(b: Bill, payment: PaymentEntry) {
   const { attachPaymentProof } = useAccountantWorkspace();
   const { showFlash } = useFlash();
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState('');
 
-  async function onFile(file: File) {
+  async function attach(file: File) {
     const err = proofError(file);
     setError(err);
-    if (err) return;
+    if (err) {
+      showFlash(err, 'error');
+      return;
+    }
     try {
       setProgress(0);
       const url = await uploadFile(file, setProgress);
-      await attachPaymentProof(b.id, url);
-      showFlash('Proof of payment attached. The supplier can see it.', 'ok');
+      await attachPaymentProof(b.id, url, payment.installmentId);
+      showFlash(`Proof attached to the ${money(payment.amount, b.currency)} payment. The supplier can see it.`, 'ok');
     } catch (e) {
       showFlash(errorText(e, 'Could not attach the file. Try again.'), 'error');
     } finally {
       setProgress(null);
     }
   }
+
+  return { attach, progress, error };
+}
+
+function AddProofButton({ bill: b, payment }: { bill: Bill; payment: PaymentEntry }) {
+  const input = useRef<HTMLInputElement>(null);
+  const { attach, progress } = useAttachProof(b, payment);
+  return (
+    <>
+      <button
+        type="button"
+        className={cx(s.btnSm, a.historyAdd)}
+        onClick={() => input.current?.click()}
+        disabled={progress !== null}
+        aria-label={`Add proof for the ${money(payment.amount, b.currency)} payment`}
+      >
+        {progress !== null ? `${Math.round(progress)}%` : 'Add proof'}
+      </button>
+      <input
+        ref={input}
+        type="file"
+        hidden
+        accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = '';
+          if (f) void attach(f);
+        }}
+      />
+    </>
+  );
+}
+
+function ProofPanel({ bill: b, payment }: { bill: Bill; payment: PaymentEntry }) {
+  const { attach: onFile, progress, error } = useAttachProof(b, payment);
 
   return (
     <section className={s.ordPanel}>
@@ -620,12 +670,19 @@ function ProofPanel({ bill: b }: { bill: Bill }) {
 
 /* ── Every file on the bill ──────────────────────────────────────────────── */
 
-function DocumentsCard({ bill: b }: { bill: Bill }) {
+function DocumentsCard({ bill: b, payments }: { bill: Bill; payments: PaymentEntry[] }) {
+  const seen = new Set<string>();
+  const proofs = payments.flatMap((p) => {
+    const href = resolvePortalDocumentUrl(p.proof);
+    if (!href || seen.has(href)) return [];
+    seen.add(href);
+    return [{ title: 'Proof of payment', sub: `${money(p.amount, b.currency)} · Paid ${shortDate(p.at)}`, href }];
+  });
   const docs = [
     { title: 'Quotation', sub: `${b.ref} · ${money(b.amount, b.currency)}`, href: resolvePortalDocumentUrl(b.docs.quotation) },
     { title: 'Final tax invoice', sub: b.invoice.invoiceNumber || 'From the supplier', href: resolvePortalDocumentUrl(b.docs.finalInvoice) },
     { title: 'Delivery note', sub: 'Goods received', href: resolvePortalDocumentUrl(b.docs.deliveryNote) },
-    { title: 'Proof of payment', sub: b.paidAt ? `Paid ${shortDate(b.paidAt)}` : 'Uploaded by finance', href: resolvePortalDocumentUrl(b.docs.proof) },
+    ...proofs,
     { title: 'Supplier receipt', sub: b.invoice.receiptSentAt ? `Sent ${shortDate(b.invoice.receiptSentAt)}` : 'From the supplier', href: resolvePortalDocumentUrl(b.docs.receipt) },
   ];
   const present = docs.filter((d) => d.href);
@@ -640,7 +697,7 @@ function DocumentsCard({ bill: b }: { bill: Bill }) {
       </div>
       <div className={cx(s.cardBody, s.docList)}>
         {present.map((d) => (
-          <DocLink key={d.title} title={d.title} sub={d.sub} href={d.href} />
+          <DocLink key={d.href} title={d.title} sub={d.sub} href={d.href} />
         ))}
         {missing.map((d) => (
           <div key={d.title} className={cx(s.docChip, a.docMissing)}>

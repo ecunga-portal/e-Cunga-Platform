@@ -2,7 +2,6 @@
 import { ActionButton, Pill, RowActions, cx, styles as s } from '../workspace/ui.tsx';
 import {
   STAGE_META,
-  compactMoney,
   daysWaiting,
   dueState,
   dueText,
@@ -123,7 +122,7 @@ function BillRow({ bill: b, view, onOpen, hideSupplier, compact }: { bill: Bill;
         {view === 'owed' ? (
           <>
             <span className={a.amt}>{money(b.balance, b.currency)}</span>
-            {b.amountPaid > 0 ? <span className={a.billSub}>of {compactMoney(b.amount, b.currency)}</span> : null}
+            {b.amountPaid > 0 ? <span className={a.billSub}>of {money(b.amount, b.currency)}</span> : null}
           </>
         ) : view === 'paid' ? (
           <>
@@ -138,7 +137,7 @@ function BillRow({ bill: b, view, onOpen, hideSupplier, compact }: { bill: Bill;
                 {gap > 0 ? `${gap}% over` : `${Math.abs(gap)}% under`} estimate
               </span>
             ) : view === 'all' && b.balance > 0 ? (
-              <span className={a.billSub}>{compactMoney(b.balance, b.currency)} to pay</span>
+              <span className={a.billSub}>{money(b.balance, b.currency)} to pay</span>
             ) : null}
           </>
         )}

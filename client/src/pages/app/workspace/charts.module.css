@@ -96,6 +96,12 @@
   letter-spacing: -0.01em;
 }
 
+/* Ten digits or more: one step smaller so it stays inside the ring. */
+.ringValueLong {
+  font-size: var(--ec-fs-lg);
+  line-height: var(--ec-lh-lg);
+}
+
 .ringSm .ringValue {
   font-size: var(--ec-fs-sm);
   line-height: var(--ec-lh-sm);

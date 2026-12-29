@@ -2230,9 +2230,11 @@ button.figDark:hover {
 
 /* Two figures share a row on phones; at 420px and under a full date no longer fits at 24px */
 @media (max-width: 420px) {
+  /* Full amounts (RWF 6,360,000): let the currency wrap above the number rather than cut it off. */
   .figValue {
     font-size: var(--ec-fs-xl);
     line-height: var(--ec-lh-xl);
+    white-space: normal;
   }
 
   .panel {
@@ -6057,6 +6059,19 @@ button.ordMain:focus-visible {
 
   .rptStat:nth-child(n + 3) {
     border-top: 1px solid var(--sp-line);
+  }
+}
+
+/* Two to a row on phones: full amounts wrap at the space after the currency instead of being cut off. */
+@media (max-width: 420px) {
+  .rptStatValue {
+    font-size: var(--ec-fs-xl);
+    line-height: var(--ec-lh-xl);
+    white-space: normal;
+  }
+
+  .rptStatSub {
+    white-space: normal;
   }
 }
 

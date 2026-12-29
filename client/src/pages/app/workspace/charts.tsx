@@ -83,6 +83,7 @@ export function ShareRing({
   formatShort,
   caption,
   label,
+  unit,
   limit = 4,
 }: {
   items: ShareItem[];
@@ -90,9 +91,12 @@ export function ShareRing({
   formatShort: (n: number) => string;
   caption: string;
   label: string;
+  /** Currency for the centre: shown on its own line so the full amount fits the ring. */
+  unit?: string;
   limit?: number;
 }) {
   const total = items.reduce((a, r) => a + r.value, 0);
+  const centre = unit ? Math.round(total).toLocaleString() : formatShort(total);
   const head = items.slice(0, limit);
   const rest = items.slice(limit);
   const rows: ShareItem[] = rest.length
@@ -110,7 +114,8 @@ export function ShareRing({
     <div className={c.shareWrap}>
       <div className={c.share}>
         <Ring parts={rows.map((r) => r.value)} label={`${label}: ${rows.map((r) => `${r.name} ${pct(r.value)}`).join(', ')}`}>
-          <span className={c.ringValue}>{formatShort(total)}</span>
+          {unit ? <span className={c.ringCaption}>{unit}</span> : null}
+          <span className={cx(c.ringValue, centre.length > 9 && c.ringValueLong)}>{centre}</span>
           <span className={c.ringCaption}>{caption}</span>
         </Ring>
         <ul className={c.legend}>

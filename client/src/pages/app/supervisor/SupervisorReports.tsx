@@ -10,7 +10,6 @@ import {
   EXPIRY_WARNING_DAYS,
   PERIOD_OPTIONS,
   STAGE_META,
-  compactMoney,
   dateTime,
   daysToExpiry,
   daysWaiting,
@@ -377,8 +376,8 @@ export default function SupervisorReports() {
             subText: `${prevCount} in the previous period`,
           },
           { label: 'Approved', value: String(approved.length), subText: `${rejected.length} rejected` },
-          { label: 'Quoted value', value: compactMoney(value, currency), subText: `${invoiced.length} with a quotation` },
-          { label: 'Paid', value: compactMoney(paid, currency), subText: `${compactMoney(due, currency)} still due` },
+          { label: 'Quoted value', value: money(value, currency), subText: `${invoiced.length} with a quotation` },
+          { label: 'Paid', value: money(paid, currency), subText: `${money(due, currency)} still due` },
         ],
         tables: [
           {
@@ -426,9 +425,9 @@ export default function SupervisorReports() {
     return {
       kpis: [
         { label: 'Suppliers used', value: String(supplierStats.length), subText: 'With an approved request' },
-        { label: 'Quoted value', value: compactMoney(value, currency) },
-        { label: 'Paid', value: compactMoney(paid, currency), subText: pct(paid, value) === '—' ? 'Nothing quoted yet' : `${pct(paid, value)} of quoted` },
-        { label: 'Still due', value: compactMoney(due, currency), subText: 'On invoices received' },
+        { label: 'Quoted value', value: money(value, currency) },
+        { label: 'Paid', value: money(paid, currency), subText: pct(paid, value) === '—' ? 'Nothing quoted yet' : `${pct(paid, value)} of quoted` },
+        { label: 'Still due', value: money(due, currency), subText: 'On invoices received' },
       ],
       tables: [
         {
@@ -649,8 +648,9 @@ export default function SupervisorReports() {
               <ShareRing
                 items={supplierStats.map((r) => ({ key: r.name, name: r.name, value: r.value }))}
                 format={(n) => money(n, currency)}
-                formatShort={(n) => compactMoney(n, currency)}
+                formatShort={(n) => money(n, currency)}
                 caption="quoted"
+                unit={currency}
                 label="Share of spend"
                 limit={5}
               />

@@ -9,7 +9,6 @@ import {
   OWED_STAGES,
   PERIOD_OPTIONS,
   byUrgency,
-  compactMoney,
   daysUntilDue,
   dueState,
   dueText,
@@ -147,10 +146,10 @@ export default function AccountantReports() {
       const still = spent.reduce((a, b) => a + b.balance, 0);
       return {
         kpis: [
-          { label: 'Approved spend', value: compactMoney(value, currency), subText: plural(spent.length, 'bill') },
-          { label: 'Paid', value: compactMoney(paid, currency), sub: <Delta current={paid} previous={paidPrev} />, subText: `${plural(paidIn.length, 'payment')}` },
-          { label: 'Still owed on these', value: compactMoney(still, currency), subText: value ? `${pct(still, value)} of approved spend` : 'Nothing approved yet' },
-          { label: 'Average bill', value: spent.length ? compactMoney(value / spent.length, currency) : '—', subText: plural(bySupplier.length, 'supplier') },
+          { label: 'Approved spend', value: money(value, currency), subText: plural(spent.length, 'bill') },
+          { label: 'Paid', value: money(paid, currency), sub: <Delta current={paid} previous={paidPrev} />, subText: `${plural(paidIn.length, 'payment')}` },
+          { label: 'Still owed on these', value: money(still, currency), subText: value ? `${pct(still, value)} of approved spend` : 'Nothing approved yet' },
+          { label: 'Average bill', value: spent.length ? money(value / spent.length, currency) : '—', subText: plural(bySupplier.length, 'supplier') },
         ],
         tables: [
           {
@@ -181,10 +180,10 @@ export default function AccountantReports() {
       const credit = owed.filter((b) => b.stage === 'credit');
       return {
         kpis: [
-          { label: 'Still to pay', value: compactMoney(total, currency), subText: plural(owed.length, 'bill') },
-          { label: 'Late', value: compactMoney(late.reduce((a, b) => a + b.balance, 0), currency), subText: late.length ? plural(late.length, 'bill') : 'Nothing late' },
-          { label: 'Due in 7 days', value: compactMoney(soon.reduce((a, b) => a + b.balance, 0), currency), subText: soon.length ? plural(soon.length, 'bill') : 'Nothing due' },
-          { label: 'On credit', value: compactMoney(credit.reduce((a, b) => a + b.balance, 0), currency), subText: plural(credit.length, 'bill') },
+          { label: 'Still to pay', value: money(total, currency), subText: plural(owed.length, 'bill') },
+          { label: 'Late', value: money(late.reduce((a, b) => a + b.balance, 0), currency), subText: late.length ? plural(late.length, 'bill') : 'Nothing late' },
+          { label: 'Due in 7 days', value: money(soon.reduce((a, b) => a + b.balance, 0), currency), subText: soon.length ? plural(soon.length, 'bill') : 'Nothing due' },
+          { label: 'On credit', value: money(credit.reduce((a, b) => a + b.balance, 0), currency), subText: plural(credit.length, 'bill') },
         ],
         tables: [
           {
@@ -206,7 +205,7 @@ export default function AccountantReports() {
     const topMethod = [...byMethod.entries()].sort((a, b) => b[1] - a[1])[0];
     return {
       kpis: [
-        { label: 'Paid', value: compactMoney(paid, currency), sub: <Delta current={paid} previous={paidPrev} />, subText: '' },
+        { label: 'Paid', value: money(paid, currency), sub: <Delta current={paid} previous={paidPrev} />, subText: '' },
         { label: 'Payments', value: String(paidIn.length), subText: plural(new Set(paidIn.map((p) => p.bill.supplierName)).size, 'supplier') },
         { label: 'Without proof', value: String(noProof), subText: noProof ? 'Add the bank slip on each bill' : 'Every payment has proof' },
         { label: 'Paid mostly by', value: topMethod ? methodLabel(topMethod[0]) || 'Other' : '—', subText: topMethod ? `${pct(topMethod[1], paid)} of the value` : 'No payments yet' },
@@ -266,7 +265,7 @@ export default function AccountantReports() {
 
   const owedTotal = aging.reduce((a, g) => a + g.value, 0);
   const fmt = (n: number) => money(n, currency);
-  const fmtShort = (n: number) => compactMoney(n, currency);
+  const fmtShort = (n: number) => money(n, currency);
 
   return (
     <div className={s.page}>
@@ -334,6 +333,7 @@ export default function AccountantReports() {
                 format={fmt}
                 formatShort={fmtShort}
                 caption="approved"
+                unit={currency}
                 label="Share of spend"
                 limit={5}
               />

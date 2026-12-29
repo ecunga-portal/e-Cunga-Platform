@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useShellSearchQuery } from '../../../hooks/useShellSearchQuery.ts';
 import { EmptyState, FilterSelect, Icon, PageHeader, Pagination, Tabs, styles as s, usePaged } from '../workspace/ui.tsx';
-import { byWaiting, compactMoney, plural, ts } from './accountantModel.ts';
+import { byWaiting, money, plural, ts } from './accountantModel.ts';
 import { BillTable, billMatches } from './BillTable.tsx';
 import { useBillWindow } from './useBillWindow.tsx';
 import { useAccountantWorkspace } from './useAccountantWorkspace.ts';
@@ -74,7 +74,7 @@ export default function AccountantApprovals() {
           />
           <span className={s.ordCount}>
             {plural(visible.length, 'quotation')}
-            {visible.length ? ` · ${compactMoney(total, currency)}` : ''}
+            {visible.length ? ` · ${money(total, currency)}` : ''}
             {searching ? (
               <button
                 type="button"

@@ -14,7 +14,6 @@ import {
   PRIORITY_META,
   DELIVERABLE_STAGES,
   STAGE_META,
-  compactMoney,
   deliveredQty,
   matchProduct,
   quantityLabel,
@@ -459,21 +458,21 @@ function OrderDetail({ order, onBack }: { order: SupplierOrder; onBack: () => vo
           <span className={s.figTop}>
             <span className={s.figLabel}>Order value</span>
           </span>
-          <span className={s.figValue}>{inv ? compactMoney(order.amount, cur) : '—'}</span>
+          <span className={s.figValue}>{inv ? money(order.amount, cur) : '—'}</span>
           <span className={s.figSub}>{inv ? money(order.amount, cur) : 'Not quoted yet'}</span>
         </div>
         <div className={s.fig}>
           <span className={s.figTop}>
             <span className={s.figLabel}>Paid</span>
           </span>
-          <span className={s.figValue}>{order.payment ? compactMoney(order.amountPaid, cur) : '—'}</span>
+          <span className={s.figValue}>{order.payment ? money(order.amountPaid, cur) : '—'}</span>
           <span className={s.figSub}>{order.payment ? `${paidPct}% of the order` : 'No invoice yet'}</span>
         </div>
         <div className={s.fig}>
           <span className={s.figTop}>
             <span className={s.figLabel}>Still due</span>
           </span>
-          <span className={s.figValue}>{order.payment ? compactMoney(order.balance, cur) : '—'}</span>
+          <span className={s.figValue}>{order.payment ? money(order.balance, cur) : '—'}</span>
           <span className={s.figSub}>
             {!order.payment ? 'No invoice yet' : order.balance <= 0 ? 'Paid in full' : dueBy ? `Due ${shortDate(dueBy)}` : 'No due date'}
           </span>

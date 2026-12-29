@@ -5,7 +5,6 @@ import {
   OWED_STAGES,
   byUrgency,
   byWaiting,
-  compactMoney,
   money,
   dueState,
   inRange,
@@ -89,7 +88,7 @@ export default function AccountantOverview() {
           <span className={s.figTop}>
             <span className={s.figLabel}>Still to pay</span>
           </span>
-          <span className={s.figValue}>{compactMoney(d.owedTotal, currency)}</span>
+          <span className={s.figValue}>{money(d.owedTotal, currency)}</span>
           <span className={s.figSub}>{plural(d.owed.length, 'bill')}</span>
         </button>
         <button type="button" className={cx(s.fig, d.late > 0 && s.figAlert)} onClick={() => navigate(`${BASE}/payments?due=week`)}>
@@ -97,13 +96,13 @@ export default function AccountantOverview() {
             <span className={s.figLabel}>Late or due this week</span>
           </span>
           <span className={s.figValue}>{d.urgent.length}</span>
-          <span className={s.figSub}>{d.urgent.length ? `${d.late} late · ${compactMoney(d.urgentTotal, currency)}` : 'Nothing due this week'}</span>
+          <span className={s.figSub}>{d.urgent.length ? `${d.late} late · ${money(d.urgentTotal, currency)}` : 'Nothing due this week'}</span>
         </button>
         <button type="button" className={s.fig} onClick={() => navigate(`${BASE}/reports?tab=payments`)}>
           <span className={s.figTop}>
             <span className={s.figLabel}>Paid this month</span>
           </span>
-          <span className={s.figValue}>{compactMoney(d.paidMonth, currency)}</span>
+          <span className={s.figValue}>{money(d.paidMonth, currency)}</span>
           <span className={s.figSub}>
             <Delta current={d.paidMonth} previous={d.paidLastMonth} suffix="vs last month" />
           </span>
@@ -138,7 +137,7 @@ export default function AccountantOverview() {
             <h2 id="ov-pay" className={s.panelTitle}>
               To pay next
             </h2>
-            {d.owed.length ? <span className={s.ordPanelMeta}>{compactMoney(d.owedTotal, currency)}</span> : null}
+            {d.owed.length ? <span className={s.ordPanelMeta}>{money(d.owedTotal, currency)}</span> : null}
           </div>
           {d.owed.length ? (
             <BillTable bills={d.owed.slice(0, LIST_LIMIT)} view="owed" onOpen={openBill} compact />
@@ -170,8 +169,9 @@ export default function AccountantOverview() {
                 onOpen: () => navigate(`${BASE}/suppliers?supplier=${encodeURIComponent(l.key)}`),
               }))}
               format={(n) => money(n, currency)}
-              formatShort={(n) => compactMoney(n, currency)}
+              formatShort={(n) => money(n, currency)}
               caption="owed in total"
+              unit={currency}
               label="Who you owe"
             />
           ) : (

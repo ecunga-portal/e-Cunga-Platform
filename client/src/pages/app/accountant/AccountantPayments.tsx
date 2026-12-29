@@ -8,7 +8,7 @@ import {
   OWED_STAGES,
   STAGE_META,
   byUrgency,
-  compactMoney,
+  money,
   dueState,
   dueText,
   methodLabel,
@@ -161,7 +161,7 @@ export default function AccountantPayments() {
           ) : null}
           <span className={s.ordCount}>
             {plural(visible.length, 'bill')}
-            {visible.length ? ` · ${compactMoney(sum, currency)}${owedView ? ' to pay' : tab === 'paid' ? ' paid' : ''}` : ''}
+            {visible.length ? ` · ${money(sum, currency)}${owedView ? ' to pay' : tab === 'paid' ? ' paid' : ''}` : ''}
             {filtered ? (
               <button
                 type="button"

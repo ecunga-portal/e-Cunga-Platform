@@ -172,7 +172,8 @@ export interface PortalActions {
   markInvoicePaid: (invoiceId: string, payload?: InvoicePaymentInput) => Promise<void>;
   markInvoiceCreditPurchase: (invoiceId: string, payload?: InvoicePaymentInput) => Promise<void>;
   recordPartialPayment: (invoiceId: string, payload: PartialPaymentInput) => Promise<void>;
-  attachPaymentProof: (invoiceId: string, paymentProofUrl: string) => Promise<void>;
+  /** With installmentId the proof goes on that part payment only. */
+  attachPaymentProof: (invoiceId: string, paymentProofUrl: string, installmentId?: string) => Promise<void>;
   submitSupplierProforma: (requisitionId: string, payload: SupplierProformaInput) => Promise<void>;
   submitAutoDraft: (requisitionId: string) => Promise<void>;
   updateAutoDraftLines: (requisitionId: string, payload: JsonPatch) => Promise<void>;
@@ -694,11 +695,11 @@ export function PortalStateProvider({ children }: { children: ReactNode }) {
   );
 
   const attachPaymentProof = useCallback<PortalActions['attachPaymentProof']>(
-    async (invoiceId, paymentProofUrl) => {
+    async (invoiceId, paymentProofUrl, installmentId) => {
       requireApiWorkspace(portalUsesLive);
       await apiFetch(`/invoices/${encodeURIComponent(invoiceId)}/attach-payment-proof`, {
         method: 'PATCH',
-        body: JSON.stringify({ paymentProofUrl: String(paymentProofUrl) }),
+        body: JSON.stringify({ paymentProofUrl: String(paymentProofUrl), installmentId: installmentId || undefined }),
       });
       await refreshPortalState({ force: true });
     },

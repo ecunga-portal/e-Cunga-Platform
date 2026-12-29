@@ -257,6 +257,8 @@ export interface PaymentEntry {
   amount: number;
   method: string;
   proof: string;
+  /** Set for a recorded part payment, so a proof can be attached to it later. */
+  installmentId?: string;
 }
 
 /**
@@ -268,12 +270,24 @@ export function buildPayments(bills: Bill[]): PaymentEntry[] {
   for (const b of bills) {
     const parts = b.installments.filter((i) => i.paid && Number(i.amount) > 0);
     parts.forEach((p, i) =>
-      out.push({ id: `${b.id}:${i}`, bill: b, at: p.paidAt || b.updatedAt, amount: Number(p.amount) || 0, method: b.method, proof: p.paymentProofUrl || '' })
+      out.push({
+        id: `${b.id}:${p.id || i}`,
+        bill: b,
+        at: p.paidAt || b.updatedAt,
+        amount: Number(p.amount) || 0,
+        method: b.method,
+        proof: clean(p.paymentProofUrl),
+        installmentId: p.id || undefined,
+      })
     );
     const recorded = parts.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
     const rest = b.amountPaid - recorded;
     if (rest > 0.5 && (b.stage === 'paid' || b.stage === 'partial' || b.stage === 'credit')) {
-      out.push({ id: `${b.id}:full`, bill: b, at: b.paidAt || b.updatedAt, amount: rest, method: b.method, proof: b.docs.proof });
+      /* A part payment also copies its proof onto the bill, so that copy is not proof of this payment. */
+      const partProofs = new Set(parts.map((p) => clean(p.paymentProofUrl)).filter(Boolean));
+      const own = clean(b.invoice.paymentProofUrl);
+      const proof = parts.length ? (partProofs.has(own) ? '' : own) : b.docs.proof;
+      out.push({ id: `${b.id}:full`, bill: b, at: b.paidAt || b.updatedAt, amount: rest, method: b.method, proof });
     }
   }
   return out.sort((a, b) => ts(b.at) - ts(a.at));

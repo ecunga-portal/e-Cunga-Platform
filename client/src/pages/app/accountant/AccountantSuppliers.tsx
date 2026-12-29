@@ -6,7 +6,7 @@ import { buildExcelHeader, downloadAoAAsXlsx, type XlsxCell } from '../../../uti
 import type { PortalUser } from '../../../types/portal.ts';
 import { ActionButton, Avatar, EmptyState, Icon, PageHeader, Pagination, RowActions, cx, styles as s, usePaged } from '../workspace/ui.tsx';
 import { DetailHeader, DetailPage, Figure, Panel } from '../supervisor/detailParts.tsx';
-import { STAGE_META, compactMoney, dueText, methodLabel, money, plural, relativeTime, shortDate, type SupplierLedger } from './accountantModel.ts';
+import { STAGE_META, dueText, methodLabel, money, plural, relativeTime, shortDate, type SupplierLedger } from './accountantModel.ts';
 import { BillTable } from './BillTable.tsx';
 import { useBillWindow } from './useBillWindow.tsx';
 import { useAccountantWorkspace } from './useAccountantWorkspace.ts';
@@ -59,7 +59,7 @@ export default function AccountantSuppliers() {
 
   return (
     <div className={s.page}>
-      <PageHeader title="Suppliers" subtitle={owedTotal ? `${compactMoney(owedTotal, currency)} owed in total` : 'Every supplier you have bills from'} />
+      <PageHeader title="Suppliers" subtitle={owedTotal ? `${money(owedTotal, currency)} owed in total` : 'Every supplier you have bills from'} />
 
       <section className={s.ordPanel}>
         <div className={s.ordFilters} role="search">
@@ -199,9 +199,9 @@ function SupplierStatement({
       />
 
       <div className={s.figRow}>
-        <Figure label="Still owed" value={compactMoney(l.owed, currency)} sub={l.late ? `${l.late} late` : 'Nothing late'} dark />
-        <Figure label="Paid" value={compactMoney(l.paid, currency)} sub={l.billed ? `${Math.round((l.paid / l.billed) * 100)}% of what was billed` : undefined} />
-        <Figure label="Billed" value={compactMoney(l.billed, currency)} sub={plural(l.bills.length - l.toApprove, 'approved bill')} />
+        <Figure label="Still owed" value={money(l.owed, currency)} sub={l.late ? `${l.late} late` : 'Nothing late'} dark />
+        <Figure label="Paid" value={money(l.paid, currency)} sub={l.billed ? `${Math.round((l.paid / l.billed) * 100)}% of what was billed` : undefined} />
+        <Figure label="Billed" value={money(l.billed, currency)} sub={plural(l.bills.length - l.toApprove, 'approved bill')} />
         <Figure label="To approve" value={l.toApprove} sub={l.toApprove ? 'Quotations waiting for you' : 'Nothing waiting'} />
       </div>
 

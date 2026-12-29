@@ -156,6 +156,8 @@ export interface Requisition {
 }
 
 export interface InvoiceInstallment {
+  /** Server id of this part payment; empty on very old records. */
+  id?: string;
   amount: number;
   paid: boolean;
   paidAt: string;
