@@ -8,6 +8,8 @@ export interface AuthTokenPayload extends JwtPayload {
   role: string;
   companyId: string;
   email: string;
+  /** Clerk only: the department chosen at sign-in, for this session. */
+  departmentId?: string;
 }
 
 /** Anything that identifies a user: an AuthUser, a lean User record or a User document. */
@@ -17,6 +19,8 @@ interface TokenSubject {
   role: string;
   companyId?: unknown;
   email: string;
+  /** Clerk only: department chosen at sign-in. */
+  departmentId?: string | null;
 }
 
 function tokenUserId(user: TokenSubject) {
@@ -36,6 +40,7 @@ export function signAuthToken(user: TokenSubject) {
       role: user.role,
       companyId,
       email: user.email,
+      ...(user.role === 'clerk' && user.departmentId ? { departmentId: String(user.departmentId) } : {}),
     },
     JWT_SECRET,
     { expiresIn: '7d' }

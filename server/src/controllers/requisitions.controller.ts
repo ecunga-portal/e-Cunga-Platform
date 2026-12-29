@@ -52,11 +52,19 @@ export async function createRequisition(req: Request, res: Response) {
       title: String(b.title || '').trim() || 'Requisition',
       clerkId: req.user.id,
       clerkName: actor?.fullName || req.user.fullName || 'Clerk',
-      location: String(b.location || actor?.location || 'Warehouse'),
+      location: String(b.location || req.user.location || actor?.location || 'Warehouse'),
       status: 'submitted',
       priority: ['low', 'normal', 'high', 'critical'].includes(b.priority) ? b.priority : 'normal',
       supervisorNote: '',
-      requestingDepartment: String(b.requestingDepartment || actor?.department || req.user?.department || actor?.team || req.user?.team || 'Operation').trim(),
+      requestingDepartment: String(
+        b.requestingDepartment ||
+          (req.user.sessionDepartmentId ? req.user.department : '') ||
+          actor?.department ||
+          req.user?.department ||
+          actor?.team ||
+          req.user?.team ||
+          'Operation'
+      ).trim(),
       deliveryNote: String(b.deliveryNote || '').trim(),
       clerkJustification: String(b.clerkJustification || '').trim(),
       lines: lines.map((line: LineInput) => ({
@@ -71,7 +79,7 @@ export async function createRequisition(req: Request, res: Response) {
     await logActivity(sessionCompanyId(req), req.user.id, 'stock.request.created', {
       meta: { requisitionId: doc._id, location: doc.location },
     });
-    const reqScope = compactNotifyScope(requisitionNotifyScope(doc, actor));
+    const reqScope = compactNotifyScope(requisitionNotifyScope(doc, req.user.sessionDepartmentId ? req.user : actor));
     await notifyRole(
       sessionCompanyId(req),
       'supervisor',
@@ -470,7 +478,7 @@ export async function submitDraft(req: Request, res: Response) {
     await doc.save();
 
     const actor = await User.findById(req.user.id).lean();
-    const reqScope = compactNotifyScope(requisitionNotifyScope(doc, actor));
+    const reqScope = compactNotifyScope(requisitionNotifyScope(doc, req.user.sessionDepartmentId ? req.user : actor));
     await notifyRole(sessionCompanyId(req), 'supervisor', 'New requisition submitted', `${doc.clerkName} submitted ${doc.title}.`, 'neutral', reqScope);
     await messageRole(sessionCompanyId(req), 'supervisor', 'Approval needed', `${doc.title} is waiting in the approval queue.`, doc.clerkName, reqScope);
 

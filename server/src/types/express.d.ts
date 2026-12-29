@@ -1,7 +1,10 @@
 import type { getMongoUserById } from '../services/auth.service.js';
 
 /** The signed-in user, exactly as `requireAuth` loads it (profile + resolved permissions). */
-export type AuthUser = NonNullable<Awaited<ReturnType<typeof getMongoUserById>>>;
+export type AuthUser = NonNullable<Awaited<ReturnType<typeof getMongoUserById>>> & {
+  /** Clerk only: id of the department chosen at sign-in (department/location above already reflect it). */
+  sessionDepartmentId?: string;
+};
 
 declare global {
   namespace Express {
