@@ -254,32 +254,25 @@
   }
 }
 
-/* A medium photo beside the name and role; the bio and LinkedIn underneath, across the card */
 .member {
-  --photo: 96px;
   flex: 0 1 calc((100% - (var(--team-cols) - 1) * var(--team-gap)) / var(--team-cols));
-  display: grid;
-  grid-template-columns: var(--photo) 1fr;
-  /* The bio row takes the spare height, so LinkedIn logos line up across a row */
-  grid-template-rows: auto auto 1fr auto;
-  column-gap: var(--ec-space-4);
-  padding: var(--ec-space-6);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   border: 1px solid var(--ec-color-border-warm);
   border-radius: var(--ec-radius-xl);
   background: var(--ec-color-surface);
 }
 
-/* Square, cropped from the top of the 4:5 file so the face stays in frame */
+/* A large 4:5 portrait across the top of the card, edge to edge */
 .portrait {
-  grid-row: 1 / span 2;
   display: grid;
   place-items: center;
-  width: var(--photo);
-  aspect-ratio: 1;
+  width: 100%;
+  aspect-ratio: 4 / 5;
   height: auto;
   object-fit: cover;
   object-position: top;
-  border-radius: var(--ec-radius-lg);
   background: var(--ec-color-surface-warm);
 }
 
@@ -290,29 +283,27 @@ span.portrait {
     radial-gradient(70% 70% at 50% 100%, var(--ec-plum-600) 0%, transparent 70%),
     var(--ec-plum-700);
   color: var(--ec-ink-0);
-  font-size: var(--ec-fs-2xl);
-  line-height: var(--ec-lh-2xl);
+  font-size: var(--ec-fs-5xl);
+  line-height: var(--ec-lh-5xl);
   font-weight: var(--ec-fw-bold);
   letter-spacing: var(--ec-tracking-tight);
 }
 
-/* Its children sit in the card's grid */
 .memberBody {
-  display: contents;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ec-space-1);
+  padding: var(--ec-space-5) var(--ec-space-6) var(--ec-space-6);
 }
 
 .memberName {
-  grid-column: 2;
-  align-self: end;
-  font-size: var(--ec-fs-lg);
-  line-height: var(--ec-lh-lg);
+  font-size: var(--ec-fs-xl);
+  line-height: var(--ec-lh-xl);
   font-weight: var(--ec-fw-semibold);
 }
 
 .memberRole {
-  grid-column: 2;
-  align-self: start;
-  padding-top: var(--ec-space-1);
   font-size: var(--ec-fs-sm);
   line-height: var(--ec-lh-sm);
   font-weight: var(--ec-fw-semibold);
@@ -320,9 +311,8 @@ span.portrait {
 }
 
 .memberBio {
-  grid-column: 1 / -1;
   /* Padding, not margin: the page resets margins on every <p> */
-  padding-block: var(--ec-space-4) var(--ec-space-2);
+  padding-block: var(--ec-space-2) var(--ec-space-3);
   font-size: var(--ec-fs-md);
   line-height: var(--ec-lh-md);
   color: var(--ec-color-text-secondary);
@@ -332,8 +322,9 @@ span.portrait {
 .memberLink {
   display: inline-grid;
   place-items: center;
-  grid-column: 1 / -1;
-  justify-self: start;
+  align-self: flex-start;
+  /* Pinned to the card's bottom, so logos line up across a row */
+  margin-top: auto;
   /* A comfortable tap target around the 22px logo, nudged so the logo lines up with the text */
   width: var(--ec-control-sm);
   height: var(--ec-control-sm);
@@ -488,11 +479,6 @@ span.portrait {
 
   .team {
     --team-cols: 1;
-  }
-
-  .member {
-    --photo: 80px;
-    padding: var(--ec-space-5);
   }
 }
 
