@@ -5,6 +5,8 @@ import { getMongoUserById } from '../services/auth.service.js';
 import { resolveEffectivePermissions, type Permission } from '../utils/permissions.js';
 import Company from '../models/Company.js';
 import User, { type UserRole } from '../models/User.js';
+import { findCompanyDepartment } from '../services/department.service.js';
+import type { AuthUser } from '../types/express.js';
 
 function parseToken(headerValue: string | undefined) {
   if (!headerValue || typeof headerValue !== 'string') return null;
@@ -36,10 +38,23 @@ export function requireAuth(req: Request, res: Response, next: NextFunction) {
         return res.status(401).json({ error: 'Session is no longer valid.' });
       }
 
-      req.user = {
+      const sessionUser: AuthUser = {
         ...user,
         _id: user.id,
       };
+
+      /* Clerk chose a department at sign-in: the session works in that department.
+         The department is re-checked against the clerk's own company on every request. */
+      if (user.role === 'clerk' && payload.departmentId) {
+        const chosen = await findCompanyDepartment(String(user.companyId || ''), payload.departmentId);
+        if (chosen) {
+          sessionUser.department = chosen.name;
+          if (String(chosen.location || '').trim()) sessionUser.location = chosen.location;
+          sessionUser.sessionDepartmentId = String(chosen._id);
+        }
+      }
+
+      req.user = sessionUser;
       return next();
     } catch {
       return res.status(401).json({ error: 'Invalid or expired token.' });

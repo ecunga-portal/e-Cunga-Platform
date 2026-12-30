@@ -18,6 +18,7 @@ import PasswordReset from '../models/PasswordReset.js';
 import InviteCredentialSetup from '../models/InviteCredentialSetup.js';
 import { createAndEmailInviteOtp, generateInviteOtp6 } from '../services/inviteCredentials.service.js';
 import { logActivity } from '../services/activityLog.service.js';
+import { findCompanyDepartment, listSignInDepartments } from '../services/department.service.js';
 import { handleGoogleCallback, handleMicrosoftCallback } from '../services/oauth.service.js';
 import { getOAuthConfig, generateOAuthState, isOAuthConfigured } from '../config/oauth.js';
 import { configureCloudinary, isCloudinaryConfigured, uploadBufferToCloudinary } from '../config/cloudinary.js';
@@ -39,7 +40,7 @@ export function getDemoCredentials(_req: Request, res: Response) {
 }
 
 export async function login(req: Request, res: Response) {
-  const { email, password } = req.body || {};
+  const { email, password, departmentId } = req.body || {};
   if (!isDatabaseReady()) {
     return res.status(503).json({
       error: 'Sign-in requires a configured database (MONGODB_URI).',
@@ -75,6 +76,51 @@ export async function login(req: Request, res: Response) {
     return res.status(401).json({ error: 'Invalid email or password.' });
   }
   const profile = await publicUserProfile(result.user);
+
+  /* Clerks choose the department they work in at sign-in, from their own company's departments.
+     Step 1 (no departmentId): return that company's list without a token.
+     Step 2 (departmentId): check it belongs to the clerk's company, then issue a session for it.
+     Companies without departments, and every other role, sign in as before. */
+  if (result.user.role === 'clerk') {
+    const companyId = String(result.user.companyId || '');
+    const chosenId = String(departmentId ?? '').trim();
+    if (!chosenId) {
+      const departments = await listSignInDepartments(companyId);
+      if (departments.length) {
+        return res.json({
+          requiresDepartment: true,
+          code: 'CLERK_DEPARTMENT_REQUIRED',
+          companyName: result.user.companyName || '',
+          assignedDepartment: result.user.department || result.user.team || '',
+          departments,
+        });
+      }
+    } else {
+      const chosen = await findCompanyDepartment(companyId, chosenId);
+      if (!chosen) {
+        return res.status(400).json({
+          error: 'Choose a department that belongs to your company.',
+          code: 'INVALID_DEPARTMENT',
+        });
+      }
+      const departmentLocation = String(chosen.location || '').trim();
+      return res.json({
+        token: signAuthToken({
+          id: result.user.id,
+          role: result.user.role,
+          companyId: result.user.companyId,
+          email: result.user.email,
+          departmentId: String(chosen._id),
+        }),
+        user: {
+          ...profile,
+          department: chosen.name,
+          location: departmentLocation || profile.location,
+        },
+      });
+    }
+  }
+
   return res.json({
     token: signAuthToken({
       id: result.user.id,
@@ -198,6 +244,11 @@ export async function updateMe(req: Request, res: Response) {
     const authUser = toAuthUser(lean);
     if (!authUser) throw new Error('User not found after profile update.'); // previously threw inside publicUserProfile; same 500
     const profile = await publicUserProfile(authUser);
+    /* Keep the department the clerk chose at sign-in for this session. */
+    if (req.user.sessionDepartmentId) {
+      profile.department = req.user.department || profile.department;
+      profile.location = req.user.location || profile.location;
+    }
     res.json({ user: profile });
   } catch (e) {
     console.error('[auth] PATCH /me:', e);

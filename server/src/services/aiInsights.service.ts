@@ -112,7 +112,13 @@ YOUR MISSION: Turn raw workspace data into SPECIFIC, ACTIONABLE advice that save
 - If a metric is zero or the dataset is small, say so honestly instead of guessing.`;
 }
 
-export async function buildWorkspaceSnapshot(companyId: string, scope: string, userId: string) {
+export async function buildWorkspaceSnapshot(
+  companyId: string,
+  scope: string,
+  userId: string,
+  /** Clerk only: department/location chosen at sign-in, when the session carries one. */
+  sessionScope?: { department?: string | null; location?: string | null } | null
+) {
   const asOf = new Date();
   const asOfIso = asOf.toISOString();
   const t0 = asOf.getTime();
@@ -120,7 +126,15 @@ export async function buildWorkspaceSnapshot(companyId: string, scope: string, u
   const startPrev7 = new Date(t0 - 14 * MS_DAY);
   const now = new Date();
 
-  const user = await User.findById(userId).lean();
+  const storedUser = await User.findById(userId).lean();
+  const user =
+    storedUser && sessionScope
+      ? {
+          ...storedUser,
+          department: sessionScope.department || storedUser.department,
+          location: sessionScope.location || storedUser.location,
+        }
+      : storedUser;
   const baseFilter: { companyId: string; location?: string; $or?: Record<string, string>[] } = { companyId };
   if (scope === 'clerk' && user) {
     if (user.location) baseFilter.location = user.location;
