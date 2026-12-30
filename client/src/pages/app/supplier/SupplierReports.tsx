@@ -10,7 +10,6 @@ import {
   PAYMENT_META,
   PERIOD_OPTIONS,
   STAGE_META,
-  compactMoney,
   dateTime,
   daysToExpiry,
   fillBuckets,
@@ -30,6 +29,7 @@ import {
 import { useMovementWindow } from './SupplierInventory.tsx';
 import { useOrderWindow } from './SupplierOrders.tsx';
 import { useSupplierWorkspace } from './useSupplierWorkspace.ts';
+import { RunningLine } from '../workspace/charts.tsx';
 
 const BASE = '/app/supplier';
 
@@ -109,7 +109,12 @@ export default function SupplierReports() {
   /* ── Orders ── */
   const periodOrders = useMemo(() => orders.filter((o) => inRange(o.receivedAt, range)), [orders, range]);
   const prevOrderCount = useMemo(() => orders.filter((o) => inRange(o.receivedAt, prev)).length, [orders, prev]);
-  const buckets = useMemo(() => fillBuckets(makeBuckets(range, period), periodOrders, (o) => o.receivedAt), [range, period, periodOrders]);
+  /* The chart counts, so each bucket's value is its count; the previous period is drawn dashed behind. */
+  const countBuckets = useMemo(() => fillBuckets(makeBuckets(range, period), periodOrders, (x) => x.receivedAt, () => 1), [range, period, periodOrders]);
+  const prevBuckets = useMemo(
+    () => fillBuckets(makeBuckets(prev, period), orders.filter((x) => inRange(x.receivedAt, prev)), (x) => x.receivedAt, () => 1),
+    [prev, period, orders]
+  );
 
   /* ── Cancellations ── */
   const cancelled = useMemo(() => orders.filter((o) => o.stage === 'cancelled' && inRange(cancelDate(o), range)), [orders, range]);
@@ -148,7 +153,7 @@ export default function SupplierReports() {
             subText: `${prevOrderCount} in the previous period`,
           },
           { label: 'Quotations sent', value: String(quoted.length), subText: `${periodOrders.length - quoted.length} still to quote` },
-          { label: 'Approved value', value: compactMoney(sum(approved, (o) => o.amount), currency), subText: `${approved.length} approved` },
+          { label: 'Approved value', value: money(sum(approved, (o) => o.amount), currency), subText: `${approved.length} approved` },
           { label: 'Completed', value: String(completed.length) },
         ],
         tables: [
@@ -173,7 +178,7 @@ export default function SupplierReports() {
         kpis: [
           { label: 'Cancelled orders', value: String(cancelledOrders.length), subText: 'By the facility' },
           { label: 'Declined quotations', value: String(declinedQuotes.length) },
-          { label: 'Value declined', value: compactMoney(sum(declinedQuotes, (o) => o.amount), currency), },
+          { label: 'Value declined', value: money(sum(declinedQuotes, (o) => o.amount), currency), },
           {
             label: 'Cancellation rate',
             value: periodOrders.length ? `${Math.round((cancelled.length / periodOrders.length) * 100)}%` : '0%',
@@ -229,22 +234,22 @@ export default function SupplierReports() {
       kpis: [
         {
           label: 'Paid',
-          value: compactMoney(sum(payGroups.paid, (o) => o.amount), currency),
+          value: money(sum(payGroups.paid, (o) => o.amount), currency),
           subText: payGroups.paid.length ? `${plural(payGroups.paid.length, 'quotation')} paid in full` : 'None paid in full yet',
         },
         {
           label: 'Partially paid',
-          value: compactMoney(sum(payGroups.partial, (o) => o.amountPaid), currency),
+          value: money(sum(payGroups.partial, (o) => o.amountPaid), currency),
           subText: payGroups.partial.length
-            ? `${compactMoney(sum(payGroups.partial, (o) => o.balance), currency)} still due on ${plural(payGroups.partial.length, 'quotation')}`
+            ? `${money(sum(payGroups.partial, (o) => o.balance), currency)} still due on ${plural(payGroups.partial.length, 'quotation')}`
             : 'None part paid',
         },
         {
           label: 'Unpaid',
-          value: compactMoney(sum(payGroups.unpaid, (o) => o.balance || o.amount), currency),
+          value: money(sum(payGroups.unpaid, (o) => o.balance || o.amount), currency),
           subText: payGroups.unpaid.length ? plural(payGroups.unpaid.length, 'quotation') : 'None unpaid',
         },
-        { label: 'Still to collect', value: compactMoney(sum(payable, (o) => o.balance), currency), subText: plural(payable.filter((o) => o.balance > 0).length, 'quotation') },
+        { label: 'Still to collect', value: money(sum(payable, (o) => o.balance), currency), subText: plural(payable.filter((o) => o.balance > 0).length, 'quotation') },
       ],
       tables: [
         {
@@ -296,11 +301,6 @@ export default function SupplierReports() {
     }
   }
 
-  const maxBucket = Math.max(1, ...buckets.map((b) => b.count));
-  const nowTs = Date.now();
-  const currentIdx = buckets.findIndex((b) => nowTs >= b.start && nowTs <= b.end);
-  /* The accent goes on a bar with data: the current one if it has any, else the latest busy one. */
-  const focusIdx = currentIdx >= 0 && buckets[currentIdx].count > 0 ? currentIdx : buckets.map((b) => b.count > 0).lastIndexOf(true);
 
   return (
     <div className={s.page}>
@@ -347,25 +347,18 @@ export default function SupplierReports() {
 
       {tab === 'orders' ? (
         <>
-          <ReportPanel title="Orders over time" meta={range.label}>
+          <ReportPanel title="Orders over time" meta="Running total">
             {periodOrders.length ? (
-              <div className={s.rptChart}>
-                <div className={s.bars} role="img" aria-label={`Orders per ${period === 'today' ? 'two hours' : period === 'year' ? 'month' : 'day'}`}>
-                  {buckets.map((b, i) => (
-                    <div
-                      key={`${b.label}-${i}`}
-                      className={cx(s.barCol, i === focusIdx && s.barFocus, b.start > nowTs && s.barFuture)}
-                      title={`${b.label}: ${b.count} order${b.count === 1 ? '' : 's'}`}
-                    >
-                      <div className={s.barTrack}>
-                        {b.count ? <span className={s.barValue}>{b.count}</span> : null}
-                        <div className={s.bar} style={{ height: `${(b.count / maxBucket) * 85}%` }} />
-                      </div>
-                      <span className={s.barLabel}>{buckets.length > 16 && i % 2 ? '\u00a0' : b.label}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <RunningLine
+                buckets={countBuckets}
+                previous={prevBuckets}
+                now={Date.now()}
+                format={(n) => plural(n, 'order')}
+                formatShort={(n) => plural(n, 'order')}
+                describe={(n) => (n ? plural(n, 'new order') : 'No new orders')}
+                totalName="So far"
+                periodName={PERIOD_OPTIONS.find((o) => o.key === period)?.label || 'This period'}
+              />
             ) : (
               <EmptyState icon="chart" title="No orders in this period" body="Try a longer period" />
             )}
@@ -513,7 +506,7 @@ function Attention({ onOpenOrder }: { onOpenOrder: (id: string) => void }) {
       tone: 'warn',
       icon: 'receipt',
       title: `${plural(invoiceDue.length, 'invoice')} to attach`,
-      text: `${invoiceDue[0].facility}, ${compactMoney(invoiceDue[0].amount, invoiceDue[0].currency)}`,
+      text: `${invoiceDue[0].facility}, ${money(invoiceDue[0].amount, invoiceDue[0].currency)}`,
       action: 'Attach it',
       onClick: () => onOpenOrder(invoiceDue[0].id),
     });

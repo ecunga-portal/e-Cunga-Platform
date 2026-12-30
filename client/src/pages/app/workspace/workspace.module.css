@@ -1359,100 +1359,6 @@
   margin-top: 0.125em;
 }
 
-/* ── Charts ─────────────────────────────────────────────────────────────── */
-
-.bars {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  align-items: end;
-  gap: 0.25em;
-  height: 13em;
-  padding: 0.5em 0 0;
-}
-
-.barCol {
-  display: grid;
-  grid-template-rows: 1fr auto;
-  gap: 0.5em;
-  height: 100%;
-  min-width: 0;
-}
-
-.barTrack {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  height: 100%;
-}
-
-.bar {
-  width: min(100%, 2.4em);
-  min-height: 3px;
-  border-radius: 6px 6px 2px 2px;
-  background: color-mix(in srgb, var(--ec-primary) 75%, transparent);
-  transition: height 0.25s var(--sp-ease);
-}
-
-.barCol:hover .bar {
-  background: var(--ec-primary);
-}
-
-.barLabel {
-  font-size: var(--ec-fs-xs);
-  line-height: var(--ec-lh-xs);
-  color: var(--ec-muted);
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.pipeline {
-  display: grid;
-  gap: 1em;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.pipeRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.25em 1em;
-  align-items: center;
-}
-
-.pipeLabel {
-  font-size: var(--ec-fs-sm);
-  line-height: var(--ec-lh-sm);
-  font-weight: 500;
-}
-
-.pipeCount {
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.pipeTrack {
-  grid-column: 1 / -1;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--sp-soft);
-  overflow: hidden;
-}
-
-.pipeFill {
-  height: 100%;
-  border-radius: inherit;
-  background: color-mix(in srgb, var(--ec-text) 28%, transparent);
-}
-
-/* The one bar that leads (the biggest stage or top item) carries the accent. */
-.pipeLead .pipeFill {
-  background: var(--ec-primary);
-}
-
 /* ── Settings ───────────────────────────────────────────────────────────── */
 
 .settingsLayout {
@@ -1708,7 +1614,6 @@ button.fig:focus-visible,
   color: var(--ec-muted);
 }
 
-
 .figValue {
   margin-top: 0.125em;
   font-size: var(--ec-fs-3xl);
@@ -1738,7 +1643,6 @@ button.fig:focus-visible,
 .figDark .figSub {
   color: var(--ec-plum-100);
 }
-
 
 button.figDark:hover {
   border-color: color-mix(in srgb, var(--sp-ink) 80%, var(--ec-ink-0));
@@ -2318,7 +2222,6 @@ button.figDark:hover {
     padding: 1em 1em 1em;
   }
 
-
   .figValue {
     font-size: var(--ec-fs-2xl);
   line-height: var(--ec-lh-2xl);
@@ -2327,9 +2230,11 @@ button.figDark:hover {
 
 /* Two figures share a row on phones; at 420px and under a full date no longer fits at 24px */
 @media (max-width: 420px) {
+  /* Full amounts (RWF 6,360,000): let the currency wrap above the number rather than cut it off. */
   .figValue {
     font-size: var(--ec-fs-xl);
     line-height: var(--ec-lh-xl);
+    white-space: normal;
   }
 
   .panel {
@@ -2413,6 +2318,7 @@ button.figDark.figActive:hover {
   line-height: var(--ec-lh-sm);
   font-weight: 600;
   color: var(--ec-muted);
+  white-space: nowrap;
 }
 
 /* One filter bar: search · stage · sort · count. */
@@ -3123,10 +3029,6 @@ button.prdMain:focus-visible {
   line-height: var(--ec-lh-sm);
 }
 
-.rptChart {
-  padding: 1.25em 1.25em 1em;
-}
-
 .rptPanel .table td {
   padding-inline: 1.25em;
   white-space: nowrap;
@@ -3145,27 +3047,6 @@ button.prdMain:focus-visible {
 
 .rptPanel .table th:last-child {
   padding-right: calc(1.25em / 0.8125);
-}
-
-.barValue {
-  display: block;
-  margin-bottom: 0.25em;
-  font-size: var(--ec-fs-xs);
-  line-height: var(--ec-lh-xs);
-  font-weight: 600;
-  color: var(--ec-muted);
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.rptChart .barTrack {
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-}
-
-.rptChart .bar {
-  width: min(100%, 2.4em);
 }
 
 .rptPanel .ordPanelMeta {
@@ -3190,24 +3071,6 @@ button.prdMain:focus-visible {
   .rptBar > .rptPeriod {
     order: -1;
     width: 100%;
-  }
-
-
-  .rptChart .barCol:not(:nth-child(7n + 1)) .barLabel {
-    visibility: hidden;
-  }
-
-  .rptChart .barLabel {
-    overflow: visible;
-  }
-
-  .rptChart .barValue {
-    display: none;
-  }
-
-  .rptChart .bars {
-    gap: 3px;
-    height: 10em;
   }
 }
 
@@ -3397,36 +3260,7 @@ button.prdMain:focus-visible {
   }
 }
 
-/* ── Polish: one accent per chart, references, motion ───────────────────── */
-
-.rptChart .bar {
-  background: color-mix(in srgb, var(--ec-text) 16%, transparent);
-  transition: background-color 0.15s var(--sp-ease);
-}
-
-.rptChart .barCol:hover .bar {
-  background: color-mix(in srgb, var(--ec-text) 30%, transparent);
-}
-
-.rptChart .barFocus .bar,
-.rptChart .barFocus:hover .bar {
-  background: var(--ec-primary);
-}
-
-.rptChart .barFocus .barValue,
-.rptChart .barFocus .barLabel {
-  color: var(--ec-text);
-  font-weight: 600;
-}
-
-.rptChart .barFuture .bar {
-  opacity: 0.4;
-}
-
-.rptChart .barLabel,
-.rptChart .barValue {
-  font-variant-numeric: tabular-nums;
-}
+/* ── Polish: references, motion ─────────────────────────────────────────── */
 
 .cellTitle.ref {
   color: var(--ec-text);
@@ -3836,6 +3670,7 @@ button.prdMain:focus-visible {
   font-size: var(--ec-fs-sm);
   line-height: var(--ec-lh-sm);
   color: var(--ec-muted);
+  white-space: nowrap;
 }
 
 .pdListRow dd {
@@ -4433,36 +4268,6 @@ button.ordMain:focus-visible {
 .inputInvalid,
 .inputInvalid:focus {
   border-color: var(--sp-bad);
-}
-
-/* Overview: stage bars are buttons into the filtered Purchases list. */
-button.pipeRow {
-  width: 100%;
-  padding: 0.5em 0.75em;
-  margin: 0 -0.75em;
-  box-sizing: content-box;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--ec-text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 0.12s var(--sp-ease);
-}
-
-button.pipeRow .pipeTrack,
-button.pipeRow .pipeFill {
-  display: block;
-}
-
-button.pipeRow:hover {
-  background: color-mix(in srgb, var(--ec-text) 3%, transparent);
-}
-
-button.pipeRow:focus-visible {
-  outline: 2px solid var(--ec-primary);
-  outline-offset: 2px;
 }
 
 /* Request items: what is in stock today, next to what was asked for. */
@@ -5367,7 +5172,6 @@ button.pipeRow:focus-visible {
   padding: 24px 24px 40px;
 }
 
-
 /* Centered like the other dialogs: fades in and rises a few pixels. */
 @keyframes spSheetIn {
   from {
@@ -6244,16 +6048,6 @@ button.pipeRow:focus-visible {
   white-space: nowrap;
 }
 
-/* Bars in a report list: spans need a block box to take their height. */
-.rptPanel .pipeline {
-  padding: 16px 20px 20px;
-}
-
-.pipeTrack,
-.pipeFill {
-  display: block;
-}
-
 @media (max-width: 860px) {
   .rptStats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -6265,6 +6059,19 @@ button.pipeRow:focus-visible {
 
   .rptStat:nth-child(n + 3) {
     border-top: 1px solid var(--sp-line);
+  }
+}
+
+/* Two to a row on phones: full amounts wrap at the space after the currency instead of being cut off. */
+@media (max-width: 420px) {
+  .rptStatValue {
+    font-size: var(--ec-fs-xl);
+    line-height: var(--ec-lh-xl);
+    white-space: normal;
+  }
+
+  .rptStatSub {
+    white-space: normal;
   }
 }
 
@@ -6364,21 +6171,30 @@ button.pipeRow:focus-visible {
   border-color: color-mix(in srgb, var(--sp-warn) 40%, var(--ec-border));
 }
 
-.progressOk {
-  background: var(--sp-ok);
+.odPaid {
+  display: flex;
+  align-items: center;
+  gap: 16px;
 }
 
-.odPaid {
+.odPaidText {
   display: grid;
-  gap: 8px;
+  gap: 2px;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 .odPaidLabel {
+  font-size: var(--ec-fs-lg);
+  line-height: var(--ec-lh-lg);
+  font-weight: 600;
+  color: var(--ec-text);
+}
+
+.odPaidSub {
   font-size: var(--ec-fs-sm);
   line-height: var(--ec-lh-sm);
-  font-weight: 500;
-  color: var(--ec-color-text-secondary);
-  font-variant-numeric: tabular-nums;
+  color: var(--ec-muted);
 }
 
 /* ── Products & stock on phones: full names, date beside the actions ─────── */

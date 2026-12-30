@@ -8,6 +8,28 @@ interface AuthResponse {
   user?: SessionUser;
 }
 
+/** A department of the clerk's own company, offered at sign-in. */
+export interface SignInDepartment {
+  id: string;
+  name: string;
+  location: string;
+}
+
+/** Returned by POST /auth/login when a clerk must choose a department before the session starts. */
+export interface DepartmentChoice {
+  requiresDepartment: true;
+  companyName: string;
+  assignedDepartment: string;
+  departments: SignInDepartment[];
+}
+
+export interface LoginCredentials {
+  email: string;
+  password: string;
+  /** Clerk only: id of the department chosen at sign-in. */
+  departmentId?: string;
+}
+
 export interface PendingRegistration {
   pendingApproval: true;
   message?: string;
@@ -42,7 +64,8 @@ export interface PasswordOtpResponse {
 export interface AuthContextValue {
   user: SessionUser | null;
   bootstrapping: boolean;
-  login: (credentials: { email: string; password: string }) => Promise<SessionUser>;
+  /** Resolves to a department choice when a clerk has to pick a department first (no session yet). */
+  login: (credentials: LoginCredentials) => Promise<SessionUser | DepartmentChoice>;
   /** With a logo file, `onUploadProgress` reports the upload (0–100). */
   register: (
     payload: RegisterPayload,
@@ -103,11 +126,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const login = useCallback<AuthContextValue['login']>(async ({ email, password }) => {
-    const data = await apiFetch<AuthResponse | null>('/auth/login', {
+  const login = useCallback<AuthContextValue['login']>(async ({ email, password, departmentId }) => {
+    const data = await apiFetch<(AuthResponse & Partial<DepartmentChoice>) | null>('/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify(departmentId ? { email, password, departmentId } : { email, password }),
     });
+    if (data?.requiresDepartment && Array.isArray(data.departments)) {
+      return {
+        requiresDepartment: true,
+        companyName: data.companyName || '',
+        assignedDepartment: data.assignedDepartment || '',
+        departments: data.departments,
+      };
+    }
     if (!data?.token || !data?.user) throw new Error('Invalid login response');
     const next = normalizeUser(data.user);
     setSession(data.token, next);

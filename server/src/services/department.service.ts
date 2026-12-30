@@ -116,3 +116,21 @@ export async function resolveDepartmentName(companyId: string, raw: unknown): Pr
   const doc = await Department.findOne({ companyId, nameKey: key }).select('name').lean();
   return doc ? doc.name : null;
 }
+
+/**
+ * The company's department with this id, or null. Used at clerk sign-in so a clerk can
+ * only pick a department that belongs to their own company.
+ */
+export async function findCompanyDepartment(companyId: string, departmentId: unknown) {
+  const id = String(departmentId ?? '').trim();
+  if (!id || !companyId) return null;
+  await adoptExistingDepartments(companyId);
+  return Department.findOne({ _id: id, companyId }).lean();
+}
+
+/** Departments a clerk may choose from at sign-in: only their own company's. */
+export async function listSignInDepartments(companyId: string) {
+  await adoptExistingDepartments(companyId);
+  const rows = await listDepartments(companyId);
+  return rows.map((d) => ({ id: d.id, name: d.name, location: d.location }));
+}

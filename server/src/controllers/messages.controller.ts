@@ -61,7 +61,9 @@ export async function sendMessage(req: Request, res: Response) {
       req.user.email ||
       'Portal user';
 
-    const sender = await User.findById(req.user.id).select('department team location').lean();
+    const sender = req.user.sessionDepartmentId
+      ? req.user
+      : await User.findById(req.user.id).select('department team location').lean();
     const scopeOpts = compactNotifyScope({
       scopeDepartment: String(sender?.department || sender?.team || '').trim(),
       scopeLocation: String(sender?.location || '').trim(),

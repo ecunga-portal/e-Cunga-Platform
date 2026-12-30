@@ -1,7 +1,7 @@
 import { flattenNav, isValidRole, NAV_BY_ROLE, ROLE_LABELS } from '../constants/rbac.ts';
 import type { PortalWorkspaceState } from '../context/PortalStateContext.tsx';
 import type { Translate } from '../i18n/I18nContext.tsx';
-import type { Invoice, PortalUser, Requisition, StockItem } from '../types/portal.ts';
+import type { PortalUser, StockItem } from '../types/portal.ts';
 import type { SessionUser } from '../types/user.ts';
 import {
   isAwaitingSupervisorApproval,
@@ -50,9 +50,6 @@ interface WorkspaceRailInput {
   t: Translate;
 }
 
-/** Invoices may still carry the legacy `stockRequestId` link instead of `requisitionId`. */
-type RailInvoice = Invoice & { stockRequestId?: string };
-
 function daysUntilExpiry(iso: string | null | undefined) {
   if (!iso) return 9999;
   return (new Date(iso).getTime() - Date.now()) / 86400000;
@@ -68,25 +65,6 @@ function navSegments(role: string) {
 function pickShortcuts(role: string, preferred: string[]) {
   const allowed = navSegments(role);
   return preferred.filter((s) => allowed.has(s)).slice(0, 6);
-}
-
-/** Proforma rows visible to finance after the clerk accepts the supplier proforma. */
-function proformaPastClerkAcceptance(inv: RailInvoice, requisitions: readonly Requisition[]) {
-  if (inv.type !== 'proforma') return true;
-  const rid = inv.requisitionId || inv.stockRequestId;
-  const r = rid ? requisitions.find((q) => q.id === rid) : null;
-  return r?.status !== 'proformaAwaitingClerk';
-}
-
-/** Proforma invoices in proformaReceived that the accountant may review (clerk accepted — requisition not proformaAwaitingClerk). */
-function accountantProformaReviewQueueCount(invoices: readonly RailInvoice[], requisitions: readonly Requisition[]) {
-  const reqById: Record<string, Requisition | undefined> = Object.fromEntries(requisitions.map((r) => [r.id, r]));
-  return invoices.filter((i) => {
-    if (i.type !== 'proforma' || i.status !== 'proformaReceived') return false;
-    const rid = i.requisitionId || i.stockRequestId;
-    const r = rid ? reqById[rid] : null;
-    return r && r.status !== 'proformaAwaitingClerk';
-  }).length;
 }
 
 function getActor(portalState: PortalWorkspaceState, user: SessionUser | null): PortalUser | undefined {
@@ -137,7 +115,6 @@ export function getWorkspaceRail({
   const supplierPipeline = reqs.filter((r) => isSentToSupplierWorkflow(r.status)).length;
   const rejectedReqs = reqs.filter((r) => isRejectedRequisition(r.status)).length;
   const invProformaRecv = invs.filter((i) => i.status === 'proformaReceived').length;
-  const invProformaRecvAccountant = accountantProformaReviewQueueCount(invs, reqs);
   const invProformaOk = invs.filter((i) => i.status === 'proformaApproved').length;
   const invPaid = invs.filter((i) => i.status === 'paid' || i.status === 'deliveryNoteAttached').length;
 
@@ -502,157 +479,7 @@ export function getWorkspaceRail({
     };
   }
 
-  /** Accountant */
-  if (role === 'accountant') {
-    if (segment === 'dashboard') {
-      return {
-        eyebrow: k ? 'Incamake' : 'On dashboard',
-        title: k ? 'Imari n\'inyemezabuguzi' : 'Finance cockpit',
-        metrics: [
-          { label: k ? 'Proforma' : 'Proformas to review', value: invProformaRecvAccountant },
-          { label: k ? 'Zemejwe' : 'Approved · pay next', value: invProformaOk },
-        ],
-        notify: null,
-        shortcuts: pickShortcuts(role, ['invoices', 'payments', 'approvals']),
-        actions: [{ segment: 'invoices', label: k ? 'Inyemezabuguzi' : 'Invoice desk', variant: 'primary' }],
-        tip: k
-          ? 'Tangira ku proforma zigeze vuba kugira ngo ubucometso bw’ubucuruzi burusheho.'
-          : 'Clear the oldest proformas first to unblock supplier fulfilment.',
-      };
-    }
-    if (segment === 'approvals') {
-      return {
-        eyebrow: k ? 'Kwemeza zitegereje' : 'On Pending Approval',
-        title: k ? 'Mbere y’inyemezabuguzi' : 'Pre-invoice gate',
-        metrics: [
-          { label: k ? 'Zitegereje' : 'Submitted reqs', value: submitted },
-          { label: k ? 'Ku bisabwa' : 'Open workflows', value: openReqs },
-        ],
-        notify: null,
-        shortcuts: pickShortcuts(role, ['invoices', 'payments', 'dashboard']),
-        actions: [{ segment: 'invoices', label: k ? 'Inyemezabuguzi' : 'Open invoices', variant: 'primary' }],
-        tip: k
-          ? 'Reba ko isaba ryemejwe na supaviseri mbere yo kwemeza kwishyura.'
-          : 'Confirm supervisor approval is on record before releasing funds.',
-      };
-    }
-    if (segment === 'invoices') {
-      return {
-        eyebrow: k ? 'Inyemezabuguzi' : 'On invoices',
-        title: k ? 'Isuzuma rya proforma' : 'Proforma review',
-        metrics: [
-          { label: k ? 'Zitegereje' : 'Awaiting decision', value: invProformaRecvAccountant },
-          { label: k ? 'Zemejwe' : 'Approved queue', value: invProformaOk },
-        ],
-        notify: null,
-        shortcuts: pickShortcuts(role, ['payments', 'reports', 'messages']),
-        actions: [{ segment: 'payments', label: k ? 'Kwishyura' : 'Payment run', variant: 'primary' }],
-        tip: k
-          ? 'Kana na makuru—abagenerwabikorwa babona impamvu mu rubuga rwabo.'
-          : 'Reject with a note so suppliers can revise without a brand-new requisition.',
-      };
-    }
-    if (segment === 'payments') {
-      return {
-        eyebrow: k ? 'Kwishyura' : 'On payments',
-        title: k ? 'Kohereza amafaranga' : 'Release funds',
-        metrics: [
-          { label: k ? 'Zitegereje kwishyura' : 'Ready to pay', value: invProformaOk },
-          { label: k ? 'Zishyuwe' : 'Marked paid', value: invs.filter((i) => i.status === 'paid' || i.status === 'closed').length },
-        ],
-        notify: null,
-        shortcuts: pickShortcuts(role, ['invoices', 'reports', 'dashboard']),
-        actions: [{ segment: 'invoices', label: k ? 'Inyemezabuguzi' : 'Back to invoices', variant: 'ghost' }],
-        tip: k
-          ? 'Nyuma yo kwishyura, umutanga serivisi ahabwa itangazo ryo kohereza inyandiko.'
-          : 'After pay, suppliers get a signal to upload delivery and final invoice.',
-      };
-    }
-    if (segment === 'reports') {
-      const ledgerInvoiceCount = invs.filter((i) => proformaPastClerkAcceptance(i, reqs)).length;
-      return {
-        eyebrow: k ? 'Raporo' : 'On supplier transactions',
-        title: k ? 'Imiturire' : 'Ledger-style view',
-        metrics: [
-          { label: k ? 'Inyemezabuguzi' : 'Invoices', value: ledgerInvoiceCount },
-          { label: k ? 'Zarangiye' : 'Closed', value: invs.filter((i) => i.status === 'closed').length },
-        ],
-        notify: null,
-        shortcuts: pickShortcuts(role, ['payments', 'invoices', 'messages']),
-        actions: [],
-        tip: k
-          ? 'Gereranya amafaranga yishyuwe n’ibisabwa byarangiye.'
-          : 'Match paid totals to closed requisitions for audit readiness.',
-      };
-    }
-    if (segment === 'messages') {
-      return {
-        eyebrow: k ? 'Ubutumwa' : 'On messages',
-        title: k ? 'Imari & abatanga serivisi' : 'Finance inbox',
-        metrics: [
-          { label: k ? 'Ubutumwa' : 'Threads', value: messageCount },
-          { label: k ? 'Amatangazo' : 'Alerts', value: notificationCount },
-        ],
-        notify: null,
-        shortcuts: pickShortcuts(role, ['invoices', 'payments']),
-        actions: [],
-        tip: k
-          ? 'Inzira: Biganiro → Ububiko → Amatangazo → Abantu.'
-          : 'Conversations for supplier threads; Repository for PDFs; Notifications for payment signals.',
-      };
-    }
-    if (segment === 'suppliers') {
-      const linkedCount = (company.linkedSupplierCompanyIds || []).length;
-      return {
-        eyebrow: k ? 'Abatanga serivisi' : 'Suppliers',
-        title: k ? 'Abatunzi' : 'Suppliers',
-        metrics: [
-          { label: k ? 'Bahuje n\'isoko' : 'Connected', value: linkedCount },
-          { label: k ? 'Bihari mu isoko' : 'In marketplace', value: portalState.marketplaceAvailableCount ?? 0 },
-        ],
-        notify: null,
-        shortcuts: pickShortcuts(role, ['dashboard', 'invoices', 'payments', 'supplier-directory']),
-        actions: [],
-        tip: k
-          ? 'Reba abatanga serivisi bifatanye n\'ikigo cyawe.'
-          : 'View the list of suppliers connected to your organization.',
-      };
-    }
-    if (segment === 'supplier-directory') {
-      const linkedCount = (company.linkedSupplierCompanyIds || []).length;
-      const availableCount = portalState.marketplaceAvailableCount ?? 0;
-      return {
-        eyebrow: k ? 'Isoko' : 'Marketplace',
-        title: k ? 'Abatunzi bemerewe' : 'Browse suppliers',
-        metrics: [
-          { label: k ? 'Konti zihujwe' : 'Linked accounts', value: linkedCount },
-          { label: k ? 'Bihari' : 'Available', value: availableCount },
-        ],
-        notify: null,
-        shortcuts: pickShortcuts(role, ['dashboard', 'invoices', 'payments', 'suppliers']),
-        actions: [
-          { segment: 'suppliers', label: k ? 'Reba abari mu kigo' : 'Your suppliers', variant: 'primary' }
-        ],
-        tip: k
-          ? 'Reba urutonde rw\'abatanga serivisi bifatanye n\'ikigo cyawe.'
-          : 'Review company details, contacts, and catalog size.',
-      };
-    }
-    return {
-      eyebrow: k ? 'Urupapuro' : 'Finance page',
-      title: k ? 'Imari' : 'Finance helper',
-      metrics: [
-        { label: k ? 'Proforma' : 'Proformas to review', value: invProformaRecvAccountant },
-        { label: k ? 'Zemejwe' : 'Approved · pay next', value: invProformaOk },
-      ],
-      notify: null,
-      shortcuts: pickShortcuts(role, ['dashboard', 'invoices', 'payments', 'messages']),
-      actions: [{ segment: 'invoices', label: k ? 'Inyemezabuguzi' : 'Invoices', variant: 'primary' }],
-      tip: k
-        ? 'Imari ikurikira inzira: isuzuma → kwishyura → gusohoka.'
-        : 'Follow the rail: review → pay → let suppliers close documents.',
-    };
-  }
+  /* The accountant workspace has no quick rail (focused skin, like supplier and supervisor). */
 
   /** Admin */
   if (role === 'admin') {

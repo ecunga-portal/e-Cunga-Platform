@@ -10,7 +10,7 @@ import PortalMessage from '../models/PortalMessage.js';
 import PortalNotification from '../models/PortalNotification.js';
 import ActivityLog from '../models/ActivityLog.js';
 import MasterStockItem from '../models/MasterStockItem.js';
-import { adoptExistingDepartments, listDepartments } from './department.service.js';
+import { adoptExistingDepartments, departmentKey, listDepartments } from './department.service.js';
 import { clerkCanAccessStockItem, portalRowVisibleToUser, requisitionScopeQuery } from './orgScope.service.js';
 import StockEditRequest, { type StockEditRequestRecord } from '../models/StockEditRequest.js';
 import type { UserRecord } from '../models/User.js';
@@ -319,6 +319,8 @@ function mapInvoice(i: InvoiceRecord) {
     paidAt: i.paidAt ? new Date(i.paidAt).toISOString() : '',
     notes: i.notes || '',
     installments: (i.installments || []).map((inst) => ({
+      /* Lets finance attach a proof to this one payment later. */
+      id: String((inst as { _id?: unknown })._id || ''),
       amount: Number(inst.amount || 0),
       paid: Boolean(inst.paid),
       paidAt: inst.paidAt ? new Date(inst.paidAt).toISOString() : '',
@@ -620,6 +622,22 @@ export async function buildPortalState(companyId: string, authUser: AuthUser) {
       let perms = Array.isArray(u.permissions) ? u.permissions : [];
       if (['clerk', 'accountant'].includes(u.role)) {
         perms = companySupervisorPermsMap[String(u.companyId)] || [];
+      }
+      /* The signed-in clerk sees their own row with the department chosen at sign-in,
+         so the clerk workspace scopes to that department. Other viewers are unaffected. */
+      if (role === 'clerk' && authUser?.sessionDepartmentId && String(u._id) === userId) {
+        return mapUser({
+          ...u,
+          permissions: perms,
+          companyName: companyNameLookup[u.companyId] || u.companyName || '',
+          department: authUser.department || '',
+          location: authUser.location || '',
+          /* Older clerk profiles keep the department in team; the dashboard title reads it. */
+          team:
+            u.team && departmentKey(u.team) === departmentKey(u.department)
+              ? authUser.department || ''
+              : u.team || '',
+        });
       }
       return mapUser({
         ...u,

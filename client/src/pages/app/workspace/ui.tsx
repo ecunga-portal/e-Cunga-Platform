@@ -504,11 +504,14 @@ export function PdfDropzone({
   disabled,
   title = 'Drop a PDF here or click to browse',
   hint = 'PDF only · up to 10 MB',
+  accept = 'application/pdf,.pdf',
 }: {
   onFile: (file: File) => void;
   disabled?: boolean;
   title?: string;
   hint?: string;
+  /** File types the picker offers (an `accept` attribute); PDF by default. */
+  accept?: string;
 }) {
   const [over, setOver] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -545,7 +548,7 @@ export function PdfDropzone({
       <input
         ref={inputRef}
         type="file"
-        accept="application/pdf,.pdf"
+        accept={accept}
         onChange={(e) => {
           const f = e.target.files?.[0];
           e.target.value = '';

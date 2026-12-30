@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar, Icon, Pill, cx, styles as s, type IconName } from '../workspace/ui.tsx';
-import { PRIORITY_META, compactMoney, stockLevel, ts, type SupplierOrder } from './supplierModel.ts';
+import { PRIORITY_META, money, stockLevel, ts, type SupplierOrder } from './supplierModel.ts';
 import { useOrderWindow } from './SupplierOrders.tsx';
 import { useSupplierWorkspace } from './useSupplierWorkspace.ts';
 
@@ -111,7 +111,7 @@ export default function SupplierOverview() {
           <span className={s.figTop}>
             <span className={s.figLabel}>Still to collect</span>
           </span>
-          <span className={s.figValue}>{compactMoney(d.outstanding, currency)}</span>
+          <span className={s.figValue}>{money(d.outstanding, currency)}</span>
           <span className={s.figSub}>{plural(d.unpaidCount, 'quotation')}</span>
         </button>
         <button type="button" className={s.fig} onClick={() => navigate(`${BASE}/inventory`)}>
@@ -178,7 +178,7 @@ export default function SupplierOverview() {
                     </span>
                   </span>
                   <span className={cx(s.apRight, s.apNum)} role="cell">
-                    {o.invoice ? compactMoney(o.amount, o.currency) : <span className={s.apSub}>Not quoted</span>}
+                    {o.invoice ? money(o.amount, o.currency) : <span className={s.apSub}>Not quoted</span>}
                   </span>
                   <span className={cx(s.apRight, s.apNum, days >= 7 && s.apLate)} role="cell">
                     {days ? plural(days, 'day') : 'Today'}
@@ -224,15 +224,15 @@ export default function SupplierOverview() {
                   <span className={s.payLegendLabel}>
                     <span className={cx(s.swatch, s.swatchPaid)} /> Received
                   </span>
-                  <span className={s.payLegendValue}>{compactMoney(d.received, currency)}</span>
+                  <span className={s.payLegendValue}>{money(d.received, currency)}</span>
                   <span className={s.payLegendSub}>{plural(d.paidCount, 'quotation')} paid in full</span>
                 </div>
                 <div className={s.payLegendItem}>
                   <span className={s.payLegendLabel}>
                     <span className={cx(s.swatch, s.swatchDue)} /> Still to collect
                   </span>
-                  <span className={s.payLegendValue}>{compactMoney(d.outstanding, currency)}</span>
-                  <span className={s.payLegendSub}>of {compactMoney(total, currency)} approved</span>
+                  <span className={s.payLegendValue}>{money(d.outstanding, currency)}</span>
+                  <span className={s.payLegendSub}>of {money(total, currency)} approved</span>
                 </div>
               </div>
             </div>
@@ -245,7 +245,7 @@ export default function SupplierOverview() {
                       <span className={s.prdName}>{o.facility}</span>
                       <span className={cx(s.prdMeta, s.ref)}>{o.ref}</span>
                     </span>
-                    <span className={s.payDueAmt}>{compactMoney(o.balance, o.currency)}</span>
+                    <span className={s.payDueAmt}>{money(o.balance, o.currency)}</span>
                   </button>
                 ))}
               </div>

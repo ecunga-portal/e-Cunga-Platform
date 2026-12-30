@@ -708,11 +708,22 @@ export async function attachPaymentProof(req: Request, res: Response) {
       return res.status(400).json({ error: 'paymentProofUrl is required.' });
     }
 
-    doc.paymentProofUrl = proofUrl;
+    /* With installmentId the proof belongs to that one part payment, not to the bill as a whole. */
+    const installmentId = String(req.body?.installmentId || '').trim();
+    if (installmentId) {
+      const inst = (doc.installments || []).find((x) => String((x as { _id?: unknown })._id) === installmentId);
+      if (!inst) return res.status(404).json({ error: 'That payment is not on this invoice.' });
+      if (!inst.paid) return res.status(400).json({ error: 'That payment has not been made yet.' });
+      inst.paymentProofUrl = proofUrl;
+      /* Older screens read the invoice-level proof only, so fill it when it is still empty. */
+      if (!doc.paymentProofUrl) doc.paymentProofUrl = proofUrl;
+    } else {
+      doc.paymentProofUrl = proofUrl;
+    }
     await doc.save();
 
     await logActivity(doc.companyId, req.user.id, 'invoice.payment_proof_attached', {
-      meta: { invoiceId: doc._id },
+      meta: { invoiceId: doc._id, ...(installmentId ? { installmentId } : {}) },
     });
 
     const reqDoc = doc.requisitionId ? await Requisition.findById(doc.requisitionId) : null;

@@ -44,7 +44,12 @@ function resolvedScope(req: { user?: { role?: string }; query: { scope?: unknown
   return ALLOWED_SCOPES.has(role) ? role : 'clerk';
 }
 
+/** Clerk only: the department chosen at sign-in, so insights follow the session department. */
 /** GET /api/insights/workspace?scope=&language=eng|kiny&refresh=1 */
+function clerkSessionScope(req: Request) {
+  return req.user?.sessionDepartmentId ? { department: req.user.department, location: req.user.location } : null;
+}
+
 export async function getWorkspaceInsight(req: Request, res: Response) {
   const companyId = req.user.companyId;
   if (!companyId) {
@@ -53,7 +58,9 @@ export async function getWorkspaceInsight(req: Request, res: Response) {
 
   const scope = resolvedScope(req);
   const language = String(req.query.language || 'eng').toLowerCase() === 'kiny' ? 'kiny' : 'eng';
-  const cacheKey = `${companyId}|${scope}|${language}`;
+  /* A clerk working in a department chosen at sign-in gets insights for that department only. */
+  const sessionDepartment = req.user.sessionDepartmentId ? `|${req.user.id}|${req.user.sessionDepartmentId}` : '';
+  const cacheKey = `${companyId}|${scope}|${language}${sessionDepartment}`;
   if (String(req.query.refresh || '') === '1') {
     insightCache.delete(cacheKey);
   }
@@ -75,7 +82,7 @@ export async function getWorkspaceInsight(req: Request, res: Response) {
 
   let metrics: WorkspaceSnapshot['metrics'] | null = null;
   try {
-    const snapshot = await buildWorkspaceSnapshot(companyId, scope, req.user.id);
+    const snapshot = await buildWorkspaceSnapshot(companyId, scope, req.user.id, clerkSessionScope(req));
     metrics = snapshot.metrics;
     const hasKey = Boolean(process.env.GEMINI_API_KEY?.trim());
 
@@ -135,7 +142,7 @@ export async function getWorkspaceInsight(req: Request, res: Response) {
     let metricsOut = metrics;
     if (!metricsOut) {
       try {
-        const snap = await buildWorkspaceSnapshot(companyId, scope, req.user.id);
+        const snap = await buildWorkspaceSnapshot(companyId, scope, req.user.id, clerkSessionScope(req));
         metricsOut = snap.metrics;
       } catch {
         /* ignore */
@@ -198,7 +205,7 @@ export async function chatWithInsights(req: Request, res: Response) {
   const language = String(qLang || 'eng').toLowerCase() === 'kiny' ? 'kiny' : 'eng';
 
   try {
-    const snapshot = await buildWorkspaceSnapshot(companyId, scope, req.user.id);
+    const snapshot = await buildWorkspaceSnapshot(companyId, scope, req.user.id, clerkSessionScope(req));
     const model = process.env.GEMINI_MODEL?.trim() || 'gemini-1.5-flash';
     const GEMINI_URL_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
 

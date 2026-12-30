@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext.tsx';
+import { useAuth, type DepartmentChoice } from '../../context/AuthContext.tsx';
+import SelectMenu from '../../components/auth/SelectMenu.tsx';
 import { ApiError, setSession } from '../../api/client.ts';
 import { useI18n } from '../../i18n/I18nContext.tsx';
 import GoogleButton from '../../components/auth/GoogleButton.tsx';
@@ -22,6 +23,9 @@ export default function LoginPage() {
   const [needsActivation, setNeedsActivation] = useState(false);
   const [loading, setLoading] = useState(false);
   const [remember, setRemember] = useState(false);
+  const [departmentChoice, setDepartmentChoice] = useState<DepartmentChoice | null>(null);
+  const [departmentId, setDepartmentId] = useState('');
+  const [departmentMissing, setDepartmentMissing] = useState(false);
 
   const from = useMemo(() => {
     const state: unknown = location.state;
@@ -80,8 +84,16 @@ export default function LoginPage() {
     }
     setLoading(true);
     try {
-      const nextUser = await login({ email, password });
-      navigate(from || `/app/${nextUser.role}/dashboard`, { replace: true });
+      const result = await login({ email, password });
+      if ('requiresDepartment' in result) {
+        const assigned = result.assignedDepartment.trim().toLowerCase();
+        const preselected = result.departments.find((d) => d.name.trim().toLowerCase() === assigned);
+        setDepartmentChoice(result);
+        setDepartmentId(preselected?.id || '');
+        setDepartmentMissing(false);
+        return;
+      }
+      navigate(from || `/app/${result.role}/dashboard`, { replace: true });
     } catch (err) {
       const body = err instanceof ApiError ? err.body : null;
       if (body?.code === 'PENDING_COMPANY_APPROVAL') {
@@ -105,8 +117,98 @@ export default function LoginPage() {
     }
   }
 
+  async function handleDepartmentSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError('');
+    if (!departmentId) {
+      setDepartmentMissing(true);
+      return;
+    }
+    setLoading(true);
+    try {
+      const result = await login({ email, password, departmentId });
+      if ('requiresDepartment' in result) {
+        setDepartmentChoice(result);
+        return;
+      }
+      navigate(from || `/app/${result.role}/dashboard`, { replace: true });
+    } catch (err) {
+      const body = err instanceof ApiError ? err.body : null;
+      setError(body?.error || (err instanceof Error && err.message) || t('auth.loginFail'));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function backToCredentials() {
+    setDepartmentChoice(null);
+    setDepartmentId('');
+    setDepartmentMissing(false);
+    setError('');
+  }
+
   const emailMissing = submitted && !email.trim();
   const passwordMissing = submitted && !password;
+
+  if (departmentChoice) {
+    const departmentOptions = [
+      { value: '', label: t('auth.clerkDepartmentPlaceholder') },
+      ...departmentChoice.departments.map((d) => ({
+        value: d.id,
+        label: d.location ? `${d.name} — ${d.location}` : d.name,
+      })),
+    ];
+    return (
+      <div className={styles.page}>
+        <div className={styles.intro}>
+          <h1 className={styles.title}>{t('auth.clerkDepartmentHeading')}</h1>
+          <p className={styles.lead}>
+            {departmentChoice.companyName
+              ? t('auth.clerkDepartmentLead', { company: departmentChoice.companyName })
+              : t('auth.clerkDepartmentLeadNoCompany')}
+          </p>
+        </div>
+
+        {error ? (
+          <p className={styles.alert} role="alert">
+            {error}
+          </p>
+        ) : null}
+
+        <form className={styles.form} onSubmit={handleDepartmentSubmit} noValidate>
+          <div className={styles.field}>
+            <label id="login-department-label" htmlFor="login-department" className={styles.label}>
+              {t('auth.clerkDepartmentLabel')}
+            </label>
+            <SelectMenu
+              id="login-department"
+              labelledBy="login-department-label"
+              value={departmentId}
+              options={departmentOptions}
+              onChange={(value) => {
+                setDepartmentId(value);
+                if (value) setDepartmentMissing(false);
+              }}
+            />
+            {departmentMissing ? (
+              <p id="login-department-error" className={styles.fieldError}>
+                {t('auth.clerkDepartmentRequired')}
+              </p>
+            ) : null}
+          </div>
+
+          <div className={styles.actions}>
+            <button type="submit" className={styles.primary} disabled={loading} aria-busy={loading || undefined}>
+              {loading ? t('auth.signingIn') : t('auth.clerkDepartmentContinue')}
+            </button>
+            <button type="button" className={styles.outline} onClick={backToCredentials} disabled={loading}>
+              {t('auth.clerkDepartmentBack')}
+            </button>
+          </div>
+        </form>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.page}>

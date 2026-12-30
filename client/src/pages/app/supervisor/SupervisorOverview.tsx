@@ -5,7 +5,7 @@ import {
   PRIORITY_META,
   PRIORITY_RANK,
   STAGE_META,
-  compactMoney,
+  money,
   daysWaiting,
   departmentKey,
   needsDepartment,
@@ -111,7 +111,7 @@ export default function SupervisorOverview() {
           <span className={s.figTop}>
             <span className={s.figLabel}>Owed to suppliers</span>
           </span>
-          <span className={s.figValue}>{compactMoney(d.owedTotal, currency)}</span>
+          <span className={s.figValue}>{money(d.owedTotal, currency)}</span>
           <span className={s.figSub}>{plural(d.owedCount, 'invoice')}</span>
         </button>
         <button type="button" className={s.fig} onClick={() => navigate(`${BASE}/inventory?level=low`)}>
@@ -177,7 +177,7 @@ export default function SupervisorOverview() {
                     </span>
                   </span>
                   <span className={cx(s.apRight, s.apNum)} role="cell">
-                    {p.amount ? compactMoney(p.amount, p.currency) : <span className={s.apSub}>Not given</span>}
+                    {p.amount ? money(p.amount, p.currency) : <span className={s.apSub}>Not given</span>}
                   </span>
                   <span className={cx(s.apRight, s.apNum, days >= 7 && s.apLate)} role="cell">
                     {days ? plural(days, 'day') : 'Today'}

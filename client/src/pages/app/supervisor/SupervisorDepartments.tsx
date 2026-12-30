@@ -12,7 +12,7 @@ import {
   OPEN_STAGES,
   ROLE_META,
   STOCK_LEVEL_META,
-  compactMoney,
+  money,
   departmentKey,
   needsDepartment,
   plural,
@@ -162,7 +162,7 @@ export default function SupervisorDepartments() {
                     </span>
                     <span className={s.deptFoot}>
                       <span className={s.prdDim}>Spent this month</span>
-                      <span className={s.num}>{compactMoney(x.spentThisMonth, currency)}</span>
+                      <span className={s.num}>{money(x.spentThisMonth, currency)}</span>
                     </span>
                   </button>
                 );
@@ -238,7 +238,7 @@ function DepartmentDetail({ department: d, onBack }: { department: Department; o
       <section className={s.figRow} aria-label={`${d.name} summary`}>
         <Figure dark label="People" value={x.members.length} sub={x.members.length === x.active.length ? 'All active' : `${x.active.length} active`} />
         <Figure label="Open requests" value={x.open.length} sub={`${plural(x.requests.length, 'request')} in total`} />
-        <Figure label="Spent this month" value={compactMoney(x.spentThisMonth, currency)} sub="Quoted value of approved requests" />
+        <Figure label="Spent this month" value={money(x.spentThisMonth, currency)} sub="Quoted value of approved requests" />
         <Figure label="Low or out of stock" value={x.low.length} sub={`of ${plural(x.items.length, 'item')}`} />
       </section>
 
