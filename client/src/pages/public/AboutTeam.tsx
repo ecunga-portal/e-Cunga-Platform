@@ -50,7 +50,7 @@ function TeamCard({ member }: { member: TeamMember }) {
   );
 }
 
-/* Meet the team: one card per person: a large photo (or initials), name, role, a short bio and an optional LinkedIn link */
+/* Meet the team: one card per person: a square photo (or initials), name, role, a short bio and an optional LinkedIn link */
 export default function AboutTeam() {
   const { t } = useI18n();
   if (TEAM.length === 0) return null;
