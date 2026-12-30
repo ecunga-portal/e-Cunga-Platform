@@ -13,6 +13,7 @@ router.post('/stock-edit-requests/:id/review', requireRoles('supervisor', 'admin
 router.get('/:id', requirePermission('inventory:read', 'inventory:write'), stockController.getStockItem);
 router.post('/', requireRoles('clerk', 'supervisor', 'admin'), requirePermission('inventory:write'), stockController.createStockItem);
 router.post('/:id/consume', requireRoles('clerk', 'admin'), requirePermission('inventory:write'), stockController.consumeStockItem);
+router.post('/:id/restock', requireRoles('clerk', 'admin'), requirePermission('inventory:write'), stockController.restockStockItem);
 router.patch('/:id', requireRoles('clerk', 'supervisor', 'admin'), requirePermission('inventory:write'), stockController.updateStockItem);
 router.delete('/:id', requireRoles('clerk', 'supervisor', 'admin'), requirePermission('inventory:write'), stockController.deleteStockItem);
 

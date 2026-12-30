@@ -1,4 +1,3 @@
-import { ConfirmModal } from '../../components/ConfirmModal.tsx';
 import { EditDraftRequisitionModal } from '../../components/EditDraftRequisitionModal.tsx';
 import React, {
   useEffect,
@@ -1614,9 +1613,158 @@ export function ClerkBillItemModal({ isOpen, onClose }: { isOpen: boolean; onClo
   );
 }
 
+function RestockBoxIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width={14} height={14} fill="none" aria-hidden>
+      <path d="M3.5 7.5 12 3.5l8.5 4v9L12 20.5l-8.5-4v-9Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+      <path d="M3.5 7.5 12 11.5l8.5-4M12 11.5v9" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+      <path d="M12 14v4M10 16h4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/**
+ * Clerk restock dialog (GitHub issue #2): add received quantity to an existing item
+ * without editing the item or uploading supporting documents.
+ */
+function ClerkRestockModal({ item, onClose }: { item: StockItem; onClose: () => void }) {
+  const { t } = useI18n();
+  const { restockStockItem } = usePortalData();
+  const { showFlash } = useFlash();
+  const titleId = useId();
+  const quantityRef = useRef<HTMLInputElement | null>(null);
+  const [quantity, setQuantity] = useState('');
+  const [batchNumber, setBatchNumber] = useState('');
+  const [expiryDate, setExpiryDate] = useState('');
+  const [note, setNote] = useState('');
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    quantityRef.current?.focus();
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') onClose();
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  const current = Number(item.quantity || 0);
+  const received = Number(quantity);
+  const validReceived = quantity.trim() !== '' && Number.isFinite(received) && received > 0;
+  const unit = item.unit || '';
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!validReceived) {
+      setError(t('app.clerk.restockInvalidQuantity'));
+      return;
+    }
+    setSaving(true);
+    setError('');
+    try {
+      await restockStockItem({
+        itemId: item.id,
+        quantity: received,
+        note: note.trim(),
+        batchNumber: batchNumber.trim(),
+        expiryDate: expiryDate.trim(),
+      });
+      showFlash(t('app.clerk.restockSuccess', { name: item.name, quantity: received, unit }), 'ok');
+      onClose();
+    } catch (ex) {
+      setError((ex instanceof Error && ex.message) || t('app.clerk.restockFailed'));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className={ui.modalOverlay} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <div className={ui.modalCard} style={{ maxWidth: '480px' }}>
+        <div className={ui.modalHead}>
+          <h2 className={ui.modalTitle} id={titleId}>
+            {t('app.clerk.restockTitle')}
+          </h2>
+          <button type="button" className={ui.modalClose} onClick={onClose} aria-label={t('app.clerk.restockClose')}>
+            <CloseIcon size={18} />
+          </button>
+        </div>
+        <form className={ui.modalForm} onSubmit={handleSubmit} noValidate>
+          {error ? <p className={ui.err} role="alert">{error}</p> : null}
+          <div className={ui.modalFormGrid}>
+            <p style={{ margin: 0, color: 'var(--ec-text)', fontWeight: 700 }}>{item.name}</p>
+            <p style={{ margin: '-0.6rem 0 0', color: 'var(--ec-muted)', fontSize: '0.85rem', lineHeight: 1.45 }}>
+              {t('app.clerk.restockLead')}
+            </p>
+            <p style={{ margin: 0, color: 'var(--ec-text)', fontSize: '0.9rem' }}>
+              {t('app.clerk.restockCurrent')}: <strong>{current} {unit}</strong>
+              {validReceived ? (
+                <span style={{ color: 'var(--ec-muted)' }}>
+                  {'  '}&middot;{'  '}{t('app.clerk.restockNewQuantity')}: <strong style={{ color: 'var(--ec-text)' }}>{current + received} {unit}</strong>
+                </span>
+              ) : null}
+            </p>
+            <label className={ui.materialsField}>
+              <span>{t('app.clerk.restockQuantity')}{unit ? ' (' + unit + ')' : ''}</span>
+              <input
+                ref={quantityRef}
+                className={ui.materialsInput}
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="any"
+                value={quantity}
+                onChange={(e) => setQuantity(e.target.value)}
+                required
+              />
+            </label>
+            <label className={ui.materialsField}>
+              <span>{t('app.clerk.restockBatch')}</span>
+              <input
+                className={ui.materialsInput}
+                value={batchNumber}
+                placeholder={item.batchNumber || ''}
+                onChange={(e) => setBatchNumber(e.target.value)}
+              />
+            </label>
+            <label className={ui.materialsField}>
+              <span>{t('app.clerk.restockExpiry')}</span>
+              <input
+                className={ui.materialsInput}
+                type="date"
+                value={expiryDate}
+                onChange={(e) => setExpiryDate(e.target.value)}
+              />
+            </label>
+            <label className={ui.materialsField}>
+              <span>{t('app.clerk.restockNote')}</span>
+              <textarea
+                className={ui.materialsTextarea}
+                rows={2}
+                value={note}
+                placeholder={t('app.clerk.restockNotePlaceholder')}
+                onChange={(e) => setNote(e.target.value)}
+              />
+            </label>
+          </div>
+          <div className={ui.modalActions}>
+            <button type="button" className={ui.modalSecondaryBtn} onClick={onClose} disabled={saving}>
+              {t('app.clerk.restockCancel')}
+            </button>
+            <button type="submit" className={ui.modalPrimaryBtn} disabled={saving}>
+              {saving ? t('app.clerk.restockSaving') : t('app.clerk.restockSubmit')}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
 export const ClerkInventory = React.memo(function ClerkInventory() {
   const { t } = useI18n();
-  const { state, deleteStockItem } = usePortalData();
+  const { state } = usePortalData();
   const { user } = useAuth();
   const navigate = useNavigate();
   const actor = useClerkActor(state, user);
@@ -1629,9 +1777,7 @@ export const ClerkInventory = React.memo(function ClerkInventory() {
   const [selectedIds, setSelectedIds] = useState(() => new Set<string>());
   const [selectedDetailItem, setSelectedDetailItem] = useState<StockItem | null>(null);
   const [insightDismissed, setInsightDismissed] = useState(false);
-  const [deleteBusyId] = useState('');
-  const [deleteError, setDeleteError] = useState('');
-  const [deletingItem, setDeletingItem] = useState<StockItem | null>(null);
+  const [restockItem, setRestockItem] = useState<StockItem | null>(null);
   const shellSearch = useShellSearchQuery();
   const selectAllRef = useRef<HTMLInputElement | null>(null);
 
@@ -1791,36 +1937,9 @@ export const ClerkInventory = React.memo(function ClerkInventory() {
     navigate('/app/clerk/materials', { state: { prefillReqLines: lines } });
   }
 
-  function handleDeleteItem(item: StockItem | null | undefined) {
-    if (!item?.id) return;
-    setDeletingItem(item);
-  }
-
   return (
     <div className={ui.inventoryBoard}>
-      <ConfirmModal
-        isOpen={Boolean(deletingItem)}
-        title="Delete Item"
-        message={`Delete "${deletingItem?.name}"? This cannot be undone.`}
-        confirmText="Delete"
-        onConfirm={async () => {
-          if (!deletingItem) return; // the modal is only open while an item is set
-          setDeleteError('');
-          try {
-            await deleteStockItem(deletingItem.id);
-            setSelectedIds((prev) => {
-              const next = new Set(prev);
-              next.delete(deletingItem.id);
-              return next;
-            });
-            if (selectedDetailItem?.id === deletingItem.id) setSelectedDetailItem(null);
-          } catch (e) {
-            setDeleteError((e instanceof Error && e.message) || 'Failed to delete item.');
-            throw e;
-          }
-        }}
-        onClose={() => setDeletingItem(null)}
-      />
+      {restockItem ? <ClerkRestockModal item={restockItem} onClose={() => setRestockItem(null)} /> : null}
       <div className={ui.inventoryHeader}>
         <h1 className={ui.inventoryTitle}>{t('app.clerk.inventoryTitle')}</h1>
         <div className={ui.inventoryHeaderSub}>
@@ -1861,8 +1980,6 @@ export const ClerkInventory = React.memo(function ClerkInventory() {
             : '0 items'}
         </span>
       </div>
-
-      {deleteError ? <p className={ui.formError}>{deleteError}</p> : null}
 
       {selectedIds.size > 0 ? (
         <div className={ui.inventorySelectionBar} role="status">
@@ -1919,8 +2036,6 @@ export const ClerkInventory = React.memo(function ClerkInventory() {
             const pendingRequest = (state.stockEditRequests || []).find(
               (r) => r.stockItemId === item.id && r.status === 'pending'
             );
-            const itemCreatedAt = item.createdAt || item.updatedAt || new Date();
-            const isOlderThan24h = (Date.now() - new Date(itemCreatedAt).getTime()) > 24 * 60 * 60 * 1000;
 
             return (
               <article key={item.id} className={ui.inventoryRow}>
@@ -1993,12 +2108,11 @@ export const ClerkInventory = React.memo(function ClerkInventory() {
                   <button
                     type="button"
                     className={ui.inventoryActionBtn}
-                    aria-label={`Delete ${item.name}`}
-                    title={isOlderThan24h ? `Cannot delete items older than 24 hours` : `Delete ${item.name}`}
-                    disabled={deleteBusyId === item.id || isOlderThan24h}
-                    onClick={() => handleDeleteItem(item)}
+                    aria-label={t('app.clerk.restockAction') + ' ' + item.name}
+                    title={t('app.clerk.restockAction') + ' ' + item.name}
+                    onClick={() => setRestockItem(item)}
                   >
-                    <TrashIcon />
+                    <RestockBoxIcon />
                   </button>
                 </div>
               </article>

@@ -148,6 +148,15 @@ interface PortalMessageInput {
   body?: string;
 }
 
+export interface RestockStockInput {
+  itemId: string;
+  /** Received quantity to add (must be greater than zero). */
+  quantity: number;
+  note?: string;
+  batchNumber?: string;
+  expiryDate?: string;
+}
+
 export interface PortalActions {
   refreshPortalState: (options?: { force?: boolean }) => Promise<void>;
   addStockItem: (payload: JsonPatch, actorId?: string) => Promise<void>;
@@ -155,6 +164,7 @@ export interface PortalActions {
   updateStockItem: (itemId: string, payload: JsonPatch) => Promise<unknown>;
   deleteStockItem: (itemId: string) => Promise<void>;
   consumeStockItem: (input: ConsumeStockInput, actorId?: string) => Promise<void>;
+  restockStockItem: (input: RestockStockInput) => Promise<void>;
   createRequisition: (payload: RequisitionInput) => Promise<void>;
   reviewRequisition: (
     requisitionId: string,
@@ -515,6 +525,18 @@ export function PortalStateProvider({ children }: { children: ReactNode }) {
       requireApiWorkspace(portalUsesLive);
       await apiFetch(`/stock/${encodeURIComponent(itemId)}`, {
         method: 'DELETE',
+      });
+      await refreshPortalState({ force: true });
+    },
+    [portalUsesLive, refreshPortalState]
+  );
+
+  const restockStockItem = useCallback<PortalActions['restockStockItem']>(
+    async ({ itemId, quantity, note, batchNumber, expiryDate }) => {
+      requireApiWorkspace(portalUsesLive);
+      await apiFetch('/stock/' + encodeURIComponent(itemId) + '/restock', {
+        method: 'POST',
+        body: JSON.stringify({ quantity, note, batchNumber, expiryDate }),
       });
       await refreshPortalState({ force: true });
     },
@@ -1035,6 +1057,7 @@ export function PortalStateProvider({ children }: { children: ReactNode }) {
       updateStockItem,
       deleteStockItem,
       consumeStockItem,
+      restockStockItem,
       createRequisition,
       reviewRequisition,
       clerkProformaReview,
@@ -1088,6 +1111,7 @@ export function PortalStateProvider({ children }: { children: ReactNode }) {
       updateStockItem,
       deleteStockItem,
       consumeStockItem,
+      restockStockItem,
       createRequisition,
       reviewRequisition,
       clerkProformaReview,

@@ -74,6 +74,8 @@ export function describeActivityEntry(
       return withItem('app.activity.stockItemDeleted');
     case 'stock.item.consumed':
       return withItem('app.activity.stockItemConsumed');
+    case 'stock.item.restocked':
+      return withItem('app.activity.stockItemRestocked');
     case 'stock.auto_requisition':
       return withItem('app.activity.stockAutoRequisition');
     case 'stock.fulfilled_from_requisition':
