@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.tsx';
-import { useFlash } from '../../context/FlashContext.tsx';
 import { ApiError, setSession } from '../../api/client.ts';
 import { useI18n } from '../../i18n/I18nContext.tsx';
-import GoogleIcon from '../../components/auth/GoogleIcon.tsx';
+import GoogleButton from '../../components/auth/GoogleButton.tsx';
 import PasswordInput from '../../components/auth/PasswordInput.tsx';
 import styles from '../../components/auth/AuthForm.module.css';
 
@@ -24,17 +23,11 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [remember, setRemember] = useState(false);
 
-  const { flash } = useFlash();
   const from = useMemo(() => {
     const state: unknown = location.state;
     const value = state && typeof state === 'object' && 'from' in state ? state.from : null;
     return typeof value === 'string' && value ? value : null;
   }, [location.state]);
-
-  /** Same-origin `/api/...` or `VITE_API_URL` — avoids broken links on ecunga.com when env omits API host. */
-  function startOAuth() {
-    flash(t('shell.comingSoon'), 'ok');
-  }
 
   // OAuth token still occasionally appended to /login (legacy); primary flow uses /auth/callback.
   useEffect(() => {
@@ -205,10 +198,8 @@ export default function LoginPage() {
           <button type="submit" className={styles.primary} disabled={loading} aria-busy={loading || undefined}>
             {loading ? t('auth.signingIn') : t('auth.loginTitle')}
           </button>
-          <button type="button" className={styles.outline} onClick={startOAuth}>
-            <GoogleIcon />
-            {t('auth.continueGoogle')}
-          </button>
+          {/* New Google emails come back on sign-up, with the name and email filled in. */}
+          <GoogleButton label={t('auth.continueGoogle')} />
         </div>
       </form>
 

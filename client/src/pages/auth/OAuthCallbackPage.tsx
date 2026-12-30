@@ -1,12 +1,17 @@
 import { useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { setSession } from '../../api/client.ts';
+import { useI18n } from '../../i18n/I18nContext.tsx';
+import AuthSplitLayout from '../../layouts/AuthSplitLayout.tsx';
+import form from '../../components/auth/AuthForm.module.css';
+import styles from './OAuthCallbackPage.module.css';
 
 /**
- * Google/Microsoft OAuth redirects here with ?token= (see server auth.routes).
+ * Google/Microsoft OAuth redirects here with ?token= (see server finishOAuth).
  * Store JWT in session (same as email login) and hard-navigate so Auth bootstraps cleanly.
  */
 export default function OAuthCallbackPage() {
+  const { t } = useI18n();
   const [params] = useSearchParams();
   const navigate = useNavigate();
 
@@ -25,5 +30,12 @@ export default function OAuthCallbackPage() {
     navigate('/login', { replace: true });
   }, [params, navigate]);
 
-  return <p style={{ padding: '2rem', textAlign: 'center' }}>Signing you in…</p>;
+  return (
+    <AuthSplitLayout>
+      <div className={styles.status} role="status">
+        <span className={`${form.spinner} ${styles.spinner}`} aria-hidden />
+        <p className={form.wait}>{t('auth.oauthSigningIn')}</p>
+      </div>
+    </AuthSplitLayout>
+  );
 }

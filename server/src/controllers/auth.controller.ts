@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import crypto from 'node:crypto';
-import { signAuthToken } from '../utils/authToken.js';
+import { signAuthToken, verifyGoogleSignupToken } from '../utils/authToken.js';
 import { errorMessage } from '../utils/errors.js';
 import { isDatabaseReady } from '../config/database.js';
 import bcrypt from 'bcryptjs';
@@ -18,7 +18,7 @@ import PasswordReset from '../models/PasswordReset.js';
 import InviteCredentialSetup from '../models/InviteCredentialSetup.js';
 import { createAndEmailInviteOtp, generateInviteOtp6 } from '../services/inviteCredentials.service.js';
 import { logActivity } from '../services/activityLog.service.js';
-import { handleGoogleCallback, handleMicrosoftCallback } from '../services/oauth.service.js';
+import { handleGoogleCallback, handleMicrosoftCallback, OAuthUserError, type OAuthResult } from '../services/oauth.service.js';
 import { getOAuthConfig, generateOAuthState, isOAuthConfigured } from '../config/oauth.js';
 import { configureCloudinary, isCloudinaryConfigured, uploadBufferToCloudinary } from '../config/cloudinary.js';
 import { sendWelcomeEmail } from '../services/email/system.emails.js';
@@ -88,8 +88,23 @@ export async function login(req: Request, res: Response) {
 
 export async function register(req: Request, res: Response) {
   try {
-    const { companyName, fullName, email, password, industry, role, phone, location, position } = req.body || {};
-    let { logoUrl } = req.body || {};
+    const { companyName, fullName, industry, role, phone, location, position, googleToken } = req.body || {};
+    let { email, password, logoUrl } = req.body || {};
+
+    // Signing up with Google: the email is the one Google verified, and there is no password to choose.
+    // The account gets a random one (a password can be set later through "Forgot password").
+    if (googleToken) {
+      try {
+        email = verifyGoogleSignupToken(String(googleToken));
+      } catch {
+        return res.status(400).json({
+          error: 'Your Google sign-up expired. Choose "Sign up with Google" again, or use a password.',
+          code: 'GOOGLE_SIGNUP_EXPIRED',
+        });
+      }
+      password = crypto.randomBytes(32).toString('hex');
+    }
+
     if (!companyName || !fullName || !email || !password || !role) {
       return res.status(400).json({ error: 'Missing required registration fields.' });
     }
@@ -505,70 +520,99 @@ export async function resetPassword(req: Request, res: Response) {
   });
 }
 
+/** Public site origin, without a trailing slash. */
+function clientUrl() {
+  return String(process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/+$/, '');
+}
+
+/** One cookie from the request (the server has no cookie parser). */
+function readCookie(req: Request, name: string) {
+  const pair = req.headers.cookie
+    ?.split(';')
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(`${name}=`));
+  return pair ? decodeURIComponent(pair.slice(name.length + 1)) : undefined;
+}
+
+/** Shows the reason when the person can act on it; anything else (network, Google, bugs) gets a generic message. */
+function oauthErrorMessage(error: unknown, provider: string) {
+  return error instanceof OAuthUserError ? error.message : `${provider} sign-in didn't work. Please try again, or use your email and password.`;
+}
+
+function redirectToLoginError(res: Response, message: string) {
+  res.redirect(`${clientUrl()}/login?error=${encodeURIComponent(message)}`);
+}
+
+/** Guards the OAuth round trip against forged callbacks. Secure whenever the API is served over https. */
+function setOAuthStateCookie(res: Response, state: string) {
+  res.cookie('oauth_state', state, {
+    httpOnly: true,
+    secure: String(process.env.API_URL || '').startsWith('https://'),
+    sameSite: 'lax',
+    maxAge: 10 * 60 * 1000,
+  });
+}
+
+/** Signed in → the app. No account yet → sign-up, with the name and Google-verified email filled in. */
+function finishOAuth(res: Response, result: OAuthResult) {
+  if (result.kind === 'signedIn') {
+    return res.redirect(`${clientUrl()}/auth/callback?token=${result.token}`);
+  }
+  const params = new URLSearchParams({ google: result.signupToken, name: result.fullName, email: result.email });
+  return res.redirect(`${clientUrl()}/register?${params.toString()}`);
+}
+
 export function startGoogleOAuth(_req: Request, res: Response) {
-  const clientUrl = String(process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/+$/, '');
   const config = getOAuthConfig();
   const clientId = config.google.clientID;
   if (!isOAuthConfigured('google') || !clientId) {
-    return res.redirect(
-      `${clientUrl}/login?error=${encodeURIComponent('Google sign-in is not configured. Use email and password, or ask your administrator.')}`
-    );
+    return redirectToLoginError(res, 'Google sign-in is not configured. Use email and password, or ask your administrator.');
   }
-  
+
   const state = generateOAuthState();
-  
-  // Store state in session or cookie (simplified here)
-  res.cookie('oauth_state', state, { httpOnly: true, secure: false, maxAge: 600000 }); // 10 minutes
-  
+  setOAuthStateCookie(res, state);
+
   const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
   authUrl.searchParams.set('client_id', clientId);
   authUrl.searchParams.set('redirect_uri', config.google.callbackURL);
   authUrl.searchParams.set('response_type', 'code');
   authUrl.searchParams.set('scope', config.google.scope.join(' '));
   authUrl.searchParams.set('state', state);
-  
+  authUrl.searchParams.set('prompt', 'select_account');
+
   res.redirect(authUrl.toString());
 }
 
 export async function googleOAuthCallback(req: Request, res: Response) {
   try {
-    const { code, state } = req.query;
-    const storedState = req.cookies.oauth_state;
-    
-    if (!state || state !== storedState) {
-      return res.status(400).json({ error: 'Invalid state parameter' });
-    }
-    
+    const { code, state, error } = req.query;
+    // Cancelled on Google's screen: back to sign in, no error message needed.
+    if (error === 'access_denied') return res.redirect(`${clientUrl()}/login`);
+
+    const storedState = readCookie(req, 'oauth_state');
     res.clearCookie('oauth_state');
-    
+    if (!state || state !== storedState) {
+      return redirectToLoginError(res, 'Google sign-in took too long or was interrupted. Please try again.');
+    }
     if (typeof code !== 'string') throw new Error('Missing authorization code.');
-    const result = await handleGoogleCallback(code, String(state));
-    
-    // Redirect to frontend with token
-    const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
-    res.redirect(`${clientUrl}/auth/callback?token=${result.token}`);
+
+    finishOAuth(res, await handleGoogleCallback(code, String(state)));
   } catch (error) {
     console.error('[auth] Google OAuth error:', error);
-    const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
-    res.redirect(`${clientUrl}/login?error=${encodeURIComponent(errorMessage(error))}`);
+    redirectToLoginError(res, oauthErrorMessage(error, 'Google'));
   }
 }
 
 // Microsoft OAuth routes
 export function startMicrosoftOAuth(_req: Request, res: Response) {
-  const clientUrl = String(process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/+$/, '');
   const config = getOAuthConfig();
   const clientId = config.microsoft.clientID;
   if (!isOAuthConfigured('microsoft') || !clientId) {
-    return res.redirect(
-      `${clientUrl}/login?error=${encodeURIComponent('Microsoft sign-in is not configured. Use email and password, or ask your administrator.')}`
-    );
+    return redirectToLoginError(res, 'Microsoft sign-in is not configured. Use email and password, or ask your administrator.');
   }
-  
+
   const state = generateOAuthState();
-  
-  // Store state in session or cookie (simplified here)
-  res.cookie('oauth_state', state, { httpOnly: true, secure: false, maxAge: 600000 }); // 10 minutes
+  setOAuthStateCookie(res, state);
   
   const authUrl = new URL(config.microsoft.authorizationURL);
   authUrl.searchParams.set('client_id', clientId);
@@ -583,7 +627,7 @@ export function startMicrosoftOAuth(_req: Request, res: Response) {
 export async function microsoftOAuthCallback(req: Request, res: Response) {
   try {
     const { code, state } = req.query;
-    const storedState = req.cookies.oauth_state;
+    const storedState = readCookie(req, 'oauth_state');
     
     if (!state || state !== storedState) {
       return res.status(400).json({ error: 'Invalid state parameter' });
@@ -592,14 +636,9 @@ export async function microsoftOAuthCallback(req: Request, res: Response) {
     res.clearCookie('oauth_state');
     
     if (typeof code !== 'string') throw new Error('Missing authorization code.');
-    const result = await handleMicrosoftCallback(code, String(state));
-    
-    // Redirect to frontend with token
-    const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
-    res.redirect(`${clientUrl}/auth/callback?token=${result.token}`);
+    finishOAuth(res, await handleMicrosoftCallback(code, String(state)));
   } catch (error) {
     console.error('[auth] Microsoft OAuth error:', error);
-    const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
-    res.redirect(`${clientUrl}/login?error=${encodeURIComponent(errorMessage(error))}`);
+    redirectToLoginError(res, oauthErrorMessage(error, 'Microsoft'));
   }
 }

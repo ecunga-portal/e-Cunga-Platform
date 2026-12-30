@@ -1,0 +1,13 @@
+.status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ec-space-4);
+  font-family: var(--ec-font-brand);
+}
+
+.spinner.spinner {
+  width: 28px;
+  height: 28px;
+  border-width: 3px;
+}
