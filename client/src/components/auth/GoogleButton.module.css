@@ -1,0 +1,10 @@
+/* After a click, while the browser leaves for Google. */
+.busy {
+  cursor: progress;
+  color: var(--ec-color-text-secondary);
+}
+
+.busy:hover {
+  background: var(--ec-color-surface);
+  border-color: var(--ec-color-border-warm-strong);
+}

@@ -1,12 +1,14 @@
 import { Link } from 'react-router-dom';
 import { NavGlyph, type NavGlyphName } from '../../components/site/NavGlyph.tsx';
 import { useI18n } from '../../i18n/I18nContext.tsx';
+import AboutTeam from './AboutTeam.tsx';
 import styles from './AboutPage.module.css';
 
 /*
  * /about: who eCunga is, why it exists, and who it serves.
  * All copy comes from what the company already says about itself
- * (the home page's About text); no invented numbers, team or customers.
+ * (the home page's About text); no invented numbers or customers.
+ * The team section (AboutTeam) lists real people from teamMembers.ts only.
  * The "who we serve" cards lead to /facilities and /suppliers, and the page
  * closes quietly on white (no card), unlike the other pages' closings.
  */
@@ -102,6 +104,8 @@ export default function AboutPage() {
           </div>
         </div>
       </section>
+
+      <AboutTeam />
 
       <section className={styles.ctaBand} aria-labelledby="about-cta">
         <div className={`${styles.inner} ${styles.ctaInner}`}>

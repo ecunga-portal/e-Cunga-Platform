@@ -50,8 +50,28 @@ export function signAuthToken(user: TokenSubject) {
 /** Verifies the signature and expiry. Throws on an invalid token. */
 export function verifyAuthToken(token: string): AuthTokenPayload {
   const payload = jwt.verify(token, JWT_SECRET);
-  if (typeof payload === 'string') {
+  // Other tokens signed with the same secret (Google sign-up) carry a `purpose` and never sign anyone in.
+  if (typeof payload === 'string' || payload.purpose) {
     throw new Error('Unexpected token payload.');
   }
   return payload as AuthTokenPayload;
+}
+
+const GOOGLE_SIGNUP = 'google-signup';
+
+/**
+ * Proof that Google verified this email, for someone who has no account yet.
+ * Registration accepts it instead of a password; it expires after 30 minutes.
+ */
+export function signGoogleSignupToken(email: string, fullName: string) {
+  return jwt.sign({ purpose: GOOGLE_SIGNUP, email, fullName }, JWT_SECRET, { expiresIn: '30m' });
+}
+
+/** Returns the Google-verified email. Throws if the token is invalid, expired or of another kind. */
+export function verifyGoogleSignupToken(token: string): string {
+  const payload = jwt.verify(token, JWT_SECRET);
+  if (typeof payload === 'string' || payload.purpose !== GOOGLE_SIGNUP || typeof payload.email !== 'string') {
+    throw new Error('Unexpected token payload.');
+  }
+  return payload.email;
 }

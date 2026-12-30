@@ -2,11 +2,11 @@ import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ApiError } from '../../api/client.ts';
 import { useAuth } from '../../context/AuthContext.tsx';
-import { useFlash } from '../../context/FlashContext.tsx';
 import { useI18n } from '../../i18n/I18nContext.tsx';
 import AuthSplitLayout from '../../layouts/AuthSplitLayout.tsx';
 import LogoUpload from '../../components/auth/LogoUpload.tsx';
 import AuthShowcase from '../../components/auth/AuthShowcase.tsx';
+import GoogleButton from '../../components/auth/GoogleButton.tsx';
 import GoogleIcon from '../../components/auth/GoogleIcon.tsx';
 import PasswordMatch from '../../components/auth/PasswordMatch.tsx';
 import PasswordStrength, { passwordMeetsRules } from '../../components/auth/PasswordStrength.tsx';
@@ -54,6 +54,8 @@ interface RegisterForm {
   email: string;
   password: string;
   confirmPassword: string;
+  /** Set after "Sign up with Google": proves the email, and replaces the password. */
+  googleToken: string;
 }
 
 type FieldName = keyof RegisterForm | 'agree';
@@ -72,7 +74,7 @@ const LAST_STEP = SIGN_UP_STEPS.length - 1;
 
 /** What survives a refresh. Passwords and the logo file never leave memory. */
 const DRAFT_KEY = 'ecunga-signup-draft';
-const DRAFT_FIELDS = ['role', 'companyName', 'industry', 'fullName', 'position', 'phone', 'email'] as const;
+const DRAFT_FIELDS = ['role', 'companyName', 'industry', 'fullName', 'position', 'phone', 'email', 'googleToken'] as const;
 
 const EMPTY_FORM: RegisterForm = {
   role: 'supervisor',
@@ -85,6 +87,7 @@ const EMPTY_FORM: RegisterForm = {
   email: '',
   password: '',
   confirmPassword: '',
+  googleToken: '',
 };
 
 function loadDraft(): RegisterForm {
@@ -105,7 +108,6 @@ function loadDraft(): RegisterForm {
 export default function RegisterPage() {
   const { t } = useI18n();
   const { user, bootstrapping, register } = useAuth();
-  const { flash } = useFlash();
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const step = Math.max(0, STEP_PATHS.findIndex((path) => path === pathname.replace(/\/$/, '')));
@@ -128,7 +130,22 @@ export default function RegisterPage() {
     const match = INDUSTRY_VALUES.find((v) => INDUSTRY_LABEL_KEY[v] === ind);
     if (match) setForm((prev) => ({ ...prev, industry: match }));
     if (params.get('as') === 'supplier') setForm((prev) => ({ ...prev, role: 'supplier' }));
-  }, [search]);
+
+    // Back from Google with no account yet (see server finishOAuth): the name and verified
+    // email are filled in and there is no password to choose, so go straight to onboarding.
+    const googleToken = params.get('google');
+    if (googleToken) {
+      setForm((prev) => ({
+        ...prev,
+        googleToken,
+        fullName: params.get('name') || prev.fullName,
+        email: params.get('email') || prev.email,
+        password: '',
+        confirmPassword: '',
+      }));
+      navigate(STEP_PATHS[1], { replace: true });
+    }
+  }, [search, navigate]);
 
   // Keep a draft so a refresh mid-way doesn't lose what was typed.
   useEffect(() => {
@@ -158,12 +175,16 @@ export default function RegisterPage() {
     position: form.position.trim() ? undefined : t('auth.signUpPositionRequired'),
     phone: form.phone.trim() ? undefined : t('auth.signUpPhoneRequired'),
     email: form.email.trim() ? undefined : t('auth.signInEmailRequired'),
-    password: !form.password
+    password: form.googleToken
+      ? undefined
+      : !form.password
       ? t('auth.signUpPasswordRequired')
       : passwordMeetsRules(form.password)
         ? undefined
         : t('auth.signUpPasswordWeak'),
-    confirmPassword: !form.confirmPassword
+    confirmPassword: form.googleToken
+      ? undefined
+      : !form.confirmPassword
       ? t('auth.signUpConfirmRequired')
       : form.confirmPassword !== form.password
         ? t('auth.pwdMismatch')
@@ -204,7 +225,8 @@ export default function RegisterPage() {
         companyName: form.companyName.trim(),
         fullName: form.fullName.trim(),
         email: form.email.trim(),
-        password: form.password,
+        password: form.googleToken ? undefined : form.password,
+        googleToken: form.googleToken || undefined,
         role: form.role,
         industry: form.industry,
         position: form.position.trim(),
@@ -219,6 +241,8 @@ export default function RegisterPage() {
       }
       navigate(`/app/${result.role}/dashboard`, { replace: true });
     } catch (err) {
+      // An expired Google sign-up falls back to choosing a password (the account screen).
+      if (err instanceof ApiError && err.body?.code === 'GOOGLE_SIGNUP_EXPIRED') update('googleToken', '');
       setError((err instanceof ApiError && err.body?.error) || (err instanceof Error && err.message) || t('auth.registerFail'));
     } finally {
       setLoading(false);
@@ -310,16 +334,29 @@ export default function RegisterPage() {
               </label>
               <input
                 {...fieldProps('email')}
-                className={styles.input}
+                className={form.googleToken ? `${styles.input} ${rp.locked}` : styles.input}
                 type="text"
                 autoComplete="username"
                 value={form.email}
                 onChange={(e) => update('email', e.target.value)}
                 placeholder={t('auth.phEmailOrPhone')}
+                readOnly={Boolean(form.googleToken)}
               />
               {fieldError('email')}
             </div>
 
+            {form.googleToken ? (
+              <p className={rp.googleNote}>
+                <GoogleIcon />
+                <span>
+                  {t('auth.signUpGoogleNote')}{' '}
+                  <button type="button" className={`${styles.textLink} ${rp.linkButton}`} onClick={() => update('googleToken', '')}>
+                    {t('auth.signUpUsePassword')}
+                  </button>
+                </span>
+              </p>
+            ) : (
+            <>
             <div className={styles.field}>
               <label htmlFor="signup-password" className={styles.label}>
                 {t('auth.password')}
@@ -363,6 +400,8 @@ export default function RegisterPage() {
                   <PasswordMatch id="signup-confirm-match" matches={passwordsMatch} />
                 ) : null)}
             </div>
+            </>
+            )}
 
           </>
         ) : null}
@@ -515,11 +554,11 @@ export default function RegisterPage() {
             <button type="submit" className={styles.primary}>
               {t('auth.signUpGetStarted')}
             </button>
-            {/* Google can't create accounts yet; once it can, it skips this screen and pre-fills the name. */}
-            <button type="button" className={styles.outline} onClick={() => flash(t('shell.comingSoon'), 'ok')}>
-              <GoogleIcon />
-              {t('auth.signUpGoogle')}
-            </button>
+            {/* Google signs existing accounts in; for a new email it comes back here with the name
+                and email filled in and skips the password (see the `google` param above). */}
+            {form.googleToken ? null : (
+              <GoogleButton label={t('auth.signUpGoogle')} />
+            )}
           </div>
         ) : (
           <div className={rp.stepActions}>

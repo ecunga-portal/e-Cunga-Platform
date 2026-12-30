@@ -17,6 +17,30 @@
   color: var(--ec-color-text-secondary);
 }
 
+/* Loading spinner (Google button, "Signing you in"). */
+.spinner {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--ec-color-border);
+  border-top-color: var(--ec-color-action);
+  border-radius: var(--ec-radius-full);
+  animation: spin 800ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* No spinning under reduced motion: the label still says what's happening. */
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+
 /* Heading */
 .intro {
   display: flex;

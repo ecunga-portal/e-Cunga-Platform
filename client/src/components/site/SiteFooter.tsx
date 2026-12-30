@@ -170,9 +170,6 @@ export default function SiteFooter() {
           <Link to="/terms">{t('marketing.terms')}</Link>
           <Link to="/cookies">{t('marketing.cookies')}</Link>
           <Link to="/security">{t('marketing.securityAssurance')}</Link>
-          <a href="https://uwaberatelesphore.netlify.app/" target="_blank" rel="noopener noreferrer" aria-label={t('marketing.footerDeveloper')}>
-            &lt;/&gt;
-          </a>
         </div>
       </div>
     </footer>

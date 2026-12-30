@@ -82,7 +82,14 @@ export async function authenticateMongoUser(identifier: unknown, password: unkno
   if (!row) return { ok: false };
   const ok = await bcrypt.compare(String(password || ''), row.passwordHash);
   if (!ok) return { ok: false };
+  return checkCanSignIn(row);
+}
 
+/**
+ * Whether a user whose identity is already proven (password or Google) may sign in:
+ * activated, company approved and account enabled.
+ */
+export async function checkCanSignIn(row: HydratedDocument<UserRecord>): Promise<AuthenticateResult> {
   const company = await Company.findById(row.companyId).lean();
   if (row.invitePending) {
     return {

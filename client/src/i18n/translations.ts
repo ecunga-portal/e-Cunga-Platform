@@ -330,7 +330,6 @@ const eng = {
     "footerNewsletterOk": "You're subscribed.",
     "footerNewsletterError": "Could not subscribe. Please try again.",
     "footerWhatsapp": "Chat on WhatsApp",
-    "footerDeveloper": "Site developer",
     "help": {
       "title": "Help center",
       "subtitle": "Quick answers, or talk to our team.",
@@ -441,7 +440,22 @@ const eng = {
     "ctaBody": "Tell us about your organization and we'll walk you through the portal.",
     "ctaPrimary": "Book a demo",
     "ctaSecondary": "Get started",
-    "location": "Kigali, Rwanda"
+    "location": "Kigali, Rwanda",
+    "team": {
+      "title": "Meet the team",
+      "lead": "The people building eCunga.",
+      "linkedinLabel": "{name} on LinkedIn",
+      "fistonRole": "CEO and Founder",
+      "fistonBio": "Fiston is the Founder and CEO of eCunga. He leads the company's vision and oversees its direction as it builds a platform to simplify supply management for healthcare facilities and organizations.",
+      "josephRole": "Software Development Lead",
+      "josephBio": "Joseph leads software development at eCunga, focusing on backend development and the systems that power the platform. He also has an interest in DevOps and building reliable software infrastructure.",
+      "telesphoreRole": "Software Developer",
+      "telesphoreBio": "Telesphore is a full-stack developer with experience building booking websites and staff dashboards for businesses in Kigali. He contributes to the development of eCunga's platform.",
+      "shinaRole": "Software Developer",
+      "shinaBio": "Shina works on eCunga's frontend development, building the interfaces and features that users interact with. Her focus is on making the platform clear, practical and easy to navigate.",
+      "remyRole": "Graphics and Business Branding Lead",
+      "remyBio": "Remy leads graphics and business branding at eCunga. He works on the company's visual identity and branding, helping shape how eCunga presents itself across its platforms."
+    }
   },
   "seo": {
     "home": {
@@ -785,6 +799,8 @@ const eng = {
     "signInRemember": "Remember for 30 days",
     "signingIn": "Signing in…",
     "continueGoogle": "Continue with Google",
+    "googleOpening": "Opening Google…",
+    "oauthSigningIn": "Signing you in…",
     "show": "Show",
     "hide": "Hide",
     "signInHeading": "Welcome back",
@@ -900,6 +916,8 @@ const eng = {
     "signUpBack": "Back",
     "signUpGetStarted": "Create account",
     "signUpGoogle": "Sign up with Google",
+    "signUpGoogleNote": "You're signing up with Google, so there's no password to choose.",
+    "signUpUsePassword": "Use a password instead",
     "signUpPasswordRequired": "Create a password.",
     "signUpPasswordWeak": "Your password needs to meet all four checks below.",
     "signUpConfirmRequired": "Type your password again.",
