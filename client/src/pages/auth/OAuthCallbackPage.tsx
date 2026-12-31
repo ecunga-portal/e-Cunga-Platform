@@ -9,6 +9,7 @@ import styles from './OAuthCallbackPage.module.css';
 /**
  * Google/Microsoft OAuth redirects here with ?token= (see server finishOAuth).
  * Store JWT in session (same as email login) and hard-navigate so Auth bootstraps cleanly.
+ * A clerk gets ?department= instead and chooses today's department on sign-in first.
  */
 export default function OAuthCallbackPage() {
   const { t } = useI18n();
@@ -17,7 +18,13 @@ export default function OAuthCallbackPage() {
 
   useEffect(() => {
     const token = params.get('token');
+    const departmentToken = params.get('department');
     const error = params.get('error');
+    if (departmentToken) {
+      // Passed in history state, so the token doesn't stay in the address bar.
+      navigate('/login', { replace: true, state: { departmentToken } });
+      return;
+    }
     if (token) {
       setSession(token, null);
       window.location.replace(`${window.location.origin}/app`);

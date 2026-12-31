@@ -1,6 +1,7 @@
 import CtaBand from '../../components/home/CtaBand.tsx';
 import FacilityFixes from '../../components/home/FacilityFixes.tsx';
 import FacilityHeroArt from '../../components/home/FacilityHeroArt.tsx';
+import FacilityHeroFlow from '../../components/home/FacilityHeroFlow.tsx';
 import FacilitySteps from '../../components/home/FacilitySteps.tsx';
 import SectorSection from '../../components/home/SectorSection.tsx';
 import PageHero from '../../components/site/PageHero.tsx';
@@ -9,8 +10,8 @@ import styles from './AudiencePages.module.css';
 
 /*
  * /facilities: for the organizations that buy.
- * Bento hero (title across the top; the lead and buttons on a plum tile beside
- * a stock overview on a warm tile) · what changes, problem by problem
+ * Bento hero (title across the top; the lead, the five steps and buttons on a
+ * plum tile beside a stock overview on a warm tile) · what changes, problem by problem
  * (band) · the five steps at a glance (white) · sectors (band) · an open,
  * card-free call to action (white).
  */
@@ -30,7 +31,9 @@ export default function FacilitiesPage() {
           { to: '/contact?topic=demo', label: t('facilitiesPage.secondary') },
         ]}
         art={<FacilityHeroArt />}
-      />
+      >
+        <FacilityHeroFlow />
+      </PageHero>
       <FacilityFixes />
       <FacilitySteps />
       <SectorSection />

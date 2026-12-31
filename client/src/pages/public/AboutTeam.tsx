@@ -23,39 +23,42 @@ function TeamCard({ member }: { member: TeamMember }) {
 
   return (
     <li className={`${styles.member} ${styles.reveal}`}>
-      {member.photo ? (
-        <img className={styles.portrait} src={member.photo} alt="" width={640} height={800} loading="lazy" decoding="async" />
-      ) : (
-        <span className={styles.portrait} aria-hidden>
-          {initials(member.name)}
-        </span>
-      )}
-      <div className={styles.memberBody}>
-        <h3 className={styles.memberName}>{member.name}</h3>
-        <p className={styles.memberRole}>{t(`aboutPage.team.${member.id}Role`)}</p>
-        <p className={styles.memberBio}>{t(`aboutPage.team.${member.id}Bio`)}</p>
-        {member.linkedin && (
-          <a
-            className={styles.memberLink}
-            href={member.linkedin}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={t('aboutPage.team.linkedinLabel', { name: member.name })}
-          >
-            <LinkedInLogo />
-          </a>
+      <div className={styles.memberHead}>
+        {member.photo ? (
+          <img className={styles.portrait} src={member.photo} alt="" width={72} height={72} loading="lazy" decoding="async" />
+        ) : (
+          <span className={styles.portrait} aria-hidden>
+            {initials(member.name)}
+          </span>
         )}
+        <div className={styles.memberId}>
+          <h3 className={styles.memberName}>{member.name}</h3>
+          <p className={styles.memberRole}>{t(`aboutPage.team.${member.id}Role`)}</p>
+        </div>
       </div>
+      <blockquote className={styles.memberQuote}>
+        <p>“{t(`aboutPage.team.${member.id}Quote`)}”</p>
+      </blockquote>
+      <p className={styles.memberBio}>{t(`aboutPage.team.${member.id}Bio`)}</p>
+      {member.linkedin && (
+        <a
+          className={styles.memberLink}
+          href={member.linkedin}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={t('aboutPage.team.linkedinLabel', { name: member.name })}
+        >
+          <LinkedInLogo />
+        </a>
+      )}
     </li>
   );
 }
 
-/* Meet the team: one card per person: a large photo (or initials), name, role, a short bio and an optional LinkedIn link */
+/* Meet the team: one card per person, three per row: a small round photo (or initials) beside the name and role, their quote, a short bio and, at the bottom, an optional LinkedIn link */
 export default function AboutTeam() {
   const { t } = useI18n();
   if (TEAM.length === 0) return null;
-  // 4 per row on wide screens when it fills rows better than 3 (4 people, or 7 and up)
-  const wide = TEAM.length === 4 || TEAM.length >= 7;
 
   return (
     <section className={`${styles.section} ${styles.sectionWarm}`} aria-labelledby="about-team">
@@ -66,7 +69,7 @@ export default function AboutTeam() {
           </h2>
           <p className={styles.muted}>{t('aboutPage.team.lead')}</p>
         </header>
-        <ul className={`${styles.team} ${wide ? styles.teamWide : ''}`}>
+        <ul className={styles.team}>
           {TEAM.map((m) => (
             <TeamCard key={m.id} member={m} />
           ))}

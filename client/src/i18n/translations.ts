@@ -446,15 +446,20 @@ const eng = {
       "lead": "The people building eCunga.",
       "linkedinLabel": "{name} on LinkedIn",
       "fistonRole": "CEO and Founder",
-      "fistonBio": "Fiston is the Founder and CEO of eCunga. He leads the company's vision and oversees its direction as it builds a platform to simplify supply management for healthcare facilities and organizations.",
+      "fistonBio": "Irene Fiston Hirwa is the Founder and CEO of eCunga. He leads the company's vision and growth, working to improve how healthcare facilities manage supplies and access essential resources through technology.",
+      "fistonQuote": "Every great innovation begins with the courage to challenge the way things have always been done.",
       "josephRole": "Software Development Lead",
-      "josephBio": "Joseph leads software development at eCunga, focusing on backend development and the systems that power the platform. He also has an interest in DevOps and building reliable software infrastructure.",
+      "josephBio": "Joseph Maniragaba leads software development at eCunga, focusing on backend systems and the technical foundation of the platform. He is also interested in DevOps and building reliable systems that support the company's growth.",
+      "josephQuote": "Working on eCunga brings me closer to my dream: technology that serves the community. Not just software, but a tool that helps health facilities work better.",
       "telesphoreRole": "Software Developer",
-      "telesphoreBio": "Telesphore is a full-stack developer with experience building booking websites and staff dashboards for businesses in Kigali. He contributes to the development of eCunga's platform.",
+      "telesphoreBio": "Telesphore Uwabera is a full-stack software developer with experience building web applications, including booking platforms and staff management dashboards. He works across frontend and backend development to create practical solutions that meet business needs.",
+      "telesphoreQuote": "Health facilities cannot serve patients well without the right supplies at the right time. Technology should make that simple.",
       "shinaRole": "Software Developer",
-      "shinaBio": "Shina works on eCunga's frontend development, building the interfaces and features that users interact with. Her focus is on making the platform clear, practical and easy to navigate.",
+      "shinaBio": "Shina Atete Mpeta is a software developer focused on building user-facing features and interfaces at eCunga. She works on making the platform accessible, intuitive, and easy for healthcare organizations to use.",
+      "shinaQuote": "When suppliers can see exactly what facilities need, the right supplies reach clients sooner.",
       "remyRole": "Graphics and Business Branding Lead",
-      "remyBio": "Remy leads graphics and business branding at eCunga. He works on the company's visual identity and branding, helping shape how eCunga presents itself across its platforms."
+      "remyBio": "Remy Kwizera Mugabo leads graphics and business branding at eCunga. He contributes to the company's visual identity and helps shape how eCunga communicates its brand across different platforms.",
+      "remyQuote": "A brand people trust starts with a product that keeps its promises."
     }
   },
   "seo": {
@@ -564,7 +569,7 @@ const eng = {
       "title": "Questions, answered",
       "lead": "Can't find what you're looking for?",
       "contact": "Talk to our team",
-      "q1": "Who is eCunga Portal for?",
+      "q1": "Who is eCunga for?",
       "a1": "Organizations in Rwanda that buy supplies, starting with hospitals and clinics and including hotels, shops and public institutions, and the suppliers who serve them.",
       "q2": "How do we get started?",
       "a2": "Register your company and add your details. Our team reviews every registration, and you can sign in once it's approved.",
@@ -577,7 +582,7 @@ const eng = {
       "a5": "Plans are billed monthly or yearly in Rwandan francs (FRW), and every plan starts with a one-month free trial.",
       "more5": "See plans and prices",
       "q6": "Is it available in Kinyarwanda?",
-      "a6": "Not yet. We're translating eCunga Portal into Kinyarwanda; for now it's in English."
+      "a6": "Not yet. We're translating eCunga into Kinyarwanda; for now it's in English."
     },
     "journey": {
       "byHealth": "Requested by the pharmacy",
@@ -813,6 +818,12 @@ const eng = {
     "clerkDepartmentRequired": "Select your department to continue.",
     "clerkDepartmentContinue": "Continue",
     "clerkDepartmentBack": "Back to sign in",
+    "clerkDepartmentBackToUsual": "Back",
+    "clerkUsualHeading": "Working in {department} today?",
+    "clerkUsualLead": "{department} is your usual department at {company}. If your supervisor moved you for today, choose where you're working.",
+    "clerkUsualLeadNoCompany": "{department} is your usual department. If your supervisor moved you for today, choose where you're working.",
+    "clerkUsualContinue": "Yes, continue in {department}",
+    "clerkUsualOther": "No, I'm in another department today",
     "flowItem": "Examination gloves, 40 boxes",
     "flowStatus": "Approved",
     "flowRequested": "Requested by Facility A",
@@ -1150,6 +1161,13 @@ const eng = {
     "sentTitle": "Message sent",
     "sentLead": "Thanks for getting in touch. We'll reply to {email} within one business day.",
     "sentHome": "Back to home"
+  },
+  "legalPage": {
+    "docsLabel": "Legal documents",
+    "onThisPage": "On this page",
+    "helpTitle": "Questions about this document?",
+    "helpBody": "Send us a message, or email us at",
+    "helpContact": "Contact us"
   },
   "legal": {
     "privacyTitle": "Privacy policy",
@@ -1953,6 +1971,12 @@ const kiny = {
     "clerkDepartmentRequired": "Hitamo ishami ryawe kugira ngo ukomeze.",
     "clerkDepartmentContinue": "Komeza",
     "clerkDepartmentBack": "Subira ku kwinjira",
+    "clerkDepartmentBackToUsual": "Subira inyuma",
+    "clerkUsualHeading": "Uyu munsi urakorera muri {department}?",
+    "clerkUsualLead": "{department} ni ryo shami usanzwe ukoreramo muri {company}. Niba umuyobozi wawe yaguhinduriye ishami uyu munsi, hitamo aho ukorera.",
+    "clerkUsualLeadNoCompany": "{department} ni ryo shami usanzwe ukoreramo. Niba umuyobozi wawe yaguhinduriye ishami uyu munsi, hitamo aho ukorera.",
+    "clerkUsualContinue": "Yego, komeza muri {department}",
+    "clerkUsualOther": "Oya, uyu munsi ndi mu rindi shami",
     "checking": "Gusuzuma sesiyo…",
     "loginTitle": "Murakaza neza",
     "loginSubtitle": "Injira ukomeze gucunga urwo ruziga rw'ububiko.",

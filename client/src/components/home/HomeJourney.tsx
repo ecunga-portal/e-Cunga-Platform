@@ -144,10 +144,6 @@ export default function HomeJourney({ journey }: HomeJourneyProps) {
 
             <div className={styles.stageColumn} data-journey="stage-column">
               <div className={styles.stage} data-journey="stage" data-step={activeStep}>
-                {/* Sits above the card, so the travelling card still lands on the stage box. */}
-                <p className={styles.stageCount} aria-hidden>
-                  <strong>{pad2(activeIndex + 1)}</strong> / {pad2(FLOW_STEPS.length)}
-                </p>
                 <RequisitionCard step={activeStep} />
               </div>
             </div>

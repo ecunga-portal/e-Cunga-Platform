@@ -17,6 +17,8 @@
 
 .title {
   max-width: 20ch;
+  margin-inline: auto;
+  text-align: center;
   font-size: var(--ec-fs-4xl);
   line-height: var(--ec-lh-4xl);
   font-weight: var(--ec-fw-bold);

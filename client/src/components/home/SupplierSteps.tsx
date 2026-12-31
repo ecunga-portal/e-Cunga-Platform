@@ -3,9 +3,10 @@ import SupplierInboxArt from './SupplierInboxArt.tsx';
 import styles from './SupplierSteps.module.css';
 
 /*
- * /suppliers: how it works for a supplier, in three numbered cards on the
- * band, beside the supplier's request inbox (hidden on phones). Each
- * registration waits for admin approval, so step one says so.
+ * /suppliers: how it works for a supplier. A centred title, then three
+ * numbered cards beside the supplier's request inbox (hidden on phones),
+ * both the same height. Each registration waits for admin approval, so
+ * step one says so.
  */
 
 const STEPS = ['register', 'list', 'answer'] as const;
@@ -21,22 +22,25 @@ export default function SupplierSteps() {
             {t('suppliersPage.stepsTitle')}
           </h2>
           <p className={styles.lead}>{t('suppliersPage.stepsLead')}</p>
+        </header>
+
+        <div className={styles.body}>
           <div className={styles.art} aria-hidden>
             <SupplierInboxArt />
           </div>
-        </header>
 
-        <ol className={styles.steps}>
-          {STEPS.map((key, i) => (
-            <li key={key} className={styles.step}>
-              <span className={styles.number} aria-hidden>
-                {i + 1}
-              </span>
-              <h3 className={styles.stepTitle}>{t(`suppliersPage.steps.${key}Title`)}</h3>
-              <p className={styles.stepBody}>{t(`suppliersPage.steps.${key}Body`)}</p>
-            </li>
-          ))}
-        </ol>
+          <ol className={styles.steps}>
+            {STEPS.map((key, i) => (
+              <li key={key} className={styles.step}>
+                <span className={styles.number} aria-hidden>
+                  {i + 1}
+                </span>
+                <h3 className={styles.stepTitle}>{t(`suppliersPage.steps.${key}Title`)}</h3>
+                <p className={styles.stepBody}>{t(`suppliersPage.steps.${key}Body`)}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
       </div>
     </section>
   );

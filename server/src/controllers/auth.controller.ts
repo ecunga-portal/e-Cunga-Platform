@@ -1,11 +1,13 @@
 import type { Request, Response } from 'express';
 import crypto from 'node:crypto';
-import { signAuthToken, verifyGoogleSignupToken } from '../utils/authToken.js';
+import { signAuthToken, verifyDepartmentChoiceToken, verifyGoogleSignupToken } from '../utils/authToken.js';
 import { errorMessage } from '../utils/errors.js';
 import { isDatabaseReady } from '../config/database.js';
 import bcrypt from 'bcryptjs';
 import {
   authenticateMongoUser,
+  checkCanSignIn,
+  type AuthenticateResult,
   createMongoWorkspaceUser,
   createMongoSupplierUser,
   toAuthUser,
@@ -40,14 +42,31 @@ export function getDemoCredentials(_req: Request, res: Response) {
 }
 
 export async function login(req: Request, res: Response) {
-  const { email, password, departmentId } = req.body || {};
+  const { email, password, departmentId, departmentToken } = req.body || {};
   if (!isDatabaseReady()) {
     return res.status(503).json({
       error: 'Sign-in requires a configured database (MONGODB_URI).',
       code: 'DATABASE_UNAVAILABLE',
     });
   }
-  const result = await authenticateMongoUser(email, password);
+  /* A clerk who signed in with Google sends the department token (see finishOAuth) instead of
+     email and password; the sign-in checks are run again, then the department steps are the same. */
+  let result: AuthenticateResult;
+  if (departmentToken) {
+    let userId: string;
+    try {
+      userId = verifyDepartmentChoiceToken(String(departmentToken));
+    } catch {
+      return res.status(401).json({
+        error: 'Your Google sign-in expired. Choose "Continue with Google" again.',
+        code: 'GOOGLE_SIGNIN_EXPIRED',
+      });
+    }
+    const row = await User.findById(userId);
+    result = row ? await checkCanSignIn(row) : { ok: false };
+  } else {
+    result = await authenticateMongoUser(email, password);
+  }
   if (!result.ok && result.rejectedCompany) {
     return res.status(403).json({
       error: result.message,
@@ -604,10 +623,16 @@ function setOAuthStateCookie(res: Response, state: string) {
   });
 }
 
-/** Signed in → the app. No account yet → sign-up, with the name and Google-verified email filled in. */
+/**
+ * Signed in → the app. A clerk → sign-in, to choose today's department.
+ * No account yet → sign-up, with the name and Google-verified email filled in.
+ */
 function finishOAuth(res: Response, result: OAuthResult) {
   if (result.kind === 'signedIn') {
     return res.redirect(`${clientUrl()}/auth/callback?token=${result.token}`);
+  }
+  if (result.kind === 'chooseDepartment') {
+    return res.redirect(`${clientUrl()}/auth/callback?department=${result.departmentToken}`);
   }
   const params = new URLSearchParams({ google: result.signupToken, name: result.fullName, email: result.email });
   return res.redirect(`${clientUrl()}/register?${params.toString()}`);

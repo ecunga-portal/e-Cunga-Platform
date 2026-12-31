@@ -1,4 +1,4 @@
-/* Home FAQ: heading on the left, questions on the right */
+/* Home FAQ: a centred heading, the questions in one narrow column under it */
 
 .section {
   padding: var(--ec-section-y) 0;
@@ -11,20 +11,20 @@
 }
 
 .inner {
-  display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-  align-items: start;
-  gap: var(--ec-space-16);
-  width: min(var(--ec-container), 100% - 2 * var(--ec-gutter));
+  display: flex;
+  flex-direction: column;
+  gap: var(--ec-space-10);
+  width: min(var(--ec-container-narrow), 100% - 2 * var(--ec-gutter));
   margin-inline: auto;
 }
 
 .head {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: var(--ec-space-3);
+  text-align: center;
 }
-
 
 .title {
   font-size: var(--ec-fs-4xl);
@@ -35,8 +35,8 @@
 }
 
 .lead {
-  font-size: var(--ec-fs-md);
-  line-height: var(--ec-lh-md);
+  font-size: var(--ec-fs-lg);
+  line-height: var(--ec-lh-lg);
   color: var(--ec-color-text-secondary);
 }
 
@@ -103,7 +103,6 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--ec-space-2);
-  max-width: 620px;
   padding-bottom: var(--ec-space-5);
   font-size: var(--ec-fs-md);
   line-height: var(--ec-lh-md);
@@ -130,16 +129,18 @@
   box-shadow: var(--ec-focus-ring);
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 640px) {
   .inner {
-    grid-template-columns: 1fr;
     gap: var(--ec-space-8);
   }
-}
 
-@media (max-width: 640px) {
   .title {
     font-size: var(--ec-fs-3xl);
     line-height: var(--ec-lh-3xl);
+  }
+
+  .lead {
+    font-size: var(--ec-fs-md);
+    line-height: var(--ec-lh-md);
   }
 }
