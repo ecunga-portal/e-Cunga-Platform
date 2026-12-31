@@ -140,6 +140,7 @@
   --ec-fs-xs: 12px;  --ec-lh-xs: 16px;  /* badges, fine print */
   --ec-fs-sm: 14px;  --ec-lh-sm: 20px;  /* labels, secondary text, table cells */
   --ec-fs-md: 16px;  --ec-lh-md: 24px;  /* body, inputs, buttons */
+  --ec-fs-card: 15px; --ec-lh-card: 22px; /* text in small cards (team bios) */
   --ec-fs-lg: 18px;  --ec-lh-lg: 28px;  /* lead paragraphs */
   --ec-fs-xl: 20px;  --ec-lh-xl: 28px;  /* card titles (h4) */
   --ec-fs-2xl: 24px; --ec-lh-2xl: 32px; /* h3 */

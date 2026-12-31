@@ -446,15 +446,20 @@ const eng = {
       "lead": "The people building eCunga.",
       "linkedinLabel": "{name} on LinkedIn",
       "fistonRole": "CEO and Founder",
-      "fistonBio": "Fiston is the Founder and CEO of eCunga. He leads the company's vision and oversees its direction as it builds a platform to simplify supply management for healthcare facilities and organizations.",
+      "fistonBio": "Irene Fiston Hirwa is the Founder and CEO of eCunga. He leads the company's vision and growth, working to improve how healthcare facilities manage supplies and access essential resources through technology.",
+      "fistonQuote": "Every great innovation begins with the courage to challenge the way things have always been done.",
       "josephRole": "Software Development Lead",
-      "josephBio": "Joseph leads software development at eCunga, focusing on backend development and the systems that power the platform. He also has an interest in DevOps and building reliable software infrastructure.",
+      "josephBio": "Joseph Maniragaba leads software development at eCunga, focusing on backend systems and the technical foundation of the platform. He is also interested in DevOps and building reliable systems that support the company's growth.",
+      "josephQuote": "Working on eCunga brings me closer to my dream: technology that serves the community. Not just software, but a tool that helps health facilities work better.",
       "telesphoreRole": "Software Developer",
-      "telesphoreBio": "Telesphore is a full-stack developer with experience building booking websites and staff dashboards for businesses in Kigali. He contributes to the development of eCunga's platform.",
+      "telesphoreBio": "Telesphore Uwabera is a full-stack software developer with experience building web applications, including booking platforms and staff management dashboards. He works across frontend and backend development to create practical solutions that meet business needs.",
+      "telesphoreQuote": "Health facilities cannot serve patients well without the right supplies at the right time. Technology should make that simple.",
       "shinaRole": "Software Developer",
-      "shinaBio": "Shina works on eCunga's frontend development, building the interfaces and features that users interact with. Her focus is on making the platform clear, practical and easy to navigate.",
+      "shinaBio": "Shina Atete Mpeta is a software developer focused on building user-facing features and interfaces at eCunga. She works on making the platform accessible, intuitive, and easy for healthcare organizations to use.",
+      "shinaQuote": "When suppliers can see exactly what facilities need, the right supplies reach clients sooner.",
       "remyRole": "Graphics and Business Branding Lead",
-      "remyBio": "Remy leads graphics and business branding at eCunga. He works on the company's visual identity and branding, helping shape how eCunga presents itself across its platforms."
+      "remyBio": "Remy Kwizera Mugabo leads graphics and business branding at eCunga. He contributes to the company's visual identity and helps shape how eCunga communicates its brand across different platforms.",
+      "remyQuote": "A brand people trust starts with a product that keeps its promises."
     }
   },
   "seo": {

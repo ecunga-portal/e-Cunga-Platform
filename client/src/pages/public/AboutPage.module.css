@@ -227,9 +227,9 @@
   box-shadow: var(--ec-focus-ring);
 }
 
-/* ---------- Team: white cards on the warm band, styled like the site's other cards (whoCard, AudienceSection) ---------- */
+/* ---------- Team: white cards on the warm band; a small round photo beside the name, then their quote and a short bio ---------- */
 
-/* Flex, not grid, so an unfinished last row sits centred */
+/* Flex, not grid, so an unfinished last row sits centred: three per row on desktop, two on tablets, one on phones */
 .team {
   --team-cols: 3;
   --team-gap: var(--ec-space-6);
@@ -242,60 +242,58 @@
   list-style: none;
 }
 
-/* 4 per row on wide screens for 4 people or 7 and up (set in AboutTeam), so rows fill and stay easy to scan */
-@media (min-width: 1280px) {
-  .teamWide {
-    --team-cols: 4;
-  }
-}
-
 .member {
   flex: 0 1 calc((100% - (var(--team-cols) - 1) * var(--team-gap)) / var(--team-cols));
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  gap: var(--ec-space-5);
+  padding: var(--ec-space-6);
   border: 1px solid var(--ec-color-border-warm);
   border-radius: var(--ec-radius-xl);
   background: var(--ec-color-surface);
 }
 
-/* A large 4:5 portrait across the top of the card, edge to edge */
+/* Photo beside the name and role */
+.memberHead {
+  display: flex;
+  align-items: center;
+  gap: var(--ec-space-5);
+}
+
+.memberId {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ec-space-1);
+}
+
+/* A round portrait; the 4:5 photo is cropped from the top */
 .portrait {
+  flex-shrink: 0;
   display: grid;
   place-items: center;
-  width: 100%;
-  aspect-ratio: 4 / 5;
-  height: auto;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--ec-radius-full);
   object-fit: cover;
   object-position: top;
   background: var(--ec-color-surface-warm);
 }
 
-/* No photo yet: initials on the brand plum with the site's dot grid, so it reads as deliberate */
+/* No photo yet: initials on the brand plum */
 span.portrait {
-  background:
-    radial-gradient(rgb(255 255 255 / 0.14) 1px, transparent 1.5px) 0 0 / 20px 20px,
-    radial-gradient(70% 70% at 50% 100%, var(--ec-plum-600) 0%, transparent 70%),
-    var(--ec-plum-700);
+  background: var(--ec-plum-700);
   color: var(--ec-ink-0);
-  font-size: var(--ec-fs-5xl);
-  line-height: var(--ec-lh-5xl);
+  font-size: var(--ec-fs-2xl);
+  line-height: var(--ec-lh-2xl);
   font-weight: var(--ec-fw-bold);
-  letter-spacing: var(--ec-tracking-tight);
-}
-
-.memberBody {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: var(--ec-space-1);
-  padding: var(--ec-space-5) var(--ec-space-6) var(--ec-space-6);
 }
 
 .memberName {
-  font-size: var(--ec-fs-xl);
-  line-height: var(--ec-lh-xl);
-  font-weight: var(--ec-fw-semibold);
+  font-size: var(--ec-fs-lg);
+  line-height: var(--ec-lh-lg);
+  font-weight: var(--ec-fw-bold);
 }
 
 .memberRole {
@@ -305,26 +303,34 @@ span.portrait {
   color: var(--ec-color-action-text);
 }
 
+/* Their own words, beside a plum rule */
+.memberQuote {
+  margin: 0;
+  padding-left: var(--ec-space-5);
+  border-left: 2px solid var(--ec-color-action);
+}
+
+.memberQuote p {
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  font-style: italic;
+  color: var(--ec-color-text);
+}
+
 .memberBio {
-  /* Padding, not margin: the page resets margins on every <p> */
-  padding-block: var(--ec-space-2) var(--ec-space-3);
-  font-size: var(--ec-fs-md);
-  line-height: var(--ec-lh-md);
+  font-size: var(--ec-fs-card);
+  line-height: var(--ec-lh-card);
   color: var(--ec-color-text-secondary);
 }
 
-/* The LinkedIn logo on its own: muted grey, plum on hover; its aria-label names the person */
+/* The LinkedIn logo at the bottom of the card (pushed down so the logos line up across a row): muted grey, plum on hover; its aria-label names the person */
 .memberLink {
   display: inline-grid;
   place-items: center;
   align-self: flex-start;
-  /* Pinned to the card's bottom, so logos line up across a row */
-  margin-top: auto;
-  /* A comfortable tap target around the 22px logo, nudged so the logo lines up with the text */
   width: var(--ec-control-sm);
   height: var(--ec-control-sm);
-  margin-left: calc(-1 * var(--ec-space-2));
-  margin-bottom: calc(-1 * var(--ec-space-2));
+  margin: auto 0 calc(-1 * var(--ec-space-2)) calc(-1 * var(--ec-space-2));
   border-radius: var(--ec-radius-md);
   color: var(--ec-color-text-tertiary);
   transition: color var(--ec-duration-fast) var(--ec-ease-standard);
@@ -450,9 +456,7 @@ span.portrait {
     grid-template-columns: 1fr;
     gap: var(--ec-space-8);
   }
-}
 
-@media (max-width: 1023px) {
   .team {
     --team-cols: 2;
   }

@@ -26,6 +26,7 @@ Set `font-family: var(--ec-font-brand)` on every public page or section root: th
 | `--ec-fs-xs` / `--ec-lh-xs` | 12 / 16px | Badges, chips and labels inside illustrations only. Never for text people read |
 | `--ec-fs-sm` / `--ec-lh-sm` | 14 / 20px | Controls and short meta: form labels, inputs on desktop, buttons, nav and footer links, card meta ("Inventory clerk", "Next: Approve"), the footer's fine print |
 | `--ec-fs-md` / `--ec-lh-md` | 16 / 24px | Anything people read: paragraphs, card body under a title, FAQ answers, plan feature lists, contact details; inputs on touch screens |
+| `--ec-fs-card` / `--ec-lh-card` | 15 / 22px | Text in small cards three to a row (team bios), where 16px makes the cards heavy |
 | `--ec-fs-lg` / `--ec-lh-lg` | 18 / 28px | Section leads, card titles |
 | `--ec-fs-xl` / `--ec-lh-xl` | 20 / 28px | Wordmark in the header |
 | `--ec-fs-2xl` / `--ec-lh-2xl` | 24 / 32px | Form titles, step card titles |
@@ -36,7 +37,7 @@ Set `font-family: var(--ec-font-brand)` on every public page or section root: th
 
 Always pair a size with its line height.
 
-**Minimum sizes.** Reading text is 16px, and nothing a visitor reads goes below 14px. Illustrations may use 12px labels, but never smaller after scaling: when an illustration would shrink below that on a small screen, show a simpler version instead (on phones the hero shows only the REQ-0142 card, not the exploded dashboard).
+**Minimum sizes.** Reading text is 16px (15px in small cards), and nothing a visitor reads goes below 14px. Illustrations may use 12px labels, but never smaller after scaling: when an illustration would shrink below that on a small screen, show a simpler version instead (on phones the hero shows only the REQ-0142 card, not the exploded dashboard).
 
 | Weight | Token | Use |
 | --- | --- | --- |

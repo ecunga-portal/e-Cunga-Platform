@@ -2,9 +2,11 @@
  * The team shown on /about. The section stays hidden while this list is empty.
  *
  * To add someone:
- * 1. Put their photo in client/public/team/ as .webp, a 4:5 portrait (640×800).
+ * 1. Put their photo in client/public/team/ as .webp, a 4:5 portrait (640×800), face near the top:
+ *    the card shows it as a small circle cropped from the top.
  * 2. Add them here. `id` names their text in translations.ts:
- *    aboutPage.team.<id>Role and aboutPage.team.<id>Bio (both required).
+ *    aboutPage.team.<id>Role, aboutPage.team.<id>Bio and aboutPage.team.<id>Quote (all required;
+ *    the quote is their own words, one or two short sentences).
  * Without a photo the card shows their initials; without `linkedin`, no link.
  *
  * Example:
