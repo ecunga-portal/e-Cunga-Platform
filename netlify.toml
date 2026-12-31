@@ -10,7 +10,7 @@
 
 [build.environment]
   NODE_VERSION = "20"
-  VITE_API_URL = "https://e-cunga-platform-b6so.onrender.com"
+  VITE_API_URL = "https://api.ecunga.com"
 
 # SPA (React Router)
 [[redirects]]
