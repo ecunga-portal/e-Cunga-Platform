@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ecunga-v2';
+const CACHE_NAME = 'ecunga-v3';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
@@ -52,8 +52,12 @@ self.addEventListener('fetch', (event) => {
         try {
           const response = await fetch(request);
           if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+            // Do not keep OAuth callback pages or URLs that carry a token.
+            const sensitive = url.pathname.startsWith('/auth/callback') || ['token', 'department', 'google', 'code'].some((key) => url.searchParams.has(key));
+            if (!sensitive) {
+              const copy = response.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+            }
             return response;
           }
         } catch (err) {
@@ -63,6 +67,15 @@ self.addEventListener('fetch', (event) => {
         return shell || new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain' } });
       })()
     );
+    return;
+  }
+
+  // Leave cross-origin requests and non-asset requests to the browser.
+  // Handling them here turns a failed fetch into a synthetic 504 Offline.
+  if (
+    url.origin !== self.location.origin ||
+    !['script', 'style', 'image', 'font'].includes(request.destination)
+  ) {
     return;
   }
 

@@ -27,7 +27,10 @@ export default function OAuthCallbackPage() {
     }
     if (token) {
       setSession(token, null);
-      window.location.replace(`${window.location.origin}/app`);
+      // location.replace drops sessionStorage in this flow, so /app loads signed out.
+      // assign keeps the session. Clear the token from this history entry first so Back does not reopen it.
+      window.history.replaceState({}, document.title, window.location.pathname);
+      window.location.assign(`${window.location.origin}/app`);
       return;
     }
     if (error) {
