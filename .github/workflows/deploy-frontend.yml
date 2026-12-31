@@ -36,7 +36,7 @@ jobs:
       - name: Build client
         run: npm --workspace ecunga-client run build
         env:
-          VITE_API_URL: https://e-cunga-platform-b6so.onrender.com
+          VITE_API_URL: https://api.ecunga.com
 
       - name: Deploy to Netlify
         env:
