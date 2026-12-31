@@ -119,25 +119,20 @@
   text-align: center;
 }
 
+/* One centred column: the title above the story, so there's no empty column beside it. */
 .story {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-  gap: var(--ec-space-16);
-}
-
-.storyHead {
-  position: sticky;
-  top: calc(var(--site-header-h, 0px) + var(--ec-space-8));
-  align-self: start;
   display: flex;
   flex-direction: column;
-  gap: var(--ec-space-3);
+  align-items: center;
+  gap: var(--ec-space-6);
+  max-width: var(--ec-container-narrow);
+  text-align: center;
 }
 
 .storyBody {
   display: flex;
   flex-direction: column;
-  gap: var(--ec-space-6);
+  gap: var(--ec-space-5);
 }
 
 .storyBody p {
@@ -451,15 +446,6 @@ span.portrait {
 /* ---------- Smaller screens ---------- */
 
 @media (max-width: 1023px) {
-  .story {
-    grid-template-columns: 1fr;
-    gap: var(--ec-space-8);
-  }
-
-  .storyHead {
-    position: static;
-  }
-
   .goals {
     grid-template-columns: 1fr;
     gap: var(--ec-space-8);

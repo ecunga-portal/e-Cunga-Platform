@@ -1,10 +1,11 @@
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { CONTACT } from '../../components/site/contactInfo.ts';
 import { useI18n } from '../../i18n/I18nContext.tsx';
-import '../../theme.css';
-import styles from './MarketingPages.module.css';
+import styles from './LegalNoticePage.module.css';
 
 const PrivacyContent = () => (
-  <div className={styles.legalContent}>
+  <div>
     <h2>1. Purpose</h2>
     <p>This Acceptable Use Policy outlines the rules and standards for using eCunga Portal services, systems, and digital platforms responsibly and professionally.</p>
     
@@ -66,7 +67,7 @@ const PrivacyContent = () => (
 );
 
 const TermsContent = () => (
-  <div className={styles.legalContent}>
+  <div>
     <h2>1. Introduction</h2>
     <p>eCunga Portal is a digital platform designed to support inventory management, procurement support, supplier connections, and related operational services for businesses, clinics, polyclinics, hospitals, institutions, and other users. These Terms apply to all users, including clients, suppliers, visitors, volunteers, and partners using the platform;</p>
 
@@ -128,7 +129,7 @@ const TermsContent = () => (
 );
 
 const CookiesContent = () => (
-  <div className={styles.legalContent}>
+  <div>
     <h2>1. Introduction</h2>
     <p>eCunga Portal uses cookies and similar technologies to ensure the smooth functioning of our digital procurement and inventory solutions. This policy explains what cookies are, how we use them, and your choices regarding their use.</p>
 
@@ -161,7 +162,7 @@ const CookiesContent = () => (
 );
 
 const SecurityAssuranceContent = () => (
-  <div className={styles.legalContent}>
+  <div>
     <h2>1. Overview</h2>
     <p>
       eCunga Portal is a digital procurement and inventory platform used by hospitals, clinics, businesses, and suppliers.
@@ -288,35 +289,147 @@ const LEGAL_KEYS = {
 
 type LegalDoc = keyof typeof LEGAL_KEYS;
 
+/** The four legal pages, as tabs at the top of each one (labels as in the footer). */
+const LEGAL_DOCS: { doc: LegalDoc; to: string; label: string }[] = [
+  { doc: 'privacy', to: '/privacy', label: 'marketing.privacy' },
+  { doc: 'terms', to: '/terms', label: 'marketing.terms' },
+  { doc: 'cookies', to: '/cookies', label: 'marketing.cookies' },
+  { doc: 'security', to: '/security', label: 'marketing.securityAssurance' },
+];
+
+interface Section {
+  id: string;
+  title: string;
+}
+
+/** "3. Acceptable Use" → "acceptable-use", for the section links. */
+function sectionId(title: string) {
+  return title
+    .toLowerCase()
+    .replace(/^\d+\.\s*/, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+/*
+ * A legal document: the title on the header's plum with tabs for the four
+ * documents, then the text in a readable column beside a sticky "On this page"
+ * list that follows the reader (a fold-out list on phones), and a short help
+ * card at the end. The list is built from the document's own h2 headings, so the
+ * documents stay plain text.
+ */
 export default function LegalNoticePage({ doc }: { doc: LegalDoc }) {
   const { t } = useI18n();
   const cfg = LEGAL_KEYS[doc] || LEGAL_KEYS.privacy;
+  const articleRef = useRef<HTMLDivElement>(null);
+  const asideRef = useRef<HTMLElement>(null);
+  const [sections, setSections] = useState<Section[]>([]);
+  const [activeId, setActiveId] = useState('');
+  // Open on desktop, where the list sits beside the text; folded on phones, where it sits above it.
+  const [tocOpen, setTocOpen] = useState(() => window.matchMedia('(min-width: 1024px)').matches);
+
+  // Give each heading an id and list them; mark the one the reader has reached.
+  useEffect(() => {
+    const headings = [...(articleRef.current?.querySelectorAll('h2') ?? [])];
+    const found = headings.map((h) => {
+      h.id = sectionId(h.textContent || '');
+      return { id: h.id, title: h.textContent || '' };
+    });
+    setSections(found);
+    setActiveId(found[0]?.id || '');
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((e) => e.isIntersecting);
+        if (visible.length) setActiveId(visible[0].target.id);
+      },
+      { rootMargin: '-100px 0px -70% 0px' },
+    );
+    headings.forEach((h) => observer.observe(h));
+    return () => observer.disconnect();
+  }, [doc]);
+
+  // Keep the current section's link in view when the list is taller than the window.
+  useEffect(() => {
+    const list = asideRef.current;
+    const link = list?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (!list || !link) return;
+    const top = link.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop;
+    if (top < list.scrollTop || top + link.offsetHeight > list.scrollTop + list.clientHeight) {
+      list.scrollTop = top - list.clientHeight / 2;
+    }
+  }, [activeId]);
 
   return (
     <div className={styles.page}>
-      <section className={styles.heroBand}>
-        <div className={styles.containNarrow}>
-          <p className={styles.contactEyebrow}>eCunga Portal</p>
-          <h1 className={styles.contactTitle}>{cfg.title}</h1>
-          <p className={styles.heroSub} style={{ textAlign: 'center' }}>
-            {cfg.updated}
-          </p>
+      <section className={styles.hero}>
+        <div className={styles.heroInner}>
+          <nav className={styles.docs} aria-label={t('legalPage.docsLabel')}>
+            {LEGAL_DOCS.map((d) => (
+              <Link
+                key={d.doc}
+                to={d.to}
+                className={styles.docLink}
+                aria-current={d.doc === doc ? 'page' : undefined}
+              >
+                {t(d.label)}
+              </Link>
+            ))}
+          </nav>
+          <h1 className={styles.title}>{cfg.title}</h1>
+          <p className={styles.updated}>{cfg.updated}</p>
         </div>
       </section>
-      <div className={styles.contain} style={{ maxWidth: '48rem', margin: '0 auto 3rem' }}>
-        <div className={styles.formLead}>
-          {doc === 'privacy' && <PrivacyContent />}
-          {doc === 'terms' && <TermsContent />}
-          {doc === 'cookies' && <CookiesContent />}
-          {doc === 'security' && <SecurityAssuranceContent />}
-        </div>
-        <div className={styles.backHomeRow} style={{ marginTop: '3rem' }}>
-          <Link to="/" className={styles.backHomeBtn}>
-            {t('pricing.backHome')}
-          </Link>
-          <Link to="/contact" className={styles.backHomeBtn} style={{ marginLeft: '0.75rem' }}>
-            {t('marketing.navContact')}
-          </Link>
+
+      <div className={styles.body}>
+        <aside ref={asideRef} className={styles.aside}>
+          <details
+            className={styles.toc}
+            open={tocOpen}
+            onToggle={(event) => setTocOpen(event.currentTarget.open)}
+          >
+            <summary className={styles.tocSummary}>{t('legalPage.onThisPage')}</summary>
+            <p className={styles.tocTitle} aria-hidden>
+              {t('legalPage.onThisPage')}
+            </p>
+            <ol className={styles.tocList}>
+              {sections.map((s) => (
+                <li key={s.id}>
+                  <a
+                    href={`#${s.id}`}
+                    className={styles.tocLink}
+                    aria-current={s.id === activeId ? 'true' : undefined}
+                  >
+                    {s.title.replace(/^\d+\.\s*/, '')}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </details>
+        </aside>
+
+        <div className={styles.main}>
+          <div ref={articleRef} className={styles.article}>
+            {doc === 'privacy' && <PrivacyContent />}
+            {doc === 'terms' && <TermsContent />}
+            {doc === 'cookies' && <CookiesContent />}
+            {doc === 'security' && <SecurityAssuranceContent />}
+          </div>
+
+          <div className={styles.help}>
+            <div>
+              <h2 className={styles.helpTitle}>{t('legalPage.helpTitle')}</h2>
+              <p className={styles.helpBody}>
+                {t('legalPage.helpBody')}{' '}
+                <a href={`mailto:${CONTACT.email}`} className={styles.helpEmail}>
+                  {CONTACT.email}
+                </a>
+              </p>
+            </div>
+            <Link to="/contact" className={styles.helpButton}>
+              {t('legalPage.helpContact')}
+            </Link>
+          </div>
         </div>
       </div>
     </div>

@@ -40,11 +40,9 @@ export default function AboutPage() {
 
       <section className={styles.section} aria-labelledby="about-story">
         <div className={`${styles.inner} ${styles.story}`}>
-          <header className={styles.storyHead}>
-            <h2 id="about-story" className={styles.h2}>
-              {t('aboutPage.storyTitle')}
-            </h2>
-          </header>
+          <h2 id="about-story" className={styles.h2}>
+            {t('aboutPage.storyTitle')}
+          </h2>
           <div className={styles.storyBody}>
             <p className={styles.reveal}>{t('aboutPage.storyP1')}</p>
             <p className={styles.reveal}>{t('aboutPage.storyP2')}</p>

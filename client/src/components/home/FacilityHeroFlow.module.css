@@ -1,0 +1,51 @@
+/* Five dots joined by a line, each with its step name; on the hero's plum tile */
+
+.flow {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The line joining the dots, from the first dot's centre to the last one's */
+.flow::before {
+  content: '';
+  position: absolute;
+  top: 5px;
+  right: 10%;
+  left: 10%;
+  border-top: 2px solid rgb(255 255 255 / 0.24);
+}
+
+.step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ec-space-2);
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  font-weight: var(--ec-fw-medium);
+  color: var(--ec-plum-100);
+}
+
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: var(--ec-radius-full);
+  background: var(--ec-ink-0);
+  box-shadow: 0 0 0 4px var(--ec-plum-700);
+}
+
+/* The order ends closed: the last dot in the success green, like the last How it works card */
+.step:last-child .dot {
+  background: var(--ec-green-300);
+}
+
+@media (max-width: 1023px) {
+  .flow {
+    display: none;
+  }
+}

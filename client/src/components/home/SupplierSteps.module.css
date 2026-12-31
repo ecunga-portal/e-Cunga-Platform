@@ -1,4 +1,4 @@
-/* /suppliers: three steps on the band; title and the inbox on the left, numbered cards joined by a line on the right */
+/* /suppliers: three steps on the band; a centred title, then the inbox on the left and numbered cards joined by a line on the right, the same height */
 
 .section {
   padding: var(--ec-section-y) 0;
@@ -12,9 +12,8 @@
 }
 
 .inner {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: start;
+  display: flex;
+  flex-direction: column;
   gap: var(--ec-space-12);
   width: min(var(--ec-container), 100% - 2 * var(--ec-gutter));
   margin-inline: auto;
@@ -23,7 +22,19 @@
 .head {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: var(--ec-space-3);
+  max-width: 640px;
+  margin-inline: auto;
+  text-align: center;
+}
+
+/* The inbox and the steps stretch to the same height */
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: stretch;
+  gap: var(--ec-space-12);
 }
 
 .title {
@@ -42,9 +53,9 @@
 
 .art {
   display: flex;
+  align-items: center;
   justify-content: center;
-  margin-top: var(--ec-space-6);
-  padding: var(--ec-space-10) var(--ec-space-8) var(--ec-space-6);
+  padding: var(--ec-space-10) var(--ec-space-8);
   border-radius: var(--ec-radius-2xl);
   background:
     radial-gradient(rgb(255 255 255 / 0.14) 1px, transparent 1.5px) 0 0 / 20px 20px,
@@ -54,8 +65,8 @@
 
 .steps {
   position: relative;
-  align-self: center;
   display: grid;
+  grid-auto-rows: 1fr;
   gap: var(--ec-space-4);
   margin: 0;
   padding: 0;
@@ -78,6 +89,7 @@
   grid-template-columns: 36px minmax(0, 1fr);
   column-gap: var(--ec-space-5);
   row-gap: var(--ec-space-1);
+  align-content: center;
   padding: var(--ec-space-6);
   border: 1px solid var(--ec-color-border-warm);
   border-radius: var(--ec-radius-xl);
@@ -112,8 +124,16 @@
 
 @media (max-width: 1023px) {
   .inner {
+    gap: var(--ec-space-8);
+  }
+
+  .body {
     grid-template-columns: 1fr;
     gap: var(--ec-space-8);
+  }
+
+  .steps {
+    grid-auto-rows: auto;
   }
 }
 

@@ -564,7 +564,7 @@ const eng = {
       "title": "Questions, answered",
       "lead": "Can't find what you're looking for?",
       "contact": "Talk to our team",
-      "q1": "Who is eCunga Portal for?",
+      "q1": "Who is eCunga for?",
       "a1": "Organizations in Rwanda that buy supplies, starting with hospitals and clinics and including hotels, shops and public institutions, and the suppliers who serve them.",
       "q2": "How do we get started?",
       "a2": "Register your company and add your details. Our team reviews every registration, and you can sign in once it's approved.",
@@ -577,7 +577,7 @@ const eng = {
       "a5": "Plans are billed monthly or yearly in Rwandan francs (FRW), and every plan starts with a one-month free trial.",
       "more5": "See plans and prices",
       "q6": "Is it available in Kinyarwanda?",
-      "a6": "Not yet. We're translating eCunga Portal into Kinyarwanda; for now it's in English."
+      "a6": "Not yet. We're translating eCunga into Kinyarwanda; for now it's in English."
     },
     "journey": {
       "byHealth": "Requested by the pharmacy",
@@ -1156,6 +1156,13 @@ const eng = {
     "sentTitle": "Message sent",
     "sentLead": "Thanks for getting in touch. We'll reply to {email} within one business day.",
     "sentHome": "Back to home"
+  },
+  "legalPage": {
+    "docsLabel": "Legal documents",
+    "onThisPage": "On this page",
+    "helpTitle": "Questions about this document?",
+    "helpBody": "Send us a message, or email us at",
+    "helpContact": "Contact us"
   },
   "legal": {
     "privacyTitle": "Privacy policy",
