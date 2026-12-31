@@ -7,6 +7,7 @@ import { useI18n } from '../../i18n/I18nContext.tsx';
 import GoogleButton from '../../components/auth/GoogleButton.tsx';
 import PasswordInput from '../../components/auth/PasswordInput.tsx';
 import styles from '../../components/auth/AuthForm.module.css';
+import lp from './LoginPage.module.css';
 
 export default function LoginPage() {
   const { t } = useI18n();
@@ -26,6 +27,15 @@ export default function LoginPage() {
   const [departmentChoice, setDepartmentChoice] = useState<DepartmentChoice | null>(null);
   const [departmentId, setDepartmentId] = useState('');
   const [departmentMissing, setDepartmentMissing] = useState(false);
+  // The clerk said they're in another department today: show the list instead of the question.
+  const [pickingOther, setPickingOther] = useState(false);
+  // A clerk back from Google (see OAuthCallbackPage): this token stands in for email and password.
+  const [departmentToken, setDepartmentToken] = useState(() => {
+    const state: unknown = location.state;
+    const value = state && typeof state === 'object' && 'departmentToken' in state ? state.departmentToken : null;
+    return typeof value === 'string' ? value : '';
+  });
+  const [resolvingGoogle, setResolvingGoogle] = useState(Boolean(departmentToken));
 
   const from = useMemo(() => {
     const state: unknown = location.state;
@@ -48,6 +58,31 @@ export default function LoginPage() {
     }
   }, [from]);
 
+  // Load the clerk's departments once, and drop the token from history so Back doesn't reuse it.
+  useEffect(() => {
+    if (!resolvingGoogle) return;
+    let cancelled = false;
+    navigate('/login', { replace: true, state: null });
+    login({ departmentToken })
+      .then((result) => {
+        if (cancelled) return;
+        if ('requiresDepartment' in result) showDepartmentChoice(result);
+        else navigate(`/app/${result.role}/dashboard`, { replace: true });
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        const body = err instanceof ApiError ? err.body : null;
+        setDepartmentToken('');
+        setError(body?.error || t('auth.loginFail'));
+      })
+      .finally(() => {
+        if (!cancelled) setResolvingGoogle(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [resolvingGoogle, departmentToken, login, navigate, t]);
+
   useEffect(() => {
     const errParam = searchParams.get('error');
     if (!errParam) return;
@@ -68,6 +103,15 @@ export default function LoginPage() {
 
   if (bootstrapping) return <p className={styles.wait}>{t('auth.checking')}</p>;
   if (user) return <Navigate to={`/app/${user.role}/dashboard`} replace />;
+  if (resolvingGoogle) return <p className={styles.wait}>{t('auth.oauthSigningIn')}</p>;
+
+  /** Opens the department step: first the question about the usual department, when the clerk has one. */
+  function showDepartmentChoice(choice: DepartmentChoice) {
+    setDepartmentChoice(choice);
+    setDepartmentId('');
+    setDepartmentMissing(false);
+    setPickingOther(false);
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -86,11 +130,7 @@ export default function LoginPage() {
     try {
       const result = await login({ email, password });
       if ('requiresDepartment' in result) {
-        const assigned = result.assignedDepartment.trim().toLowerCase();
-        const preselected = result.departments.find((d) => d.name.trim().toLowerCase() === assigned);
-        setDepartmentChoice(result);
-        setDepartmentId(preselected?.id || '');
-        setDepartmentMissing(false);
+        showDepartmentChoice(result);
         return;
       }
       navigate(from || `/app/${result.role}/dashboard`, { replace: true });
@@ -119,21 +159,29 @@ export default function LoginPage() {
 
   async function handleDepartmentSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setError('');
     if (!departmentId) {
+      setError('');
       setDepartmentMissing(true);
       return;
     }
+    await submitDepartment(departmentId);
+  }
+
+  async function submitDepartment(departmentId: string) {
+    setError('');
     setLoading(true);
     try {
-      const result = await login({ email, password, departmentId });
+      const result = await login(
+        departmentToken ? { departmentToken, departmentId } : { email, password, departmentId },
+      );
       if ('requiresDepartment' in result) {
-        setDepartmentChoice(result);
+        showDepartmentChoice(result);
         return;
       }
       navigate(from || `/app/${result.role}/dashboard`, { replace: true });
     } catch (err) {
       const body = err instanceof ApiError ? err.body : null;
+      if (body?.code === 'GOOGLE_SIGNIN_EXPIRED') backToCredentials();
       setError(body?.error || (err instanceof Error && err.message) || t('auth.loginFail'));
     } finally {
       setLoading(false);
@@ -144,6 +192,8 @@ export default function LoginPage() {
     setDepartmentChoice(null);
     setDepartmentId('');
     setDepartmentMissing(false);
+    setPickingOther(false);
+    setDepartmentToken('');
     setError('');
   }
 
@@ -151,29 +201,81 @@ export default function LoginPage() {
   const passwordMissing = submitted && !password;
 
   if (departmentChoice) {
+    const assigned = departmentChoice.assignedDepartment.trim().toLowerCase();
+    const usual = departmentChoice.departments.find((d) => d.name.trim().toLowerCase() === assigned);
+    const company = departmentChoice.companyName;
+
+    const alert = error ? (
+      <p className={styles.alert} role="alert">
+        {error}
+      </p>
+    ) : null;
+
+    // Most days the clerk works in their usual department: one click. The list is for days they were moved.
+    if (usual && !pickingOther) {
+      return (
+        <div className={styles.page}>
+          <div className={styles.intro}>
+            <h1 className={styles.title}>{t('auth.clerkUsualHeading', { department: usual.name })}</h1>
+            <p className={styles.lead}>
+              {company
+                ? t('auth.clerkUsualLead', { department: usual.name, company })
+                : t('auth.clerkUsualLeadNoCompany', { department: usual.name })}
+            </p>
+          </div>
+
+          {alert}
+
+          <div className={styles.actions}>
+            <button
+              type="button"
+              className={styles.primary}
+              onClick={() => submitDepartment(usual.id)}
+              disabled={loading}
+              aria-busy={loading || undefined}
+            >
+              {loading ? t('auth.signingIn') : t('auth.clerkUsualContinue', { department: usual.name })}
+            </button>
+            <button
+              type="button"
+              className={styles.outline}
+              onClick={() => {
+                setError('');
+                setPickingOther(true);
+              }}
+              disabled={loading}
+            >
+              {t('auth.clerkUsualOther')}
+            </button>
+          </div>
+
+          <button type="button" className={`${styles.backLink} ${lp.backButton}`} onClick={backToCredentials}>
+            <span aria-hidden>←</span> {t('auth.clerkDepartmentBack')}
+          </button>
+        </div>
+      );
+    }
+
+    // Moved for today: the usual department isn't in the list (it has its own button on the question).
     const departmentOptions = [
       { value: '', label: t('auth.clerkDepartmentPlaceholder') },
-      ...departmentChoice.departments.map((d) => ({
-        value: d.id,
-        label: d.location ? `${d.name} — ${d.location}` : d.name,
-      })),
+      ...departmentChoice.departments
+        .filter((d) => !pickingOther || d.id !== usual?.id)
+        .map((d) => ({
+          value: d.id,
+          label: d.location ? `${d.name} — ${d.location}` : d.name,
+        })),
     ];
     return (
       <div className={styles.page}>
         <div className={styles.intro}>
           <h1 className={styles.title}>{t('auth.clerkDepartmentHeading')}</h1>
           <p className={styles.lead}>
-            {departmentChoice.companyName
-              ? t('auth.clerkDepartmentLead', { company: departmentChoice.companyName })
-              : t('auth.clerkDepartmentLeadNoCompany')}
+            {company ? t('auth.clerkDepartmentLead', { company }) : t('auth.clerkDepartmentLeadNoCompany')}
           </p>
         </div>
 
-        {error ? (
-          <p className={styles.alert} role="alert">
-            {error}
-          </p>
-        ) : null}
+        {alert}
 
         <form className={styles.form} onSubmit={handleDepartmentSubmit} noValidate>
           <div className={styles.field}>
@@ -201,9 +303,25 @@ export default function LoginPage() {
             <button type="submit" className={styles.primary} disabled={loading} aria-busy={loading || undefined}>
               {loading ? t('auth.signingIn') : t('auth.clerkDepartmentContinue')}
             </button>
-            <button type="button" className={styles.outline} onClick={backToCredentials} disabled={loading}>
-              {t('auth.clerkDepartmentBack')}
-            </button>
+            {pickingOther ? (
+              <button
+                type="button"
+                className={styles.outline}
+                onClick={() => {
+                  setError('');
+                  setDepartmentId('');
+                  setDepartmentMissing(false);
+                  setPickingOther(false);
+                }}
+                disabled={loading}
+              >
+                {t('auth.clerkDepartmentBackToUsual')}
+              </button>
+            ) : (
+              <button type="button" className={styles.outline} onClick={backToCredentials} disabled={loading}>
+                {t('auth.clerkDepartmentBack')}
+              </button>
+            )}
           </div>
         </form>
       </div>

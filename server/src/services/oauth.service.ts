@@ -1,8 +1,9 @@
 import axios from 'axios';
 import User from '../models/User.js';
-import { signAuthToken, signGoogleSignupToken } from '../utils/authToken.js';
+import { signAuthToken, signDepartmentChoiceToken, signGoogleSignupToken } from '../utils/authToken.js';
 import { isDatabaseReady } from '../config/database.js';
 import { checkCanSignIn } from './auth.service.js';
+import { listSignInDepartments } from './department.service.js';
 import { getOAuthConfig, type OAuthProvider } from '../config/oauth.js';
 
 interface OAuthTokenResponse {
@@ -69,11 +70,13 @@ export async function handleMicrosoftCallback(code: string, _state?: string) {
 export class OAuthUserError extends Error {}
 
 /**
- * Where an OAuth sign-in ends: signed in (an approved account with this email), or on
- * sign-up with a token that proves the email, for someone who has no account yet.
+ * Where an OAuth sign-in ends: signed in (an approved account with this email); a clerk
+ * choosing today's department first, like a password sign-in; or sign-up with a token
+ * that proves the email, for someone who has no account yet.
  */
 export type OAuthResult =
   | { kind: 'signedIn'; token: string }
+  | { kind: 'chooseDepartment'; departmentToken: string }
   | { kind: 'signUp'; signupToken: string; email: string; fullName: string };
 
 async function processOAuthProfile(provider: OAuthProvider, profile: OAuthProfile): Promise<OAuthResult> {
@@ -102,6 +105,13 @@ async function processOAuthProfile(provider: OAuthProvider, profile: OAuthProfil
   const result = await checkCanSignIn(user);
   if (!result.ok) {
     throw new OAuthUserError(result.message || 'This account cannot sign in yet.');
+  }
+  // Clerks may work in another department today, so they choose one before the session starts.
+  if (result.user.role === 'clerk') {
+    const departments = await listSignInDepartments(String(result.user.companyId || ''));
+    if (departments.length) {
+      return { kind: 'chooseDepartment', departmentToken: signDepartmentChoiceToken(String(user._id)) };
+    }
   }
   return { kind: 'signedIn', token: signAuthToken(result.user) };
 }

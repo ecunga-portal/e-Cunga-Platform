@@ -67,6 +67,25 @@ export function signGoogleSignupToken(email: string, fullName: string) {
   return jwt.sign({ purpose: GOOGLE_SIGNUP, email, fullName }, JWT_SECRET, { expiresIn: '30m' });
 }
 
+const CLERK_DEPARTMENT = 'clerk-department';
+
+/**
+ * For a clerk who signed in with Google: proves who they are while they choose today's
+ * department, in place of the password a password sign-in sends again. Expires after 15 minutes.
+ */
+export function signDepartmentChoiceToken(userId: string) {
+  return jwt.sign({ purpose: CLERK_DEPARTMENT, sub: userId }, JWT_SECRET, { expiresIn: '15m' });
+}
+
+/** Returns the user id. Throws if the token is invalid, expired or of another kind. */
+export function verifyDepartmentChoiceToken(token: string): string {
+  const payload = jwt.verify(token, JWT_SECRET);
+  if (typeof payload === 'string' || payload.purpose !== CLERK_DEPARTMENT || typeof payload.sub !== 'string') {
+    throw new Error('Unexpected token payload.');
+  }
+  return payload.sub;
+}
+
 /** Returns the Google-verified email. Throws if the token is invalid, expired or of another kind. */
 export function verifyGoogleSignupToken(token: string): string {
   const payload = jwt.verify(token, JWT_SECRET);

@@ -24,8 +24,10 @@ export interface DepartmentChoice {
 }
 
 export interface LoginCredentials {
-  email: string;
-  password: string;
+  email?: string;
+  password?: string;
+  /** Clerk who signed in with Google: proves who they are, in place of email and password. */
+  departmentToken?: string;
   /** Clerk only: id of the department chosen at sign-in. */
   departmentId?: string;
 }
@@ -126,10 +128,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const login = useCallback<AuthContextValue['login']>(async ({ email, password, departmentId }) => {
+  const login = useCallback<AuthContextValue['login']>(async (credentials) => {
     const data = await apiFetch<(AuthResponse & Partial<DepartmentChoice>) | null>('/auth/login', {
       method: 'POST',
-      body: JSON.stringify(departmentId ? { email, password, departmentId } : { email, password }),
+      body: JSON.stringify(credentials),
     });
     if (data?.requiresDepartment && Array.isArray(data.departments)) {
       return {
