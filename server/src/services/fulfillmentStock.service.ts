@@ -22,15 +22,16 @@ function escapeRegex(s: unknown) {
 
 /**
  * Increase on-hand stock from requisition lines when a workflow closes.
- * Matches by item name within the same location/department scope as the clerk.
+ * Goods go to the department and location the request was made from (a clerk may have
+ * signed in to work for another department that day), falling back to the clerk's own.
  */
 export async function applyRequisitionLinesToStock(companyId: string, reqDoc: FulfilledRequisition | null | undefined) {
   if (!reqDoc?.lines?.length) return { updated: [] };
   
   const clerkId = reqDoc.clerkId;
   const clerk = await User.findById(clerkId).lean();
-  const loc = String(clerk?.location || '').trim();
-  const dept = String(clerk?.department || '').trim();
+  const loc = String(reqDoc.location || clerk?.location || '').trim();
+  const dept = String(reqDoc.requestingDepartment || clerk?.department || '').trim();
   const updated: { itemId: string; name: string; added: number }[] = [];
 
   for (const line of reqDoc.lines) {

@@ -221,13 +221,13 @@ const eng = {
   "nav": {
     "clerk": {
       "dashboard": "Dashboard",
-      "inventory": "Inventory list",
-      "expiry": "Expiry tracking",
-      "materials": "Request materials",
+      "inventory": "Inventory",
+      "expiry": "Expiry",
+      "materials": "Requests",
       "alerts": "Analytics",
       "reports": "Reports",
       "usage": "Record usage",
-      "documents": "Full Inventory Movement",
+      "documents": "Usage",
       "settings": "Settings",
       "messages": "Messages & alerts"
     },
