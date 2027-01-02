@@ -1,16 +1,14 @@
-import type { Dispatch, ReactNode, SetStateAction } from 'react';
-import { Navigate, useLocation, useOutletContext, useParams } from 'react-router-dom';
+import { Navigate, useLocation, useParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { allowedSegmentForRole, legacySegmentRedirect } from '../../constants/rbac.ts';
-import {
-  ClerkDashboard,
-  ClerkInventory,
-  ClerkExpiry,
-  ClerkMaterials,
-  ClerkReports,
-  ClerkDocuments,
-  ClerkMessages,
-} from './clerkPages.tsx';
+import { ClerkMessages } from './clerkPages.tsx';
+import ClerkOverview from './clerk/ClerkOverview.tsx';
+import ClerkInventory from './clerk/ClerkInventory.tsx';
+import ClerkExpiry from './clerk/ClerkExpiry.tsx';
+import ClerkRequests from './clerk/ClerkRequests.tsx';
+import ClerkReports from './clerk/ClerkReports.tsx';
+import ClerkUsage from './clerk/ClerkUsage.tsx';
+import ClerkSettings from './clerk/ClerkSettings.tsx';
 import PortalMessagingHub from './messaging/PortalMessagingHub.tsx';
 import { SupervisorCompanyRegistrations } from './supervisorWorkspacePages.tsx';
 import AccountantOverview from './accountant/AccountantOverview.tsx';
@@ -48,18 +46,12 @@ import { AdminContactInquiries } from './AdminContactInquiriesPage.tsx';
 import { AdminNewsletterSubscriptions } from './AdminNewsletterSubscriptionsPage.tsx';
 import { AdminNewsCampaigns } from './AdminNewsCampaignsPage.tsx';
 import { AdminTrustedPartners } from './AdminTrustedPartnersPage.tsx';
-import { PortalMyProfile, PortalAccountSettings, PortalNotificationsCenter, PortalStaffSettings } from './portalAccountPages.tsx';
-
-/** Outlet context provided by AppShell. */
-interface ShellOutletContext {
-  setRailSlot?: Dispatch<SetStateAction<ReactNode>>;
-}
+import { PortalMyProfile, PortalAccountSettings, PortalNotificationsCenter } from './portalAccountPages.tsx';
 
 export default function RoleDashboard() {
   const { role = '', segment = '' } = useParams();
   const { user } = useAuth();
   const location = useLocation();
-  const { setRailSlot } = useOutletContext<ShellOutletContext | undefined>() || {};
 
   if (role === 'clerk' && segment === 'requests') {
     return <Navigate to="/app/clerk/materials" replace />;
@@ -79,14 +71,14 @@ export default function RoleDashboard() {
   }
 
   if (role === 'clerk') {
-    if (segment === 'dashboard') return <ClerkDashboard />;
+    if (segment === 'dashboard') return <ClerkOverview />;
     if (segment === 'inventory') return <ClerkInventory />;
     if (segment === 'expiry') return <ClerkExpiry />;
-    if (segment === 'materials') return <ClerkMaterials setRailSlot={setRailSlot} />;
+    if (segment === 'materials') return <ClerkRequests />;
     if (segment === 'alerts') return <Navigate to="/app/clerk/reports" replace />;
     if (segment === 'reports') return <ClerkReports />;
-    if (segment === 'documents') return <ClerkDocuments setRailSlot={setRailSlot} />;
-    if (segment === 'settings') return <PortalStaffSettings />;
+    if (segment === 'documents') return <ClerkUsage />;
+    if (segment === 'settings') return <ClerkSettings />;
     if (segment === 'messages') return <ClerkMessages />;
   }
 

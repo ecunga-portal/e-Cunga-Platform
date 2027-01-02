@@ -591,6 +591,16 @@ export async function uploadExternalDocument(req: Request, res: Response) {
     }
     const notes = String(b.notes || '').trim();
     const currency = String(b.currency || 'RWF').trim();
+    const supplierName = String(b.supplierName || '').trim().slice(0, 160) || 'External Supplier';
+
+    /* A quotation the clerk typed in (like a supplier does in the portal) says how much of each line is supplied. */
+    if (invoiceType !== 'final' && Array.isArray(b.lines) && b.lines.length > 0) {
+      b.lines.forEach((suppliedLine: LineInput, index: number) => {
+        if (doc.lines[index]) {
+          doc.lines[index].suppliedQuantity = Math.max(0, Number(suppliedLine.suppliedQuantity) || 0);
+        }
+      });
+    }
 
     // External supplier invoices have no portal supplierId; match by requisition only.
     const existingInvoice = await Invoice.findOne({
@@ -609,6 +619,7 @@ export async function uploadExternalDocument(req: Request, res: Response) {
       existingInvoice.amount = amount;
       existingInvoice.currency = currency;
       existingInvoice.notes = notes;
+      if (b.supplierName) existingInvoice.supplierName = supplierName;
       await existingInvoice.save();
       invoice = existingInvoice;
 
@@ -624,7 +635,7 @@ export async function uploadExternalDocument(req: Request, res: Response) {
         requisitionId: doc._id,
         stockRequestId: doc._id,
         supplierId: '',
-        supplierName: 'External Supplier',
+        supplierName,
         createdBy: req.user.id,
         type: invoiceType,
         status: invoiceType === 'final' ? 'finalInvoiceReceived' : 'proformaReceived',

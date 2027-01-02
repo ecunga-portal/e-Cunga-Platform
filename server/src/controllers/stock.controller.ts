@@ -158,6 +158,11 @@ export async function getStockItem(req: Request, res: Response) {
   }
 }
 
+/** A clerk who signed in to work for a department keeps what they add or edit in that department. */
+function clerkSessionDepartment(req: Request): string {
+  return req.user?.role === 'clerk' && req.user.sessionDepartmentId ? String(req.user.department || '').trim() : '';
+}
+
 export async function createStockItem(req: Request, res: Response) {
   try {
     const b = req.body || {};
@@ -185,7 +190,7 @@ export async function createStockItem(req: Request, res: Response) {
       expiryDate: String(b.expiryDate || ''),
       batchNumber: String(b.batchNumber || '').trim(),
       location: String(b.location || req.user.location || 'Warehouse A'),
-      department: String(b.department || req.user.department || req.user.team || '').trim(),
+      department: clerkSessionDepartment(req) || String(b.department || req.user.department || req.user.team || '').trim(),
       ownerId: String(b.ownerId || req.user.id),
     });
     await logActivity(sessionCompanyId(req), req.user.id, 'stock.item.added', {
@@ -465,7 +470,7 @@ export async function updateStockItem(req: Request, res: Response) {
       if (b.expiryDate !== undefined) item.expiryDate = String(b.expiryDate || '');
       if (b.location !== undefined) item.location = String(b.location);
       if (b.batchNumber !== undefined) item.batchNumber = String(b.batchNumber);
-      if (b.department !== undefined) item.department = String(b.department || '').trim();
+      if (b.department !== undefined && !clerkSessionDepartment(req)) item.department = String(b.department || '').trim();
       await item.save();
 
       return res.json({ stockItem: item, pendingRequest: true, editRequest });
@@ -484,7 +489,7 @@ export async function updateStockItem(req: Request, res: Response) {
     if (b.expiryDate !== undefined) item.expiryDate = String(b.expiryDate || '');
     if (b.location !== undefined) item.location = String(b.location);
     if (b.batchNumber !== undefined) item.batchNumber = String(b.batchNumber);
-    if (b.department !== undefined) item.department = String(b.department || '').trim();
+    if (b.department !== undefined && !clerkSessionDepartment(req)) item.department = String(b.department || '').trim();
 
     await item.save();
 

@@ -39,15 +39,18 @@ interface Issuer {
 }
 
 /** Builds the quotation PDF and returns it as an uploadable File. */
-export async function buildQuotationPdf(order: SupplierOrder, lines: QuoteLine[], terms: QuoteTerms, issuer: Issuer): Promise<File> {
+/** What the quotation is prepared for: a supplier's order, or a clerk's request quoted by a supplier outside e-Cunga. */
+export type QuoteFor = Pick<SupplierOrder, 'facility' | 'ref' | 'department' | 'location' | 'requester'>;
+
+export async function buildQuotationPdf(order: QuoteFor, lines: QuoteLine[], terms: QuoteTerms, issuer: Issuer): Promise<File> {
   const issued = new Date();
-  const validUntil = new Date(issued.getTime() + terms.validityDays * 86400000);
+  const validUntil = terms.validityDays > 0 ? new Date(issued.getTime() + terms.validityDays * 86400000) : null;
   const pdf = await createPdf({
     title: 'Quotation / Proforma Invoice',
     companyName: issuer.companyName,
     logoUrl: issuer.logoUrl,
     subtitle: `${terms.reference} · Prepared for ${order.facility}`,
-    period: `Issued ${shortDate(issued.toISOString())} · Valid until ${shortDate(validUntil.toISOString())}`,
+    period: validUntil ? `Issued ${shortDate(issued.toISOString())} · Valid until ${shortDate(validUntil.toISOString())}` : `Issued ${shortDate(issued.toISOString())}`,
   });
 
 
@@ -96,10 +99,14 @@ export async function buildQuotationPdf(order: SupplierOrder, lines: QuoteLine[]
   if (terms.vat) pdf.kv('VAT (18%)', money(tax, terms.currency), { shaded: true });
   pdf.kv('Total amount', money(total, terms.currency), { shaded: !terms.vat, valueColor: '#692751' });
 
-  pdf.section('Terms');
-  pdf.kv('Payment terms', terms.paymentTerms || '—', { shaded: true });
-  pdf.kv('Delivery lead time', terms.leadTime || '—');
-  pdf.kv('Quotation validity', `${terms.validityDays} days`, { shaded: true });
+  /* Only the terms that were given: a quotation typed in by a clerk may have none. */
+  const termRows: [string, string][] = [
+    ...(terms.paymentTerms ? [['Payment terms', terms.paymentTerms] as [string, string]] : []),
+    ...(terms.leadTime ? [['Delivery lead time', terms.leadTime] as [string, string]] : []),
+    ...(terms.validityDays > 0 ? [['Quotation validity', `${terms.validityDays} days`] as [string, string]] : []),
+  ];
+  if (termRows.length || terms.notes) pdf.section('Terms');
+  termRows.forEach(([k, v], i) => pdf.kv(k, v, { shaded: i % 2 === 0 }));
   if (terms.notes) {
     pdf.spacer(2);
     pdf.para(terms.notes);

@@ -16,9 +16,7 @@ import { syncDocumentTheme } from '../utils/documentTheme.ts';
 import { scrollAppShellContentToTop } from '../utils/hashNavigation.ts';
 import { cleanRemoteLogoUrl, workspaceAvatarUrlChain } from '../utils/workspaceBranding.ts';
 import { AddItemModal } from '../components/StockManagementModals.tsx';
-import {
-  ClerkBillItemModal,
-} from '../pages/app/clerkPages.tsx';
+import { ClerkShellWindows } from '../pages/app/clerk/ClerkWindows.tsx';
 import { getToken, resolveApiUrl } from '../api/client.ts';
 import type { MasterStockItem, StockItem } from '../types/portal.ts';
 import { buildBills } from '../pages/app/accountant/accountantModel.ts';
@@ -302,12 +300,16 @@ const WORKSPACE_LABEL: Record<string, string> = {
   supplier: 'Supplier workspace',
   supervisor: 'Supervisor workspace',
   accountant: 'Finance workspace',
+  clerk: 'Clerk workspace',
 };
 
 const WORKSPACE_NAV_ICONS: Record<string, string> = {
   orders: 'inbox',
   purchases: 'invoices',
   suppliers: 'delivery',
+  materials: 'inbox',
+  documents: 'history',
+  expiry: 'clock',
 };
 
 function AppIcon({ kind }: { kind: string }) {
@@ -430,6 +432,14 @@ function AppIcon({ kind }: { kind: string }) {
       <svg {...common}>
         <path d="M8 4h8l2 2v14H6V6l2-2Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
         <path d="M9 10h6M9 14h4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (kind === 'clock') {
+    return (
+      <svg {...common}>
+        <circle cx="12" cy="12" r="8" stroke="currentColor" strokeWidth="1.8" />
+        <path d="M12 8v4l2.5 2.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     );
   }
@@ -689,7 +699,7 @@ export default function AppShell() {
   const [clerkAddModalOpen, setClerkAddModalOpen] = useState(false);
   const [clerkAddModalItem, setClerkAddModalItem] = useState<StockItem | null>(null);
   const [clerkAddModalPrefillMaster, setClerkAddModalPrefillMaster] = useState<MasterStockItem | null>(null);
-  const [clerkBillModalOpen, setClerkBillModalOpen] = useState(false);
+  const [, setClerkBillModalOpen] = useState(false);
 
   useEffect(() => {
     setRailSlot(null);
@@ -742,7 +752,9 @@ export default function AppShell() {
       else base.push(row);
     }
     /* Focused workspaces keep their menu in journey order. */
-    return role === 'supplier' || role === 'supervisor' || role === 'accountant' ? base : orderSidebarNavEmphasisLast(role, base);
+    return role === 'supplier' || role === 'supervisor' || role === 'accountant' || role === 'clerk'
+      ? base
+      : orderSidebarNavEmphasisLast(role, base);
   })();
 
   const notifications = notificationsForRole(portalState, role, user?.id).filter(n => !n.isRead);
@@ -788,14 +800,16 @@ export default function AppShell() {
   const isSupplier = role === 'supplier';
   /**
    * Focused workspaces (supplier, supervisor, accountant) share one skin: plum sidebar, warm canvas, no quick rail,
-   * footer or help bubble. Their pages are English-only, so there is no language switch either.
+   * footer or help bubble. Their pages are English-only; only the clerk keeps the language switch.
    */
-  const workspaceSkin = role === 'supplier' || role === 'supervisor' || role === 'accountant' ? role : undefined;
+  const workspaceSkin =
+    role === 'supplier' || role === 'supervisor' || role === 'accountant' || role === 'clerk' ? role : undefined;
   const isFocused = Boolean(workspaceSkin);
+  const showLangSwitch = !isFocused || role === 'clerk';
   const profileTarget = isFocused ? 'settings' : 'profile';
   useEffect(() => {
-    if (isFocused && language !== 'eng') setLanguage('eng');
-  }, [isFocused, language, setLanguage]);
+    if (isFocused && role !== 'clerk' && language !== 'eng') setLanguage('eng');
+  }, [isFocused, role, language, setLanguage]);
   const pendingApprovals =
     role === 'supervisor'
       ? (portalState.requisitions || []).filter((r) => r.status === 'submitted').length +
@@ -1143,7 +1157,7 @@ export default function AppShell() {
                 {!isFocused || openWorkflowCount > 0 ? <span className={styles.insightCount}>{openWorkflowCount}</span> : null}
               </button>
             ) : null}
-            {!isFocused ? (
+            {showLangSwitch ? (
               <div className={styles.langSwitch} role="group" aria-label={t('shell.langAria')}>
                 <button
                   type="button"
@@ -1275,7 +1289,8 @@ export default function AppShell() {
         </div>
       </header>
 
-        {(role === 'clerk' || role === 'admin' || role === 'supervisor') && (
+        {role === 'clerk' && <ClerkShellWindows />}
+        {(role === 'admin' || role === 'supervisor') && (
           <>
             <AddItemModal
               isOpen={clerkAddModalOpen}
@@ -1287,12 +1302,6 @@ export default function AppShell() {
               item={clerkAddModalItem}
               prefillMaster={clerkAddModalPrefillMaster}
             />
-            {role === 'clerk' && (
-              <ClerkBillItemModal
-                isOpen={clerkBillModalOpen}
-                onClose={() => setClerkBillModalOpen(false)}
-              />
-            )}
           </>
         )}
 

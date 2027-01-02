@@ -29,12 +29,11 @@ export const ROLE_LABELS: Record<Role, string> = {
 export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
   clerk: [
     { segment: 'dashboard', label: 'Dashboard' },
-    { segment: 'inventory', label: 'Inventory list' },
-    { segment: 'expiry', label: 'Expiry tracking' },
-    { segment: 'materials', label: 'Request materials' },
+    { segment: 'inventory', label: 'Inventory' },
+    { segment: 'documents', label: 'Usage' },
+    { segment: 'expiry', label: 'Expiry' },
+    { segment: 'materials', label: 'Requests' },
     { segment: 'reports', label: 'Reports' },
-    { segment: 'usage', label: 'Record usage' },
-    { segment: 'documents', label: 'Full Inventory Movement' },
     { segment: 'settings', label: 'Settings' },
   ],
   supervisor: [

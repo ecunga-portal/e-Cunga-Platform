@@ -6223,3 +6223,691 @@ button.ordMain:focus-visible {
     flex-wrap: wrap;
   }
 }
+
+/* ── Clerk workspace ─────────────────────────────────────────────────────── */
+
+/* Dashboard: running-low list (item, in stock, minimum, lasts about, actions) */
+.apRowClerk {
+  grid-template-columns: minmax(0, 1.6fr) 104px 104px 96px 208px;
+}
+
+.apItemLink {
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  font-weight: 500;
+  color: var(--ec-text);
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.apItemLink:hover {
+  color: var(--ec-color-action-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.apItemLink:focus-visible {
+  outline: none;
+  border-radius: 4px;
+  box-shadow: var(--ec-focus-ring);
+}
+
+.apActs {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.ovPair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+/* Inventory: a checkbox column in place of the thumbnail (columns in the polish block below) */
+.clkInvRow .prdThumb {
+  width: 24px;
+  height: 24px;
+  background: none;
+}
+
+.clkCheck {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--ec-color-action);
+  cursor: pointer;
+}
+
+.clkRowOn,
+.prdRow.clkRowOn:not(.prdHead):hover {
+  background: var(--ec-color-action-subtle);
+}
+
+.selBar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px 8px 16px;
+  border: 1px solid var(--sp-line);
+  border-radius: var(--ec-radius-lg);
+  background: var(--ec-color-action-subtle);
+}
+
+.selCount {
+  margin-right: auto;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  font-weight: 500;
+}
+
+/* Expiry list: item, date, in stock, batch, location, actions */
+.expRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) 112px 120px minmax(0, 1fr) 176px;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--sp-line);
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+}
+
+.expRow:last-child {
+  border-bottom: 0;
+}
+
+.expRow:not(.expHead):hover {
+  background: color-mix(in srgb, var(--ec-text) 3%, transparent);
+}
+
+.expHead {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  font-weight: 600;
+  color: var(--ec-muted);
+  background: color-mix(in srgb, var(--ec-text) 2.5%, transparent);
+}
+
+.expRow .prdMain {
+  grid-area: auto;
+}
+
+.expWhen {
+  display: grid;
+  gap: 2px;
+}
+
+.expNum {
+  justify-self: end;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.expBatch,
+.expLoc {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Usage records */
+.useRow {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1.3fr) 112px minmax(0, 1.4fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--sp-line);
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+}
+
+.useRow:last-child {
+  border-bottom: 0;
+}
+
+.useRow:not(.useHead):hover {
+  background: color-mix(in srgb, var(--ec-text) 3%, transparent);
+}
+
+.useHead {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  font-weight: 600;
+  color: var(--ec-muted);
+  background: color-mix(in srgb, var(--ec-text) 2.5%, transparent);
+}
+
+.useWhen {
+  color: var(--ec-color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.useItem {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.useItemName {
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  color: var(--ec-text);
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button.useItemName {
+  cursor: pointer;
+}
+
+button.useItemName:hover {
+  color: var(--ec-color-action-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+button.useItemName:focus-visible {
+  outline: none;
+  border-radius: 4px;
+  box-shadow: var(--ec-focus-ring);
+}
+
+.useSub {
+  font-size: var(--ec-fs-xs);
+  line-height: var(--ec-lh-xs);
+  color: var(--ec-color-text-tertiary);
+}
+
+.useQty {
+  justify-self: end;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.useFor {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.useBy {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Record usage window: the chosen items */
+.useLines {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--sp-line);
+  border-radius: var(--ec-radius-lg);
+}
+
+.useLine {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 12px;
+}
+
+.useLine + .useLine {
+  border-top: 1px solid var(--sp-line);
+}
+
+.useLineText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.useLineBad {
+  color: var(--ec-color-danger);
+  font-weight: 500;
+}
+
+.useEmpty {
+  margin: 0;
+  padding: 16px;
+  border: 1px dashed var(--sp-line);
+  border-radius: var(--ec-radius-lg);
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  color: var(--ec-color-text-tertiary);
+  text-align: center;
+}
+
+/* Dashboard: compact request rows, status under the title */
+.ordRowStatic.clkReqCompact {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'main when'
+    'tags tags';
+  align-items: start;
+  row-gap: 8px;
+}
+
+.clkReqCompact .ordMain { grid-area: main; }
+.clkReqCompact .ordWhen { grid-area: when; }
+
+.clkReqCompact .ordTags {
+  grid-area: tags;
+  justify-content: flex-start;
+}
+
+/* Request form */
+.rqFootStart {
+  margin-right: auto;
+}
+
+.rqReject {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 16px;
+  border: 1px solid var(--ec-color-danger-border);
+  border-radius: var(--ec-radius-lg);
+  background: var(--ec-color-danger-bg);
+  color: var(--ec-color-danger);
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+}
+
+.rqReject > svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.rqLines {
+  display: grid;
+  gap: 8px;
+}
+
+.rqLine {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 88px 96px 148px 36px;
+  align-items: center;
+  gap: 8px;
+}
+
+.rqLineHead {
+  font-size: var(--ec-fs-xs);
+  line-height: var(--ec-lh-xs);
+  font-weight: 500;
+  color: var(--ec-color-text-tertiary);
+}
+
+@media (max-width: 1100px) {
+  .ovPair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .apRowClerk {
+    grid-template-columns: minmax(0, 1.4fr) 104px 96px 208px;
+  }
+
+  .expRow {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) 104px minmax(0, 1fr) 176px;
+  }
+
+  .expRow > :nth-child(4) {
+    display: none;
+  }
+
+  .useRow {
+    grid-template-columns: 88px minmax(0, 1.3fr) 96px minmax(0, 1.4fr);
+  }
+
+  .useRow > :nth-child(5) {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .apRowClerk {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'req req'
+      'who cost'
+      'acts acts';
+  }
+
+  .apRowClerk > :nth-child(1) { grid-area: req; }
+  .apRowClerk > :nth-child(2) { grid-area: who; justify-self: start; }
+  .apRowClerk > :nth-child(3) { display: none; }
+  .apRowClerk > :nth-child(4) { grid-area: cost; }
+  .apRowClerk > :nth-child(5) { grid-area: acts; justify-self: start; margin-top: 4px; }
+
+  .clkInvRow .prdVis {
+    display: none;
+  }
+
+  .clkInvRow .prdMenu {
+    justify-self: start;
+  }
+
+  .expHead,
+  .useHead {
+    display: none;
+  }
+
+  .expRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'main main'
+      'when qty'
+      'loc loc'
+      'acts acts';
+    row-gap: 4px;
+    padding: 12px 16px;
+  }
+
+  .expRow > :nth-child(1) { grid-area: main; }
+  .expRow > :nth-child(2) { grid-area: when; }
+  .expRow > :nth-child(3) { grid-area: qty; }
+  .expRow > :nth-child(5) { grid-area: loc; }
+  .expRow > :nth-child(6) { grid-area: acts; justify-self: start; margin-top: 4px; }
+
+  .useRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'item qty'
+      'for for'
+      'when when';
+    row-gap: 4px;
+    padding: 12px 16px;
+  }
+
+  .useRow > :nth-child(1) { grid-area: when; font-size: var(--ec-fs-xs); line-height: var(--ec-lh-xs); }
+  .useRow > :nth-child(2) { grid-area: item; }
+  .useRow > :nth-child(3) { grid-area: qty; }
+  .useRow > :nth-child(4) { grid-area: for; color: var(--ec-color-text-secondary); }
+
+  .rqLineHead {
+    display: none;
+  }
+
+  .rqLine {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px;
+    grid-template-areas:
+      'item item del'
+      'qty unit unit'
+      'date date date';
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--sp-line);
+  }
+
+  .rqLine > :nth-child(1) { grid-area: item; }
+  .rqLine > :nth-child(2) { grid-area: qty; }
+  .rqLine > :nth-child(3) { grid-area: unit; }
+  .rqLine > :nth-child(4) { grid-area: date; }
+  .rqLine > :nth-child(5) { grid-area: del; }
+
+  .rqFootStart {
+    margin-right: 0;
+  }
+}
+
+/* Clerk dashboard polish */
+.ovEyebrowQuiet {
+  font-weight: 500;
+  color: var(--ec-color-text-secondary);
+}
+
+.ovEyebrowQuiet svg {
+  color: var(--ec-color-text-tertiary);
+}
+
+.apSubRef {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--sp-mono);
+  font-size: inherit;
+  line-height: inherit;
+  color: var(--ec-color-action-text);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.apSubRef:hover {
+  text-decoration-color: currentColor;
+}
+
+.apSubRef:focus-visible {
+  outline: none;
+  border-radius: 4px;
+  box-shadow: var(--ec-focus-ring);
+}
+
+.itmMv.ovUseRow {
+  grid-template-columns: minmax(0, 1fr) auto 88px;
+  gap: 16px;
+  padding: 12px 20px;
+}
+
+.ovUseRow .itmMvQty {
+  font-weight: 500;
+}
+
+@media (max-width: 560px) {
+  .itmMv.ovUseRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 4px;
+    padding: 12px 16px;
+  }
+
+  .ovUseRow .actWhen {
+    grid-column: 1;
+    text-align: left;
+  }
+}
+
+/* Clerk inventory polish */
+.prdRow.clkInvRow {
+  grid-template-columns: 24px minmax(0, 1.6fr) minmax(0, 1fr) 7.5em minmax(0, 1fr) minmax(0, 1fr) 256px;
+}
+
+.prdRow.clkInvRow.clkNoLoc {
+  grid-template-columns: 24px minmax(0, 1.8fr) minmax(0, 1fr) 7.5em minmax(0, 1fr) 256px;
+  grid-template-areas: 'thumb main stock price expiry menu';
+}
+
+.clkNoLoc .prdVis,
+.clkNoLoc.prdHead > :nth-child(6) {
+  display: none;
+}
+
+.prdHead .prdThumb {
+  background: none;
+}
+
+.selBar .selClear {
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  font-weight: 500;
+  padding: 0 4px;
+}
+
+.clkMinLabel {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .prdRow.clkInvRow {
+    grid-template-columns: 24px minmax(0, 1.5fr) minmax(0, 1fr) 7.5em 7.5em 256px;
+  }
+
+  .prdRow.clkInvRow.clkNoLoc {
+    grid-template-columns: 24px minmax(0, 1.5fr) minmax(0, 1fr) 7.5em 256px;
+    grid-template-areas: 'thumb main stock price menu';
+  }
+}
+
+@media (max-width: 700px) {
+  .prdRow.clkInvRow,
+  .prdRow.clkInvRow.clkNoLoc {
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'thumb main main'
+      '. stock price'
+      '. menu menu';
+  }
+
+  .clkMinLabel {
+    display: inline;
+  }
+}
+
+@media (max-width: 560px) {
+  .clkFigs .fig {
+    gap: 4px;
+    padding: 12px 16px;
+  }
+
+  .clkFigs .figSub {
+    display: none;
+  }
+}
+
+/* Clerk usage polish: a ledger dated by day */
+.useStats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.useRow.useNoBy {
+  grid-template-columns: 88px minmax(0, 1.4fr) 112px minmax(0, 1.6fr);
+}
+
+.useNoBy > :nth-child(5) {
+  display: none;
+}
+
+.useDay {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px 8px;
+  border-bottom: 1px solid var(--sp-line);
+}
+
+.useDay:first-child {
+  padding-top: 12px;
+}
+
+.useDayName {
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  font-weight: 600;
+  color: var(--ec-text);
+}
+
+.useDayCount {
+  font-family: var(--sp-mono);
+  font-size: var(--ec-fs-xs);
+  line-height: var(--ec-lh-xs);
+  color: var(--ec-color-text-tertiary);
+}
+
+@media (max-width: 860px) {
+  .useStats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .useStats .rptStat:nth-child(3) {
+    border-left: 1px solid var(--sp-line);
+  }
+
+  .useStats .rptStat:nth-child(n + 3) {
+    border-top: 0;
+  }
+}
+
+@media (max-width: 700px) {
+  .useDay {
+    padding: 16px 16px 8px;
+  }
+
+  .useRow.useNoBy {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+@media (max-width: 560px) {
+  .useStats .rptStat {
+    padding: 12px;
+  }
+
+  .useStats .rptStat:not(:last-child) .rptStatSub {
+    display: none;
+  }
+
+  .useStats .rptStat:last-child .rptStatSub {
+    white-space: normal;
+  }
+}
+
+/* Clerk: a quotation from a supplier outside e-Cunga, typed in */
+.extSums {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+}
+
+.extSumRow {
+  display: inline-flex;
+  justify-content: space-between;
+  gap: 24px;
+  min-width: 240px;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+}
+
+.extTotal {
+  margin-right: auto;
+  align-self: center;
+  font-size: var(--ec-fs-sm);
+  line-height: var(--ec-lh-sm);
+  color: var(--ec-color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.extTotal strong {
+  margin-left: 8px;
+  font-size: var(--ec-fs-md);
+  line-height: var(--ec-lh-md);
+  font-weight: 600;
+  color: var(--ec-text);
+}

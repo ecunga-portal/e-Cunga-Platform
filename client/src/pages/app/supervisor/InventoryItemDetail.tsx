@@ -251,7 +251,7 @@ const C = 2 * Math.PI * R;
  * How full the shelf is: the ring fills toward the maximum (amber when at or below the minimum),
  * with a white tick at the minimum. Lengths are SVG attributes, so no inline styles.
  */
-function StockRing({ qty, min, max, unit, tone }: { qty: number; min: number; max: number; unit: string; tone: 'ok' | 'low' | 'out' }) {
+export function StockRing({ qty, min, max, unit, tone }: { qty: number; min: number; max: number; unit: string; tone: 'ok' | 'low' | 'out' }) {
   const top = Math.max(max, min * 2, qty, 1);
   const share = Math.min(1, qty / top);
   const minShare = Math.min(1, min / top);
